@@ -33,6 +33,15 @@ public class Deck {
         Collections.shuffle(deck);
     }
 
+    public void cardDrawToHand(ArrayList<Card> handDeck){
+
+        for (int i = 0; i < 5; i++){
+            handDeck.add(deck.get(deck.size()));
+            deck.remove(deck.get(deck.size()));
+        }
+
+    }
+
     public Deck(int numberOfCards){
         setNumberOfCards(numberOfCards);
     }
