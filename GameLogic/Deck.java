@@ -7,6 +7,7 @@ public class Deck {
     ArrayList<Card> deck = new ArrayList<>();
     private static final int CARD_NUMBERS = 12;
     private static final int WILD_CARDS = 18;
+    private int numberOfCards;
 
     public void createDeck(){
         for (int i = 1; i <= CARD_NUMBERS; i++){
@@ -30,5 +31,17 @@ public class Deck {
         }
 
         Collections.shuffle(deck);
+    }
+
+    public Deck(int numberOfCards){
+        setNumberOfCards(numberOfCards);
+    }
+
+    public int getNumberOfCards() {
+        return numberOfCards;
+    }
+
+    public void setNumberOfCards(int numberOfCards) {
+        this.numberOfCards = numberOfCards;
     }
 }
