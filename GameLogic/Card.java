@@ -19,7 +19,7 @@ public class Card {
         this.cardColor = cardColor;
     }
 
-    public enum CardColor {BLUE, RED, YELLOW, GREEN}
+    public enum CardColor {BLUE, RED, YELLOW, GREEN, WILD}
     private CardColor cardColor;
 
     public Card(int cardNumber, CardColor cardColor){
