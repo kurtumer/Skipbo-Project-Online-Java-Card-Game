@@ -16,16 +16,38 @@ public class BuildPile {
      * Check before initializing new BuilddPile/ method clear;
      * @return true if size of stack is 12 (so cards there are 1, 2, 3, 4, ... 11, 12)
      */
-
-
     public boolean isFull() {
         return cards.size() == MAX_SIZE;
     }
 
+    /**
+     * in order to display so players can see the top card
+     * @return null if cards are empty, otherwise return Last(top) card
+     */
     public Card getTopCard() {
         if (cards.isEmpty()) {
             return null;
         } else return cards.getLast();
     }
+
+
+    /**
+     * to check next card that can be placed
+     * @return expected next card value
+     */
+    public int expectedNextValue() {
+        return cards.size() + 1;
+    }
+
+    public boolean placeCard(Card card) {
+
+        if(card.getCardNumber() == expectedNextValue() && isFull()) {
+            cards.add(card);
+            return true;
+        } else return false;
+    }
+
+
+
 
 }
