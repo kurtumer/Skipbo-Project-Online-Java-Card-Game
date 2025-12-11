@@ -39,15 +39,27 @@ public class BuildPile {
         return cards.size() + 1;
     }
 
-    public boolean placeCard(Card card) {
+    public boolean canPlaceCard(Card card) {
+        if (card == null) {
+            return false;
+        }
+        if (isFull()) {
+            return false;
+        }
 
-        if(card.getCardNumber() == expectedNextValue() && isFull()) {
-            cards.add(card);
+        int next = expectedNextValue();
+
+        if (card.isWild()) {
             return true;
-        } else return false;
+        }
+        return card.getCardNumber() == next;
     }
 
-
+    public void placeCard(Card card) {
+        if (canPlaceCard(card)) {
+            cards.add(card);
+        } else throw new IllegalArgumentException("Card " + card.getCardNumber() + " cannot be placed");
+    }
 
 
 }
