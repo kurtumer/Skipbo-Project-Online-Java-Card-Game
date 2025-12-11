@@ -3,46 +3,46 @@ package GameLogic;
 import java.util.ArrayList;
 import java.util.Collections;
 
-public class Deck {
-    ArrayList<Card> deck = new ArrayList<>();
+public class Pile {
+    ArrayList<Card> pile = new ArrayList<>();
     private static final int CARD_NUMBERS = 12;
     private static final int WILD_CARDS = 18;
     private int numberOfCards;
 
     public void createDeck(){
         for (int i = 1; i <= CARD_NUMBERS; i++){
-            deck.add(new Card(i, Card.CardColor.BLUE));
+            pile.add(new Card(i, Card.CardColor.BLUE));
         }
 
         for (int i = 1; i <= CARD_NUMBERS; i++){
-            deck.add(new Card(i, Card.CardColor.RED));
+            pile.add(new Card(i, Card.CardColor.RED));
         }
 
         for (int i = 1; i <= CARD_NUMBERS; i++){
-            deck.add(new Card(i, Card.CardColor.YELLOW));
+            pile.add(new Card(i, Card.CardColor.YELLOW));
         }
 
         for (int i = 1; i <= CARD_NUMBERS; i++){
-            deck.add(new Card(i, Card.CardColor.GREEN));
+            pile.add(new Card(i, Card.CardColor.GREEN));
         }
 
         for (int i = 1; i <= WILD_CARDS; i++){
-            deck.add(new Card(i, Card.CardColor.WILD));
+            pile.add(new Card(i, Card.CardColor.WILD));
         }
 
-        Collections.shuffle(deck);
+        Collections.shuffle(pile);
     }
 
     public void cardDrawToHand(ArrayList<Card> handDeck){
 
         for (int i = 0; i < 5; i++){
-            handDeck.add(deck.get(deck.size()));
-            deck.remove(deck.get(deck.size()));
+            handDeck.add(pile.get(pile.size()));
+            pile.remove(pile.get(pile.size()));
         }
 
     }
 
-    public Deck(int numberOfCards){
+    public Pile(int numberOfCards){
         setNumberOfCards(numberOfCards);
     }
 

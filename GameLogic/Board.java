@@ -6,11 +6,11 @@ public class Board {
     public static final int SIZE = 4; // Size of the playing board
 
     private List<BuildPile> buildPiles;
-    private Deck deck;
+    private Pile pile;
 
-    public Board(Deck deck) {
+    public Board(Pile pile) {
 
-        this.deck = deck;
+        this.pile = pile;
     }
 
 
@@ -18,8 +18,8 @@ public class Board {
         return null;
     }
 
-    public Deck getDeck() {
-        return deck;
+    public Pile getPile() {
+        return pile;
     }
 
 
