@@ -1,4 +1,7 @@
 package GameLogic;
 
-public class DrawPile {
+public class DrawPile extends Pile{
+    public DrawPile(int numberOfCards) {
+        super(numberOfCards);
+    }
 }
