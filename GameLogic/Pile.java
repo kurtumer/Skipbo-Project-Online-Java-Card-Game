@@ -69,7 +69,7 @@ public abstract class Pile {
         if (pile.isEmpty()){
             return null;
         }
-        return pile.get(pile.size()-1);
+        return pile.getLast();
     }
 
     public void addCardOnTop(Card card){
@@ -80,7 +80,7 @@ public abstract class Pile {
         if (pile.isEmpty()){
             return null;
         }
-        Card top = pile.remove(pile.size()-1);
+        Card top = pile.removeLast();
         return top;
     }
 

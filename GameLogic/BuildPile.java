@@ -39,6 +39,12 @@ public class BuildPile {
         return cards.size() + 1;
     }
 
+
+    /**
+     * Check weather card can be placed to the cards stack
+     * @param card
+     * @return
+     */
     public boolean canPlaceCard(Card card) {
         if (card == null) {
             return false;
@@ -55,9 +61,17 @@ public class BuildPile {
         return card.getCardNumber() == next;
     }
 
+    /**
+     * places the valid card to the stack
+     * if it's a wild add new Card with expected index and color yellow
+     * @param card
+     */
     public void placeCard(Card card) {
         if (canPlaceCard(card)) {
-            cards.add(card);
+            if (!card.isWild()) {
+                cards.add(card);
+            } else cards.add(new Card(expectedNextValue(), Card.CardColor.YELLOW));
+
         } else throw new IllegalArgumentException("Card " + card.getCardNumber() + " cannot be placed");
     }
 
