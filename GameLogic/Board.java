@@ -5,16 +5,20 @@ import java.util.*;
 public class Board {
     public static final int SIZE = 4; // Size of the playing board
 
-    private List<BuildPile> buildPiles;
+    private final List<BuildPile> buildPiles=  new ArrayList<>();
     private Pile pile;
 
     public Board(Pile pile) {
-
         this.pile = pile;
+        for (int i = 0; i < SIZE; i++) {
+            buildPiles.add(new BuildPile());
+
+        }
     }
 
 
     public Board deepCopy() {
+
         return null;
     }
 
