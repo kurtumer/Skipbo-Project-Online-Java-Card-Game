@@ -3,13 +3,14 @@ package GameLogic;
 import java.util.ArrayList;
 import java.util.Collections;
 
-public class Pile {
-    ArrayList<Card> pile = new ArrayList<>();
+public abstract class Pile {
+    protected ArrayList<Card> pile = new ArrayList<>();
     private static final int CARD_NUMBERS = 12;
     private static final int WILD_CARDS = 18;
     private int numberOfCards;
 
     public void createDeck(){
+        pile.clear();
         for (int i = 1; i <= CARD_NUMBERS; i++){
             pile.add(new Card(i, Card.CardColor.BLUE));
         }
@@ -27,7 +28,7 @@ public class Pile {
         }
 
         for (int i = 1; i <= WILD_CARDS; i++){
-            pile.add(new Card(i, Card.CardColor.WILD));
+            pile.add(new Card(-1, Card.CardColor.WILD));
         }
 
         Collections.shuffle(pile);
@@ -35,9 +36,11 @@ public class Pile {
 
     public void cardDrawToHand(ArrayList<Card> handDeck){
 
-        for (int i = 0; i < 5; i++){
-            handDeck.add(pile.get(pile.size()));
-            pile.remove(pile.get(pile.size()));
+        int cardsToDraw = Math.min(5, pile.size());
+
+        for (int i = 0; i < cardsToDraw; i++){
+            Card topCard = pile.remove(pile.size() -1);
+            handDeck.add(topCard);
         }
 
     }
@@ -52,5 +55,32 @@ public class Pile {
 
     public void setNumberOfCards(int numberOfCards) {
         this.numberOfCards = numberOfCards;
+    }
+
+    public boolean isEmpty(){
+        return pile.isEmpty();
+    }
+
+    public int size(){
+        return pile.size();
+    }
+
+    public Card peekTopCard(){
+        if (pile.isEmpty()){
+            return null;
+        }
+        return pile.get(pile.size()-1);
+    }
+
+    public void addCardOnTop(Card card){
+        pile.add(card);
+    }
+
+    public Card drawTopCard(){
+        if (pile.isEmpty()){
+            return null;
+        }
+        Card top = pile.remove(pile.size()-1);
+        return top;
     }
 }
