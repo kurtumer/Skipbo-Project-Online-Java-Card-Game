@@ -9,7 +9,7 @@ public abstract class Pile {
     private static final int WILD_CARDS = 18;
     private int numberOfCards;
 
-    public void createDeck(){
+    public void createPile(){
         pile.clear();
         for (int i = 1; i <= CARD_NUMBERS; i++){
             pile.add(new Card(i, Card.CardColor.BLUE));
@@ -82,5 +82,9 @@ public abstract class Pile {
         }
         Card top = pile.remove(pile.size()-1);
         return top;
+    }
+
+    public void shuffle(){
+        Collections.shuffle(pile);
     }
 }
