@@ -26,4 +26,8 @@ public class Card {
         setCardNumber(cardNumber);
         setCardColor(cardColor);
     }
+
+    public boolean isWild(){
+        return getCardColor() == CardColor.WILD;
+    }
 }
