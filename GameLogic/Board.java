@@ -26,5 +26,13 @@ public class Board {
         return pile;
     }
 
+    public void putCard(int pileIndex, Card card) {
+        if (buildPiles.get(pileIndex).canPlaceCard(card)) {
+            buildPiles.get(pileIndex).placeCard(card);
+        }
+    }
+
+
+
 
 }

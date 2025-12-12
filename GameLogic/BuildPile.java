@@ -74,6 +74,4 @@ public class BuildPile {
 
         } else throw new IllegalArgumentException("Card " + card.getCardNumber() + " cannot be placed");
     }
-
-
 }
