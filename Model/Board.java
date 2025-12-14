@@ -1,4 +1,7 @@
-package GameLogic;
+package Model;
+
+import Model.piles.BuildPile;
+import Model.piles.Pile;
 
 import java.util.*;
 

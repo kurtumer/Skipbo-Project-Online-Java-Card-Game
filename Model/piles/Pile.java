@@ -1,4 +1,6 @@
-package GameLogic;
+package Model.piles;
+
+import Model.Card;
 
 import java.util.ArrayList;
 import java.util.Collections;

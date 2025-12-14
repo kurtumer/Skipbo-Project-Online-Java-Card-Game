@@ -1,4 +1,5 @@
-package GameLogic.Moves;
+package Model.Moves;
 
 public class Movable {
+
 }
