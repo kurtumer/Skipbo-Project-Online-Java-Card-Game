@@ -4,6 +4,7 @@ import Model.Card;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class BuildPile {
     private final List<Card> cards;
@@ -34,11 +35,39 @@ public class BuildPile {
 
 
     /**
+     *
+     * @return if empty
+     */
+
+    public boolean isEmpty() {
+        return cards.isEmpty();
+    }
+
+
+    /**
      * to check next card that can be placed
      * @return expected next card value
      */
     public int expectedNextValue() {
-        return cards.size() + 1;
+        return size() + 1;
+    }
+
+    /**
+     * size getter;
+     * @return size of the pile
+     */
+    public int size() {
+        if (size() > 12) throw new IllegalArgumentException(); // make a new exception
+        return cards.size();
+    }
+
+
+    /**
+     * to check if pile can be removed
+     * @return true if size is 12
+     */
+    public boolean isComplete() {
+        return size() == 12;
     }
 
 
@@ -76,4 +105,18 @@ public class BuildPile {
 
         } else throw new IllegalArgumentException("Card " + card.getCardNumber() + " cannot be placed");
     }
+
+    /**
+     * peeks top card of the pile even if its empty
+     * @return
+     */
+    public Optional<Card> peek() {
+        if (cards.isEmpty()) return Optional.empty();
+        return Optional.of(cards.getLast());
+    }
+
+    public void clear() {
+        cards.clear();
+    }
+
 }
