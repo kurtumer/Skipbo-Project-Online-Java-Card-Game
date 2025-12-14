@@ -7,19 +7,10 @@ import java.util.Collections;
 
 public abstract class Pile {
     protected ArrayList<Card> pile = new ArrayList<>();
-    private int numberOfCards;
-
-
+    private int numberOfCards = pile.size();
 
     public void cardDrawToHand(ArrayList<Card> handDeck){
-
-        int cardsToDraw = Math.min(5, pile.size());
-
-        for (int i = 0; i < cardsToDraw; i++){
-            Card topCard = pile.remove(pile.size() -1);
-            handDeck.add(topCard);
-        }
-
+        drawCardsToList(handDeck, 5);
     }
 
     public Pile(){}
@@ -59,4 +50,25 @@ public abstract class Pile {
     public void shuffle(){
         Collections.shuffle(pile);
     }
+
+    public void drawCardsToList(ArrayList<Card> target, int count) {
+        int cardsToDraw = Math.min(count, pile.size());
+        for (int i = 0; i < cardsToDraw; i++){
+            target.add(drawTopCard()); // reuse method
+        }
+    }
+
+    public boolean moveTopCardTo(Pile target) {
+        Card c = drawTopCard();
+        if (c == null) return false;
+        target.addCardOnTop(c);
+        return true;
+    }
+
+    public java.util.List<Card> getCardsReadOnly() {
+        return java.util.Collections.unmodifiableList(pile);
+    }
+
+
+
 }

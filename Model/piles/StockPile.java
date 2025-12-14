@@ -22,6 +22,25 @@ public class StockPile extends Pile{
 
     }
 
+    public int getInitialStockSize(int numberOfPlayers) {
+        if (numberOfPlayers >= 2 && numberOfPlayers <= 4) return FROM_TWO_TO_FOUR;
+        if (numberOfPlayers >= 5 && numberOfPlayers <= 6) return FROM_FIVE_TO_SIX;
+        return 0;
+    }
+
+    public void fillFromDrawPile(DrawPile drawPile, int numberOfPlayers) {
+        int count = getInitialStockSize(numberOfPlayers);
+        for (int i = 0; i < count; i++) {
+            Card c = drawPile.drawTopCard();
+            if (c == null) break;
+            addCardOnTop(c);
+        }
+    }
+
+    public boolean isCompleted() {
+        return isEmpty();
+    }
+
 
 
 }
