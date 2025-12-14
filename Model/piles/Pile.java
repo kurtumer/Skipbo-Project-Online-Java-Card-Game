@@ -7,7 +7,7 @@ import java.util.Collections;
 
 public abstract class Pile {
     protected ArrayList<Card> pile = new ArrayList<>();
-    private int numberOfCards = pile.size();
+    private int numberOfCards;
 
     public void cardDrawToHand(ArrayList<Card> handDeck){
         drawCardsToList(handDeck, 5);
@@ -16,7 +16,7 @@ public abstract class Pile {
     public Pile(){}
 
     public int getNumberOfCards() {
-        return numberOfCards;
+        return pile.size();
     }
 
 
@@ -24,9 +24,6 @@ public abstract class Pile {
         return pile.isEmpty();
     }
 
-    public int size(){
-        return pile.size();
-    }
 
     public Card peekTopCard(){
         if (pile.isEmpty()){
@@ -68,6 +65,15 @@ public abstract class Pile {
     public java.util.List<Card> getCardsReadOnly() {
         return java.util.Collections.unmodifiableList(pile);
     }
+
+    public boolean canDraw(int n) {
+        return pile.size() >= n;
+    }
+
+    public void clear() {
+        pile.clear();
+    }
+
 
 
 
