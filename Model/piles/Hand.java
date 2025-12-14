@@ -1,5 +1,4 @@
-package GameLogic;
+package Model.piles;
 
 public class Hand {
-
 }

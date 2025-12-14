@@ -1,4 +1,4 @@
-package GameLogic;
+package Model;
 
 public class Card {
     private int cardNumber;
@@ -25,5 +25,9 @@ public class Card {
     public Card(int cardNumber, CardColor cardColor){
         setCardNumber(cardNumber);
         setCardColor(cardColor);
+    }
+
+    public boolean isWild(){
+        return getCardColor() == CardColor.WILD;
     }
 }
