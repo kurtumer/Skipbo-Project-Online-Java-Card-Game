@@ -33,7 +33,6 @@ public class BuildPile {
         } else return cards.getLast();
     }
 
-
     /**
      *
      * @return if empty
@@ -42,7 +41,6 @@ public class BuildPile {
     public boolean isEmpty() {
         return cards.isEmpty();
     }
-
 
     /**
      * to check next card that can be placed
@@ -61,7 +59,6 @@ public class BuildPile {
         return cards.size();
     }
 
-
     /**
      * to check if pile can be removed
      * @return true if size is 12
@@ -69,7 +66,6 @@ public class BuildPile {
     public boolean isComplete() {
         return size() == 12;
     }
-
 
     /**
      * Check weather card can be placed to the cards stack
@@ -115,8 +111,21 @@ public class BuildPile {
         return Optional.of(cards.getLast());
     }
 
+    /**
+     * restart the pile
+     */
     public void clear() {
         cards.clear();
+    }
+
+    /**
+     * deepCopy of BuildPile
+     * @return
+     */
+    public BuildPile deepCopy() {
+        BuildPile copy = new BuildPile();
+        copy.cards.addAll(this.cards);   // OK if Card is immutable
+        return copy;
     }
 
 }

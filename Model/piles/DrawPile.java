@@ -48,6 +48,16 @@ public class DrawPile extends Pile {
         }
     }
 
+    /**
+     * deepCopy of draw pile
+     * @return
+     */
+    public DrawPile deepCopy() {
+        DrawPile copy = new DrawPile();  // will create main deck -> we must wipe it
+        copy.pile.clear();               // IMPORTANT: remove the freshly created deck
+        copy.pile.addAll(this.pile);     // copy current state (order preserved)
+        return copy;
+    }
 
 
 }
