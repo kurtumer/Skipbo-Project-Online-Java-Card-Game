@@ -7,23 +7,20 @@ import java.util.List;
 public class Hand extends Pile {
     private static final int CARD_NUMBERS = 5;
     private final int MAX_SIZE = 5;
-    private final List<Card> cards; //maybe arraylist
+    //private final List<Card> cards; //maybe arraylist
 
     public Hand(){
         super();
     }
 
-
-    public addCard(){
-
+    public void addCard(){
     }
-    public removeCard(){
-
+    public void removeCard(){
     }
 
     public int size() {
         if (size() > 5) throw new IllegalArgumentException(); // make a new exception
-        return cards.size();
+       return cards.size();
     }
 
     public Hand deepCopy() {
