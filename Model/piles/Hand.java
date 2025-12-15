@@ -12,9 +12,9 @@ public class Hand extends Pile {
         super();
     }
 
-    public void addCard(Card card){
-        addCardOnTop(card);
-    }
+//    public void addCard(Card card){
+//        addCardOnTop(card);
+//    }
 
     /**
      * Checks if the hand is empty;
