@@ -1,18 +1,19 @@
 package Model.piles;
 
 import Model.Card;
+import java.util.Objects;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
-public class BuildPile {
-    private final List<Card> cards;
+public class BuildPile extends Pile {
     private final int MAX_SIZE = 12;
 
 
-    public BuildPile() {
-        this.cards = new ArrayList<>();
+    public BuildPile() { super(); }
+
+    public BuildPile(BuildPile other) {super(other);}
+
+    public BuildPile deepCopy() {
+        return new BuildPile(this);
     }
 
     /**
@@ -20,26 +21,7 @@ public class BuildPile {
      * @return true if size of stack is 12 (so cards there are 1, 2, 3, 4, ... 11, 12)
      */
     public boolean isFull() {
-        return cards.size() == MAX_SIZE;
-    }
-
-    /**
-     * in order to display so players can see the top card
-     * @return null if cards are empty, otherwise return Last(top) card
-     */
-    public Card getTopCard() {
-        if (cards.isEmpty()) {
-            return null;
-        } else return cards.getLast();
-    }
-
-    /**
-     *
-     * @return if empty
-     */
-
-    public boolean isEmpty() {
-        return cards.isEmpty();
+        return size() >= MAX_SIZE;
     }
 
     /**
@@ -48,15 +30,6 @@ public class BuildPile {
      */
     public int expectedNextValue() {
         return size() + 1;
-    }
-
-    /**
-     * size getter;
-     * @return size of the pile
-     */
-    public int size() {
-        if (size() > 12) throw new IllegalArgumentException(); // make a new exception
-        return cards.size();
     }
 
     /**
@@ -73,19 +46,11 @@ public class BuildPile {
      * @return
      */
     public boolean canPlaceCard(Card card) {
-        if (card == null) {
-            return false;
-        }
-        if (isFull()) {
-            return false;
-        }
+        if (card == null) return false;
+        if (isFull()) return false;
 
-        int next = expectedNextValue();
-
-        if (card.isWild()) {
-            return true;
-        }
-        return card.getCardNumber() == next;
+        int expected = expectedNextValue();
+        return card.isWild() || card.getCardNumber() == expected;
     }
 
     /**
@@ -94,38 +59,21 @@ public class BuildPile {
      * @param card
      */
     public void placeCard(Card card) {
-        if (canPlaceCard(card)) {
-            if (!card.isWild()) {
-                cards.add(card);
-            } else cards.add(new Card(expectedNextValue(), Card.CardColor.YELLOW));
+        Objects.requireNonNull(card, "card");
+        if (!canPlaceCard(card)) {
+            throw new IllegalArgumentException("Card cannot be placed. Expected "
+                    + expectedNextValue() + ", got " + card);
+        }
 
-        } else throw new IllegalArgumentException("Card " + card.getCardNumber() + " cannot be placed");
+        if (card.isWild()) {
+            // Better than YELLOW: don't invent a normal color for a wild
+            addCardOnTop(new Card(expectedNextValue(), Card.CardColor.YELLOW));
+        } else {
+            addCardOnTop(card);
+        }
+
+
+
     }
-
-    /**
-     * peeks top card of the pile even if its empty
-     * @return
-     */
-    public Optional<Card> peek() {
-        if (cards.isEmpty()) return Optional.empty();
-        return Optional.of(cards.getLast());
-    }
-
-    /**
-     * restart the pile
-     */
-    public void clear() {
-        cards.clear();
-    }
-
-    /**
-     * deepCopy of BuildPile
-     * @return
-     */
-    public BuildPile deepCopy() {
-        BuildPile copy = new BuildPile();
-        copy.cards.addAll(this.cards);   // OK if Card is immutable
-        return copy;
-    }
-
 }
+
