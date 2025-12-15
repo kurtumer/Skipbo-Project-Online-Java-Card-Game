@@ -24,6 +24,11 @@ public class Board {
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
     }
 
+    /**
+     * deepCopy of the board
+     * @return deepCopy of the board (draw pile copy + buildpiles copy)
+     */
+
     public Board deepCopy() {
         DrawPile drawCopy = drawPile.deepCopy();
 
