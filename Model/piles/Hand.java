@@ -11,13 +11,6 @@ public class Hand extends Pile {
     public Hand(){
         super();
     }
-    /**
-     * @return the amount of cards in the hand
-     */
-    public int getSize(){
-        return getNumberOfCards();
-    }
-
 
     public void addCard(Card card){
         addCardOnTop(card);
@@ -38,12 +31,15 @@ public class Hand extends Pile {
         return size() >= MAX_SIZE;
     }
 
-
+    /**
+     * @return the amount of cards in the hand
+     */
 
     public int size() {
         if (size() > 5) throw new IllegalArgumentException(); // make a new exception
         return cards.size();
     }
+
 
     public Hand deepCopy() {
         Hand copy = new Hand();  // will create main deck -> we must wipe it
