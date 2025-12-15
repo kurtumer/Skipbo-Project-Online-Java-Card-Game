@@ -4,60 +4,54 @@ import Model.Card;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
 
 public abstract class Pile {
-    protected final ArrayList<Card> pile;
+    protected ArrayList<Card> pile = new ArrayList<>();
+    private int numberOfCards;
 
-    public Pile() {
-        this.pile = new ArrayList<>();
+    public void cardDrawToHand(ArrayList<Card> handDeck){
+        drawCardsToList(handDeck, 5);
     }
 
-    protected Pile(Pile other) {
-        Objects.requireNonNull(other, "other");
-        this.pile = new ArrayList<>(other.pile);
+    public Pile(){}
+
+    public int getNumberOfCards() {
+        return pile.size();
     }
 
 
-    public int size() {return pile.size();}
+    public boolean isEmpty(){
+        return pile.isEmpty();
+    }
 
 
-    public boolean isEmpty(){return pile.isEmpty();}
-
-
-    /**
-     * in order to display so players can see the top card
-     * @return null if cards are empty, otherwise return Last(top) card
-     */
-    public Card peekTopCard(){return (pile.isEmpty()) ? null : pile.getLast();}
-
-    public void addCardOnTop(Card card){pile.add(card);}
-
-    /**
-     * removes and returns top card
-     * @return
-     */
-    protected Card drawTopCard(){
+    public Card peekTopCard(){
         if (pile.isEmpty()){
             return null;
         }
-        return pile.removeLast();
+        return pile.getLast();
     }
 
-    protected void shuffle(){Collections.shuffle(pile);}
+    public void addCardOnTop(Card card){
+        pile.add(card);
+    }
 
-    /**
-     * Draw up to count cards into target. Returns number drawn.
-     */
-    public void drawCardsToList(List<Card> target, int count) {
-        Objects.requireNonNull(target, "target");
-        if (count < 0) throw new IllegalArgumentException("count must be >= 0");
+    public Card drawTopCard(){
+        if (pile.isEmpty()){
+            return null;
+        }
+        Card top = pile.removeLast();
+        return top;
+    }
 
-        int drawn = 0;
-        while (drawn < count && !pile.isEmpty()) {
-            target.add(drawTopCard());
-            drawn++;
+    public void shuffle(){
+        Collections.shuffle(pile);
+    }
+
+    public void drawCardsToList(ArrayList<Card> target, int count) {
+        int cardsToDraw = Math.min(count, pile.size());
+        for (int i = 0; i < cardsToDraw; i++){
+            target.add(drawTopCard()); // reuse method
         }
     }
 
@@ -68,9 +62,19 @@ public abstract class Pile {
         return true;
     }
 
+    public java.util.List<Card> getCardsReadOnly() {
+        return java.util.Collections.unmodifiableList(pile);
+    }
 
-    public List<Card> getCardsReadOnly() {return Collections.unmodifiableList(pile);}
+    public boolean canDraw(int n) {
+        return pile.size() >= n;
+    }
 
-    public boolean canDraw(int n) {return pile.size() >= n;}
-    public void clear() {pile.clear();}
+    public void clear() {
+        pile.clear();
+    }
+
+
+
+
 }
