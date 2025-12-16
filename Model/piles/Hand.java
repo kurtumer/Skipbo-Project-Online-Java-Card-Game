@@ -14,7 +14,7 @@ public class Hand extends Pile {
 
 //    public void addCard(Card card){
 //        addCardOnTop(card);
-//    }
+//    } idk if this needs to be implemented here or in a game class
 
     /**
      * Checks if the hand is empty;
