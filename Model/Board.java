@@ -9,7 +9,7 @@ public class Board {
     public static final int BUILD_PILE_COUNT = 4; // Size of the playing board
 
     private final List<BuildPile> buildPiles=  new ArrayList<>();
-    private DrawPile drawPile;
+    private final DrawPile drawPile;
 
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
@@ -40,14 +40,32 @@ public class Board {
         return new Board(drawCopy, buildCopies);
     }
 
+
+
     public DrawPile getDrawPile() {
         return drawPile;
     }
 
-    public void putCard(int pileIndex, Card card) {
-        if (buildPiles.get(pileIndex).canPlaceCard(card)) {
-            buildPiles.get(pileIndex).placeCard(card);
-        }
+    /** @return true if placed, false if illegal */
+    public boolean putCard(int pileIndex, Card card) {
+        Objects.requireNonNull(card, "card");
+        checkIndex(pileIndex);
+
+        BuildPile bp = buildPiles.get(pileIndex);
+        if (!bp.canPlaceCard(card)) return false;
+
+        bp.placeCard(card);
+        return true;
     }
 
+
+    public BuildPile getBuildPile(int index) {
+        checkIndex(index);
+        return buildPiles.get(index);
+    }
+    private void checkIndex(int idx) {
+        if (idx < 0 || idx >= buildPiles.size()) {
+            throw new IllegalArgumentException("Build pile index out of range: " + idx);
+        }
+    }
 }

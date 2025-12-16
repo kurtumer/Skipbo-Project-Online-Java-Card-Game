@@ -78,4 +78,9 @@ public abstract class Pile {
             drawn++;
         }
     }
+
+    public void clear() {
+        pile.clear();
+    }
+
 }

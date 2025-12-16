@@ -5,38 +5,41 @@ import Model.Card;
 import java.util.Collections;
 
 public class DrawPile extends Pile {
-    public DrawPile() {
+    private static final int CARD_NUMBERS = 12;
+    private static final int WILD_CARDS = 18;
+    private static final int COPIES_PER_NUMBER = 12; // if your spec needs it
+
+    public DrawPile() { this(true); }
+
+    public DrawPile(boolean createDeck) {
         super();
-        createMainDeck();
+        if (createDeck) createMainDeck();
     }
 
     /**
-     * deepCopy helper constructor
+     * deep copy constructor
      * @param other
      */
     public DrawPile(DrawPile other) {
         super(other);
     }
 
-    private static final int CARD_NUMBERS = 12;
-    private static final int WILD_CARDS = 18;
 
-    public void createMainDeck(){
-        pile.clear();
 
-            for (int i = 1; i <= CARD_NUMBERS; i++){
-                pile.add(new Card(i, Card.CardColor.BLUE));
-                pile.add(new Card(i, Card.CardColor.RED));
-                pile.add(new Card(i, Card.CardColor.YELLOW));
-                pile.add(new Card(i, Card.CardColor.GREEN));
+    public void createMainDeck() {
+        clear();
+        for (int copy = 0; copy < COPIES_PER_NUMBER; copy++) {
+            for (int i = 1; i <= CARD_NUMBERS; i++) {
+                addCardOnTop(new Card(i, Card.CardColor.BLUE));
+                addCardOnTop(new Card(i, Card.CardColor.RED));
+                addCardOnTop(new Card(i, Card.CardColor.YELLOW));
+                addCardOnTop(new Card(i, Card.CardColor.GREEN));
             }
-
-        for (int i = 0; i < WILD_CARDS; i++){
-            pile.add(new Card(-1, Card.CardColor.WILD));
         }
-
-        Collections.shuffle(pile);
-        this.shuffle();
+        for (int i = 0; i < WILD_CARDS; i++) {
+            addCardOnTop(new Card(-1, Card.CardColor.WILD));
+        }
+        shuffle();
     }
 
     public void refillFrom(Pile source) {
