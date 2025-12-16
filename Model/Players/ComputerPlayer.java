@@ -4,7 +4,7 @@ import Model.Board;
 import Model.piles.Hand;
 
 public class ComputerPlayer extends Player{
-    private final Strategy strategy = null;
+    private final Strategy STRATEGY = null;
     public ComputerPlayer(String name, Hand hand) {
         super(name, hand);
         //this.strategy = strategy;
@@ -12,6 +12,6 @@ public class ComputerPlayer extends Player{
 
     @Override
     public int determineMove(Board board) {
-        return strategy.determineMove(board, getHand());
+        return STRATEGY.determineMove(board, getHand());
     }
 }
