@@ -12,9 +12,9 @@ public class Hand extends Pile {
         super();
     }
 
-    public void addCard(Card card){
-        addCardOnTop(card);
-    }
+//    public void addCard(Card card){
+//        addCardOnTop(card);
+//    } idk if this needs to be implemented here or in a game class
 
     /**
      * Checks if the hand is empty;
@@ -24,12 +24,16 @@ public class Hand extends Pile {
         return cards.isEmpty();
     }
     /**
-     * Checks if the hand is empty;
-     * @return true if the hand is empty
+     * Checks if the hand is full;
+     * @return true if the hand is full
      */
     public boolean isFull(){
         return size() >= MAX_SIZE;
     }
+
+    /**
+     * @return the amount of cards in the hand
+     */
 
 
     public Hand deepCopy() {
