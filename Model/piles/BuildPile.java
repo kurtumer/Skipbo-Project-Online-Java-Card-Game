@@ -15,7 +15,6 @@ public class BuildPile extends Pile {
     public BuildPile deepCopy() {
         return new BuildPile(this);
     }
-
     /**
      * Check before initializing new BuilddPile/ method clear;
      * @return true if size of stack is 12 (so cards there are 1, 2, 3, 4, ... 11, 12)
@@ -71,8 +70,6 @@ public class BuildPile extends Pile {
         } else {
             addCardOnTop(card);
         }
-
-
 
     }
 }

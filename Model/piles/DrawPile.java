@@ -5,15 +5,13 @@ import Model.Card;
 import java.util.Collections;
 
 public class DrawPile extends Pile {
-    private static final int CARD_NUMBERS = 12;
-    private static final int WILD_CARDS = 18;
-
     public DrawPile() {
         super();
         createMainDeck();
     }
 
-
+    private static final int CARD_NUMBERS = 12;
+    private static final int WILD_CARDS = 18;
 
     public void createMainDeck(){
         pile.clear();

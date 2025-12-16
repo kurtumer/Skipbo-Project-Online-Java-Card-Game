@@ -27,11 +27,9 @@ public abstract class Pile {
         return pile.size();
     }
 
-
     public boolean isEmpty() {
         return pile.isEmpty();
     }
-
 
     /**
      * in order to display so players can see the top card
@@ -40,6 +38,11 @@ public abstract class Pile {
      */
     public Card peekTopCard() {
         return (pile.isEmpty()) ? null : pile.getLast();
+    }
+
+    //TODO make the peek up to 3 last cards for the discard pile
+    public ArrayList<Card> peekLastCards() {
+       return null;
     }
 
     public void addCardOnTop(Card card) {
@@ -75,4 +78,9 @@ public abstract class Pile {
             drawn++;
         }
     }
+
+    public void clear() {
+        pile.clear();
+    }
+
 }
