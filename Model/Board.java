@@ -11,6 +11,11 @@ public class Board {
     private final List<BuildPile> buildPiles=  new ArrayList<>();
     private final DrawPile drawPile;
 
+    /**
+     * Constructor
+     * @param drawPile
+     * creates 4 new buildPile objects
+     */
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         for (int i = 0; i < BUILD_PILE_COUNT; i++) {
@@ -41,7 +46,10 @@ public class Board {
     }
 
 
-
+    /**
+     * getter for DrawPile in the board
+     * @return
+     */
     public DrawPile getDrawPile() {
         return drawPile;
     }

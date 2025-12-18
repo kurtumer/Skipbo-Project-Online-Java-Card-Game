@@ -1,16 +1,27 @@
 package Model.Players;
 
 import Model.Board;
+import Model.piles.DiscardPile;
 import Model.piles.Hand;
+import Model.piles.StockPile;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public abstract class Player {
+    public final int SIZE = 4;
+    private final String name;
+    private final Hand hand;
+    private List<DiscardPile> discardPiles = new ArrayList<>();
+    private StockPile stockPile;
 
-    private String name;
-    private Hand hand;
-
-    public Player(String name, Hand hand){
+    public Player(String name, Hand hand, StockPile stockPile) {
         this.name = name;
         this.hand = hand;
+        for (int i = 0; i < SIZE; i++) {
+            discardPiles.add(new DiscardPile());
+        }
+
     }
 
     public String getName(){
@@ -21,9 +32,25 @@ public abstract class Player {
         return hand;
     }
 
+    public DiscardPile getIndexedDiscardPile(int index) {
+        return discardPiles.get(index - 1);
+    }
+
     public abstract int determineMove(Board board);
 
     public void makeMove(Board board){
         int choice = determineMove(board);
+    }
+
+    public DiscardPile getDiscardPile(int index) {
+        return discardPiles.get(index-1);
+    }
+
+    public StockPile getStockPile() {
+        return stockPile;
+    }
+
+    public void setStockPile(StockPile stockPile) {
+        this.stockPile = stockPile;
     }
 }

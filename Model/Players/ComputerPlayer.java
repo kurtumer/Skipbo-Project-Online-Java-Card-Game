@@ -2,11 +2,12 @@ package Model.Players;
 
 import Model.Board;
 import Model.piles.Hand;
+import Model.piles.StockPile;
 
 public class ComputerPlayer extends Player{
     private final Strategy STRATEGY = null;
-    public ComputerPlayer(String name, Hand hand) {
-        super(name, hand);
+    public ComputerPlayer(String name, Hand hand, StockPile stockPile) {
+        super(name, hand, stockPile);
         //this.strategy = strategy;
     }
 
