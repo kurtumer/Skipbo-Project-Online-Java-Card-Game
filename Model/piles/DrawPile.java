@@ -8,6 +8,7 @@ public class DrawPile extends Pile {
     public DrawPile() {
         super();
         createMainDeck();
+        shuffle();
     }
 
     private static final int CARD_NUMBERS = 12;
