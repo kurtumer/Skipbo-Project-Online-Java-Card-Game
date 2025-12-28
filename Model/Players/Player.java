@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Moves.Moves;
 import Model.piles.DiscardPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
@@ -36,10 +37,19 @@ public abstract class Player {
         return discardPiles.get(index - 1);
     }
 
-    public abstract int determineMove(Board board);
+    public abstract Moves determineMove(Board board);
 
     public void makeMove(Board board){
-        int choice = determineMove(board);
+        boolean turnOver = false;
+
+        while (!turnOver){
+            Moves move = determineMove(board);
+
+
+            if (move.endTurn()){
+                turnOver = true;
+            }
+        }
     }
 
     public DiscardPile getDiscardPile(int index) {

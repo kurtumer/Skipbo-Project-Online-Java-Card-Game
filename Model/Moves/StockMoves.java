@@ -17,4 +17,9 @@ public class StockMoves implements Moves {
     public int getStockIndex() {
         return stockIndex;
     }
+
+    @Override
+    public boolean endTurn(){
+        return false;
+    }
 }

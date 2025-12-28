@@ -33,4 +33,9 @@ public class CardMoves implements Moves {
     public int getPileIndex() {
         return pileIndex;
     }
+
+    @Override
+    public boolean endTurn(){
+        return false;
+    }
 }
