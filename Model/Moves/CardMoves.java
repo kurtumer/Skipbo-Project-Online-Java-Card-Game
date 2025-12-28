@@ -7,14 +7,14 @@ public class CardMoves implements Moves {
     //moveDiscardToBuild( index discard, indexBuild){}
 
     private char fromPile;
-    private int handIndex;
+    private int fromIndex;
     private char toPile;
-    private int pileIndex;
-    public CardMoves(char fromPile, int handIndex, char toPile, int pileIndex){
+    private int toIndex;
+    public CardMoves(char fromPile, int fromIndex, char toPile, int toIndex){
         this.fromPile = fromPile;
-        this.handIndex = handIndex;
+        this.fromIndex = fromIndex;
         this.toPile = toPile;
-        this.pileIndex = pileIndex;
+        this.toIndex = toIndex;
     }
 
 
@@ -22,16 +22,16 @@ public class CardMoves implements Moves {
         return fromPile;
     }
 
-    public int getHandIndex() {
-        return handIndex;
+    public int getFromIndex() {
+        return fromIndex;
     }
 
     public char getToPile() {
         return toPile;
     }
 
-    public int getPileIndex() {
-        return pileIndex;
+    public int getToIndex() {
+        return toIndex;
     }
 
     @Override
