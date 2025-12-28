@@ -42,9 +42,17 @@ public abstract class Player {
     public void makeMove(Board board){
         boolean turnOver = false;
 
+        List<Moves> turnMoves = new ArrayList<>();
+
         while (!turnOver){
             Moves move = determineMove(board);
 
+            board.applyMoves(List.of(move), this);
+            turnMoves.add(move);
+
+            if (move == null){
+                break;
+            }
 
             if (move.endTurn()){
                 turnOver = true;
