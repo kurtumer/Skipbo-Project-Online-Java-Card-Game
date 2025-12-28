@@ -1,5 +1,7 @@
 package Model;
 
+import Model.Moves.Moves;
+import Model.Players.Player;
 import Model.piles.BuildPile;
 import Model.piles.DrawPile;
 
@@ -76,4 +78,15 @@ public class Board {
             throw new IllegalArgumentException("Build pile index out of range: " + idx);
         }
     }
+
+    /**
+     * Method that applies moves to the board
+     * @param moves
+     */
+    public void applyMoves(List<Moves> moves, Player currentPlayer){
+        for (Moves move : moves) {
+
+        }
+    }
+
 }

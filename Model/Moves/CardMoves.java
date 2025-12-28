@@ -1,7 +1,8 @@
 package Model.Moves;
 
 public class CardMoves implements Moves {
-    //moveHandToDiscard(){}
+
+    //moveHandToDiscard(trg){}
     //moveHandToBuild(int handIndex, int buildIndex){}
     //moveDiscardToBuild( index discard, indexBuild){}
 
