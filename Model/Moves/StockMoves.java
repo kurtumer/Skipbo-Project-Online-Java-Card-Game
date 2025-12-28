@@ -14,6 +14,8 @@ public class StockMoves implements Moves {
         return action;
     }
 
+
+    //
     public int getBuildIndex() {
         return buildIndex;
     }
