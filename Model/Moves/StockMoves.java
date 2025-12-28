@@ -9,4 +9,12 @@ public class StockMoves implements Moves {
         this.action = action;
         this.stockIndex = stockIndex;
     }
+
+    public char getAction() {
+        return action;
+    }
+
+    public int getStockIndex() {
+        return stockIndex;
+    }
 }
