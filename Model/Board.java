@@ -1,6 +1,8 @@
 package Model;
 
+import Model.Moves.CardMoves;
 import Model.Moves.Moves;
+import Model.Moves.StockMoves;
 import Model.Players.Player;
 import Model.piles.BuildPile;
 import Model.piles.DrawPile;
@@ -85,8 +87,13 @@ public class Board {
      */
     public void applyMoves(List<Moves> moves, Player currentPlayer){
         for (Moves move : moves) {
-
+            if (move instanceof StockMoves) {
+                //for now consider that all moves valid, later implement validators and checkers, here playCard isnt safe
+                putCard((((StockMoves) move).getBuildIndex()), currentPlayer.getStockPile().playCard());
+            }
+            if (move instanceof CardMoves) {
+                //putCard(((CardMoves) move).getPileIndex())
+            }
         }
     }
-
 }

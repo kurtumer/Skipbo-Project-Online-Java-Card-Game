@@ -40,4 +40,8 @@ public class StockPile extends Pile{
         return isEmpty();
     }
 
+    public Card playCard() {
+        return drawTopCard();
+    }
+
 }
