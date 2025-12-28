@@ -92,7 +92,27 @@ public class Board {
                 putCard((((StockMoves) move).getBuildIndex()), currentPlayer.getStockPile().playCard());
             }
             if (move instanceof CardMoves) {
-                //putCard(((CardMoves) move).getPileIndex())
+                char fromWhat = ((CardMoves) move).getFromPile();
+                char toWhat = ((CardMoves) move).getToPile();
+
+                //Switch case of possible moves
+                switch (fromWhat) {
+                    case 'h': //Hand
+                        switch (toWhat) {
+                            case 'd': //To discard pile
+                                //endturn
+                                currentPlayer.getDiscardPile(((CardMoves) move).getToIndex()).addCardOnTop(currentPlayer.getHand().getCard(((CardMoves) move).getFromIndex()));
+                                break;
+
+                            case 'b':
+                                putCard(((CardMoves) move).getToIndex(), currentPlayer.getHand().getCard(((CardMoves) move).getFromIndex()));
+                                break;
+                        }
+                    case 'd': // From discard pile
+
+                        putCard(((CardMoves) move).getToIndex(), currentPlayer.getDiscardPile(((CardMoves) move).getFromIndex()).takeTop());
+                        break;
+                }
             }
         }
     }

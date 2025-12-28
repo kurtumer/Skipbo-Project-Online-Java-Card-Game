@@ -43,5 +43,9 @@ public class Hand extends Pile {
         return copy;
     }
 
+    public Card getCard(int index) {
+        return cards.get(index-1);
+    }
+
 
 }
