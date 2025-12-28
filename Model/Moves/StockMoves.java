@@ -4,18 +4,18 @@ public class StockMoves implements Moves {
     //moveStockToBuild(card, index){}
 
     private char action;
-    private int stockIndex;
-    public StockMoves(char action, int stockIndex){
+    private int buildIndex;
+    public StockMoves(char action, int buildIndex){
         this.action = action;
-        this.stockIndex = stockIndex;
+        this.buildIndex = buildIndex;
     }
 
     public char getAction() {
         return action;
     }
 
-    public int getStockIndex() {
-        return stockIndex;
+    public int getBuildIndex() {
+        return buildIndex;
     }
 
     @Override
