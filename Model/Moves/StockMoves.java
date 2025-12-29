@@ -9,6 +9,7 @@ public class StockMoves implements Moves {
         this.action = action;
         this.buildIndex = buildIndex;
     }
+    //TODO: fix the indexes, cuz player write 1..4 and here its 0..3
 
     public char getAction() {
         return action;

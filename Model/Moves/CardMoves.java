@@ -17,6 +17,9 @@ public class CardMoves implements Moves {
         this.toIndex = toIndex;
     }
 
+    //TODO: fix the indexes, cuz player write 1..4 and here its 0..3
+    // TODO: and for Hand its 0..4
+
 
     public char getFromPile() {
         return fromPile;
@@ -35,7 +38,8 @@ public class CardMoves implements Moves {
     }
 
     @Override
-    public boolean endTurn(){
-        return false;
+    public boolean endTurn() {
+        return fromPile == 'h' && toPile == 'd';
     }
+
 }

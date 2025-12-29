@@ -6,28 +6,27 @@ import java.util.*;
 
 public class Hand extends Pile {
     private final int MAX_SIZE = 5;
-    private final List<Card> cards = new ArrayList<>(MAX_SIZE); //maybe arraylist
 
     public Hand(){
         super();
     }
+    public Hand deepCopy() { return new Hand(this); } // add copy-ctor, reuse Pile copy
+    public Hand(Hand other) { super(other); }
 
-//    public void addCard(Card card){
-//        addCardOnTop(card);
-//    } idk if this needs to be implemented here or in a game class
 
-    /**
-     * Checks if the hand is empty;
-     * @return true if the hand is empty
-     */
-    public boolean isEmpty(){
-        return cards.isEmpty();
+    public void addToHand(Card card) {
+        if (isFull()) throw new IllegalStateException("Hand is full");
+        addCardOnTop(card);
     }
-    /**
-     * Checks if the hand is full;
-     * @return true if the hand is full
-     */
-    public boolean isFull(){
+
+    /** true if there are no cards in hand */
+    @Override
+    public boolean isEmpty() {
+        return super.isEmpty(); // uses pile
+    }
+
+    /** true if hand already has 5 cards */
+    public boolean isFull() {
         return size() >= MAX_SIZE;
     }
 
@@ -36,15 +35,20 @@ public class Hand extends Pile {
      */
 
 
-    public Hand deepCopy() {
-        Hand copy = new Hand();  // will create main deck -> we must wipe it
-        copy.pile.clear();               // IMPORTANT: remove the freshly created deck
-        copy.pile.addAll(this.pile);     // copy current state (order preserved)
-        return copy;
+
+
+    public Card takeCard(int index1based) {
+        if (index1based < 1 || index1based > pile.size()) {
+            throw new IllegalArgumentException("Hand index out of range: " + index1based);
+        }
+        return pile.remove(index1based - 1);
     }
 
-    public Card getCard(int index) {
-        return cards.get(index-1);
+    public Card getCard(int index1based) {
+        if (index1based < 1 || index1based > pile.size()) {
+            throw new IllegalArgumentException("Hand index out of range: " + index1based);
+        }
+        return pile.get(index1based - 1); // 1-based -> 0-based
     }
 
 

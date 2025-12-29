@@ -19,11 +19,10 @@ public abstract class Player {
     public Player(String name, Hand hand, StockPile stockPile) {
         this.name = name;
         this.hand = hand;
-        for (int i = 0; i < SIZE; i++) {
-            discardPiles.add(new DiscardPile());
-        }
-
+        this.stockPile = stockPile; // <-- missing
+        for (int i = 0; i < SIZE; i++) discardPiles.add(new DiscardPile());
     }
+
 
     public String getName(){
         return name;
@@ -36,7 +35,7 @@ public abstract class Player {
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
     }
-
+    //TODO: fix this
     public abstract Moves determineMove(Board board);
 
     public void makeMove(Board board){
