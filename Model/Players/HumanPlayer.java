@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Moves.Moves;
 import Model.piles.Hand;
 import Model.piles.StockPile;
 
@@ -13,8 +14,8 @@ public class HumanPlayer extends Player{
     }
 
     @Override
-    public int determineMove(Board board) {
-        return 0;
+    public Moves determineMove(Board board) {
+        return null;
     }
     /// * @return true for HumanPlayer
 
