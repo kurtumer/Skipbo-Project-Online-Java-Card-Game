@@ -1,10 +1,11 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Moves.Moves;
 import Model.piles.Hand;
 
 public interface Strategy {
 
     String getName();
-    int determineMove(Board board, Hand hand);
+    Moves determineMove(Board board, Hand hand);
 }

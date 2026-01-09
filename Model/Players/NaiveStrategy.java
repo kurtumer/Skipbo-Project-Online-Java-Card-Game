@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Moves.Moves;
 import Model.piles.Hand;
 
 
@@ -13,7 +14,7 @@ public class NaiveStrategy implements Strategy{
     }
 
     @Override
-    public int determineMove(Board board, Hand hand) {
-        return 0;
+    public Moves determineMove(Board board, Hand hand) {
+        return null;
     }
 }
