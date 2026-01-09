@@ -6,18 +6,15 @@ import java.util.ArrayList;
 
 public class StockPile extends Pile{
 
-    private int numberOfPlayers;
+
 
     public StockPile() {
         super();
     }
 
-    public int getNumberOfPlayersPlayers(){
-        return numberOfPlayers;
-    }
-
-    public void drawCardsToPlayers(){
-
+    @Override
+    public void draw(Card card) {
+        pile.add(card);
     }
 
     public boolean isCompleted() {

@@ -48,7 +48,7 @@ public class Game {
             }
             //Initialize plyers stock Pile
             for (int i = 0; i < cardsToHandout; i++) {
-                player.getStockPile().
+                player.getStockPile().draw(board.removeLastDrawPile());
             }
         }
     }

@@ -87,4 +87,5 @@ public abstract class Pile {
         pile.clear();
     }
 
+    public abstract void draw(Card card);
 }

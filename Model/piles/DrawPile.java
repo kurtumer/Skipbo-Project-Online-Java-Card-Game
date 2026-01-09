@@ -11,6 +11,11 @@ public class DrawPile extends Pile {
         shuffle();
     }
 
+    @Override
+    public void draw(Card card) {
+
+    }
+
     private static final int CARD_NUMBERS = 12;
     private static final int WILD_CARDS = 18;
 
