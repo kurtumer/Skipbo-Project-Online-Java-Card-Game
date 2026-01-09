@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Moves.Moves;
 import Model.piles.Hand;
 import Model.piles.StockPile;
 
@@ -12,7 +13,7 @@ public class ComputerPlayer extends Player{
     }
 
     @Override
-    public int determineMove(Board board) {
+    public Moves determineMove(Board board) {
         return STRATEGY.determineMove(board, getHand());
     }
 }
