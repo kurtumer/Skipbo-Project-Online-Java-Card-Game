@@ -10,6 +10,11 @@ public class BuildPile extends Pile {
 
     public BuildPile() { super(); }
 
+    @Override
+    public void draw(Card card) {
+
+    }
+
     public BuildPile(BuildPile other) {super(other);}
 
     public BuildPile deepCopy() {

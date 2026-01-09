@@ -79,6 +79,10 @@ public class Board {
         }
     }
 
+    public Card removeLastDrawPile() {
+        return drawPile.getPile().removeLast();
+    }
+
     // TODO: write validators of moves and check moves in Player makeMove
 
 }

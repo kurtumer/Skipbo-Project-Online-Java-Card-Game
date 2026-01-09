@@ -91,4 +91,5 @@ public abstract class Pile {
         return false;
     }
 
+    public abstract void draw(Card card);
 }

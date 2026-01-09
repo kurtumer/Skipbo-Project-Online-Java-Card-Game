@@ -12,6 +12,11 @@ public class DiscardPile extends Pile {
         super();
     }
 
+    @Override
+    public void draw(Card card) {
+
+    }
+
     /**
      * Deep copy constructor
      * @param other
