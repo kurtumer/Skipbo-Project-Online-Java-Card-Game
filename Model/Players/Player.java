@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Game;
 import Model.Moves.Moves;
 import Model.piles.DiscardPile;
 import Model.piles.Hand;
@@ -36,17 +37,18 @@ public abstract class Player {
         return discardPiles.get(index - 1);
     }
     //TODO: fix this
+
+    // TODO: We will pass game instance
     public abstract Moves determineMove(Board board);
-
-    public void makeMove(Board board){
+    public void makeMove(Game game){
         boolean turnOver = false;
-
+        Board board = game.getBoard();
         List<Moves> turnMoves = new ArrayList<>();
 
         while (!turnOver){
             Moves move = determineMove(board);
 
-            board.applyMoves(List.of(move), this);
+            game.applyMoves(List.of(move), this);
             turnMoves.add(move);
 
             if (move == null){

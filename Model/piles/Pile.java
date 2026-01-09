@@ -23,6 +23,10 @@ public abstract class Pile {
         drawCardsToList(handDeck, 5);
     }
 
+    public List<Card> getPile() {
+        return pile;
+    }
+
     public int size() {
         return pile.size();
     }

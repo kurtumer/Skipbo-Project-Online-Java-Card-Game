@@ -5,6 +5,7 @@ import Model.piles.DrawPile;
 
 import java.util.*;
 
+
 public class Board {
     public static final int BUILD_PILE_COUNT = 4; // Size of the playing board
 
@@ -29,6 +30,7 @@ public class Board {
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
     }
 
+
     /**
      * deepCopy of the board
      * @return deepCopy of the board (draw pile copy + buildpiles copy)
@@ -50,8 +52,8 @@ public class Board {
      * getter for DrawPile in the board
      * @return
      */
-    public DrawPile getDrawPile() {
-        return drawPile;
+    public List<Card> getDrawPile() {
+        return drawPile.getPile();
     }
 
     /** @return true if placed, false if illegal */
@@ -78,8 +80,5 @@ public class Board {
     }
 
     // TODO: write validators of moves and check moves in Player makeMove
-
-
-
 
 }

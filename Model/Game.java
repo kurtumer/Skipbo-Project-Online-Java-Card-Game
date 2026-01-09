@@ -6,6 +6,7 @@ import Model.Moves.StockMoves;
 import Model.Players.Player;
 import Model.piles.BuildPile;
 import Model.piles.DiscardPile;
+import Model.piles.DrawPile;
 import Model.piles.StockPile;
 
 import java.util.List;
@@ -24,38 +25,34 @@ public class Game {
     private Map<Player, StockPile> stockPiles;
     private Map<Player, List<Card>> hand;
 
-    private List<Card> drawPile;
+
+    private Board board;
 
     public Game(List<Player> players) {
         // Generate and shuffle cards
-        this.drawPile = generateDrawPile();  // Assuming generateDrawPile() creates a full Skip-Bo deck
-        Collections.shuffle(drawPile);
+        this.board = new Board(new DrawPile());// Assuming generateDrawPile() creates a full Skip-Bo deck
 
         this.players = players;
 
         // Initialize scores, discard piles, and stock piles
         scores = new HashMap<>();
-        discardPiles = new HashMap<>();
-        stockPiles = new HashMap<>();
-        hand = new HashMap<>();
 
         // Assign initial tiles to each player
         int cardsToHandout = players.size() <= 4 ? 30 : 20;
         for (Player player : players) {
             scores.put(player, 0);
-            discardPiles.put(player, new ArrayList<>()); // TODO: look at the Piles classes and mb redo them
-            stockPiles.put(player, new StockPile());
 
             // Initialize player's hand
             List<Card> playerHand = new ArrayList<>(); // Here as well, I think we have to initialize cards (draw pile) here in the Game
             for (int i = 0; i < cardsToHandout; i++) {
-                playerHand.add(drawPile.remove(0));
+                playerHand.add(board.getDrawPile().removeLast());
             }
             hand.put(player, playerHand);
-
-            
         }
-        
+    }
+
+    public BuildPile getBuildPile(int index) {
+        return board.getBuildPile(index);
     }
 
 
@@ -171,5 +168,9 @@ public class Game {
             }
             // Else: if a move type is unknown -> throw your custom exception.
         }
+    }
+
+    public Board getBoard() {
+        return this.board;
     }
 }
