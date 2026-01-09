@@ -87,9 +87,5 @@ public abstract class Pile {
         pile.clear();
     }
 
-    public boolean canPlace(Card card){
-        return false;
-    }
-
     public abstract void draw(Card card);
 }
