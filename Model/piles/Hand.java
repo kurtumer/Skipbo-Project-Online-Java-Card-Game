@@ -34,9 +34,6 @@ public class Hand extends Pile {
      * @return the amount of cards in the hand
      */
 
-
-
-
     public Card takeCard(int index1based) {
         if (index1based < 1 || index1based > pile.size()) {
             throw new IllegalArgumentException("Hand index out of range: " + index1based);
@@ -52,4 +49,7 @@ public class Hand extends Pile {
     }
 
 
+    public void draw(Card card) {
+        pile.add(card);
+    }
 }

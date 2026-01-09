@@ -43,11 +43,13 @@ public class Game {
             scores.put(player, 0);
 
             // Initialize player's hand
-            List<Card> playerHand = new ArrayList<>(); // Here as well, I think we have to initialize cards (draw pile) here in the Game
-            for (int i = 0; i < cardsToHandout; i++) {
-                playerHand.add(board.getDrawPile().removeLast());
+            for (int i = 0; i < 5; i++) {
+                player.getHand().draw(board.removeLastDrawPile());
             }
-            hand.put(player, playerHand);
+            //Initialize plyers stock Pile
+            for (int i = 0; i < cardsToHandout; i++) {
+                player.getStockPile().
+            }
         }
     }
 
