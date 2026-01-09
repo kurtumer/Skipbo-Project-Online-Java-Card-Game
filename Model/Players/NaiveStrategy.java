@@ -18,7 +18,7 @@ public class NaiveStrategy implements Strategy{
 
     @Override
     public Moves determineMove(Board board, Hand hand) {
-        // If hand is empty, nothing we can do here
+        // If hand is empty, nothing we can do here, hui
         if (hand.isEmpty()) {
             return null;
         }
