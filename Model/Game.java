@@ -11,13 +11,12 @@ import Model.piles.StockPile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 
 
 public class Game {
 
+    private final int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
 
@@ -33,6 +32,7 @@ public class Game {
         this.board = new Board(new DrawPile());// Assuming generateDrawPile() creates a full Skip-Bo deck
 
         this.players = players;
+        this.currentPlayerIndex = 0;
 
         // Initialize scores, discard piles, and stock piles
         scores = new HashMap<>();

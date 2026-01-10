@@ -36,21 +36,6 @@ public class DrawPile extends Pile {
         Collections.shuffle(pile);
     }
 
-    public void refillFrom(Pile source) {
-        while (!source.isEmpty()) {
-            addCardOnTop(source.drawTopCard());
-        }
-        shuffle();
-    }
-
-    public void dealStock(StockPile stock, int count) {
-        for (int i = 0; i < count; i++) {
-            Card c = drawTopCard();
-            if (c == null) break;
-            stock.addCardOnTop(c);
-        }
-    }
-
     /**
      * deepCopy of draw pile
      * @return
@@ -61,5 +46,11 @@ public class DrawPile extends Pile {
         copy.pile.addAll(this.pile);     // copy current state (order preserved)
         return copy;
     }
+
+    public void refillFrom(Pile source) {
+        while (!source.isEmpty()) {
+            addCardOnTop(source.drawTopCard());
+        }
+        shuffle(); }
 
 }
