@@ -5,12 +5,18 @@ import Model.piles.DrawPile;
 
 import java.util.*;
 
+
 public class Board {
     public static final int BUILD_PILE_COUNT = 4; // Size of the playing board
 
-    private final List<BuildPile> buildPiles=  new ArrayList<>();
+    private final List<BuildPile> buildPiles =  new ArrayList<>();
     private final DrawPile drawPile;
 
+    /**
+     * Constructor
+     * @param drawPile
+     * creates 4 new buildPile objects
+     */
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         for (int i = 0; i < BUILD_PILE_COUNT; i++) {
@@ -23,6 +29,7 @@ public class Board {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
     }
+
 
     /**
      * deepCopy of the board
@@ -41,9 +48,12 @@ public class Board {
     }
 
 
-
-    public DrawPile getDrawPile() {
-        return drawPile;
+    /**
+     * getter for DrawPile in the board
+     * @return
+     */
+    public List<Card> getDrawPile() {
+        return drawPile.getPile();
     }
 
     /** @return true if placed, false if illegal */
@@ -68,4 +78,11 @@ public class Board {
             throw new IllegalArgumentException("Build pile index out of range: " + idx);
         }
     }
+
+    public Card removeLastDrawPile() {
+        return drawPile.getPile().removeLast();
+    }
+
+    // TODO: write validators of moves and check moves in Player makeMove
+
 }

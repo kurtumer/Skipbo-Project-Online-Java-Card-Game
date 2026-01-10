@@ -2,7 +2,9 @@ package Model;
 
 public class Card {
     private int cardNumber;
-    public enum CardColor {BLUE, RED, YELLOW, GREEN, WILD}
+
+    public enum CardColor {BLUE, RED, GREEN, YELLOW, WILD;
+    }
     private CardColor cardColor;
 
     public int getCardNumber() {
@@ -20,8 +22,6 @@ public class Card {
     public void setCardColor(CardColor cardColor) {
         this.cardColor = cardColor;
     }
-
-
 
     public Card(int cardNumber, CardColor cardColor){
         setCardNumber(cardNumber);
