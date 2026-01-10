@@ -4,7 +4,9 @@ import Model.Board;
 import Model.Card;
 import Model.Moves.CardMoves;
 import Model.Moves.Moves;
+import Model.Moves.StockMoves;
 import Model.piles.BuildPile;
+import Model.piles.DiscardPile;
 import Model.piles.Hand;
 
 import java.lang.ref.PhantomReference;
@@ -20,35 +22,101 @@ public class NaiveStrategy implements Strategy{
 
     @Override
     public Moves determineMove(Board board, Player player) {
-        // If hand is empty, nothing we can do here, hui
 
-        Hand hand = player.getHand();
-
-        if (hand.isEmpty()) {
-            return null;
-        }
-
-        // 1) HAND -> BUILD
-
-        for (int handIndex1based = 1; handIndex1based <= hand.size(); handIndex1based++) {
-            Card card = hand.getCard(handIndex1based);
-
-            for (int buildIndex0based = 0; buildIndex0based < Board.BUILD_PILE_COUNT; buildIndex0based++) {
-                BuildPile pile = board.getBuildPile(buildIndex0based);
-
-                if (pile.canPlaceCard(card)) {
-                    // from hand to build
-                    // fromIndex: 1-based (hand)
-                    // toIndex: 0-based (build pile)
-                    return new CardMoves('h', handIndex1based, 'b', buildIndex0based);
+        // -----------------------------
+        // 1) STOCK -> BUILD (priority 1)
+        // -----------------------------
+        Card stockTop = player.getStockPile().peekTopCard();
+        if (stockTop != null) {
+            for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
+                if (board.getBuildPile(b).canPlaceCard(stockTop)) {
+                    return new StockMoves('s', b);
                 }
             }
         }
 
-        // 2) No hand->build possible -> END TURN by discarding one hand card
+        // -------------------------------
+        // 2) DISCARD -> BUILD (priority 2)
+        // -------------------------------
+        for (int d = 1; d <= player.SIZE; d++) { // discard piles are 1..4 in your Player
+            DiscardPile dp = player.getDiscardPile(d);
+            Card top = dp.peekTopCard();
+            if (top == null) continue;
 
+            for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
+                if (board.getBuildPile(b).canPlaceCard(top)) {
+                    // from discard pile #d (1-based) to build pile b (0-based)
+                    return new CardMoves('d', d, 'b', b);
+                }
+            }
+        }
 
-        return new CardMoves('h', 1, 'd', 1);
+        // ---------------------------
+        // 3) HAND -> BUILD (priority 3)
+        // ---------------------------
+        Hand hand = player.getHand();
+        if (!hand.isEmpty()) {
+            for (int h = 1; h <= hand.size(); h++) { // hand indices are 1-based
+                Card c = hand.getCard(h);
+
+                for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
+                    BuildPile bp = board.getBuildPile(b);
+                    if (bp.canPlaceCard(c)) {
+                        return new CardMoves('h', h, 'b', b);
+                    }
+                }
+            }
+        } else {
+            // If hand is empty, strategy has no legal CardMoves to generate.
+            return null;
+        }
+
+        // ---------------------------------------
+        // 4) END TURN: HAND -> DISCARD (priority 4)
+        // ---------------------------------------
+        int handIndexToDiscard = pickDiscardCardIndex(hand);
+        int discardPileIndex = pickDiscardPileIndex(player);
+
+        return new CardMoves('h', handIndexToDiscard, 'd', discardPileIndex);
+    }
+
+    /**
+     * Naive rule: discard the highest NON-wild card.
+     * If all are wild, discard the first card.
+     */
+    private int pickDiscardCardIndex(Hand hand) {
+        int bestIdx = 1;
+        int bestVal = -1;
+
+        for (int i = 1; i <= hand.size(); i++) {
+            Card c = hand.getCard(i);
+
+            int val = c.isWild() ? -100 : c.getCardNumber();
+
+            if (val > bestVal) {
+                bestVal = val;
+                bestIdx = i;
+            }
+        }
+        return bestIdx;
+    }
+
+    /**
+     * Naive rule: discard onto the smallest discard pile (spreads cards out).
+     *
+     */
+    private int pickDiscardPileIndex(Player player) {
+        int bestPile = 1;
+        int bestSize = player.getDiscardPile(1).size();
+
+        for (int i = 2; i <= player.SIZE; i++) {
+            int s = player.getDiscardPile(i).size();
+            if (s < bestSize) {
+                bestSize = s;
+                bestPile = i;
+            }
+        }
+        return bestPile;
     }
     }
 
