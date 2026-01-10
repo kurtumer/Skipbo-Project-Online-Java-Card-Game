@@ -20,9 +20,9 @@ public class Game {
     private List<Player> players;
     private Map<Player, Integer> scores;
 
-    private Map<Player, List<DiscardPile>> discardPiles;
-    private Map<Player, StockPile> stockPiles;
-    private Map<Player, List<Card>> hand;
+    //private Map<Player, List<DiscardPile>> discardPiles;
+    //private Map<Player, StockPile> stockPiles;
+    //private Map<Player, List<Card>> hand;
 
 
     private Board board;
@@ -42,14 +42,15 @@ public class Game {
         for (Player player : players) {
             scores.put(player, 0);
 
-            // Initialize player's hand
-            for (int i = 0; i < 5; i++) {
-                player.getHand().draw(board.removeLastDrawPile());
-            }
             //Initialize plyers stock Pile
             for (int i = 0; i < cardsToHandout; i++) {
                 player.getStockPile().draw(board.removeLastDrawPile());
             }
+            // Initialize player's hand
+            for (int i = 0; i < 5; i++) {
+                player.getHand().draw(board.removeLastDrawPile());
+            }
+
         }
     }
 
