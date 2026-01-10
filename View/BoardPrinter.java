@@ -5,7 +5,7 @@ import Model.Players.Player;
 
 import java.io.PrintStream;
 
-public class TuiView {
+public class BoardPrinter {
     public static void printBoard(PrintStream out, Game game) {
         Player currentPlayer = game.getPlayers().get(game.getCurrentPlayerIndex()); // indetifies which player takes turn
         printHeader(out); // prints Top banner / title / legend for commands
