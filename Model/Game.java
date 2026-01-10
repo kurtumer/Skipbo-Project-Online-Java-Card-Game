@@ -175,4 +175,13 @@ public class Game {
     public Board getBoard() {
         return this.board;
     }
+
+    public List<Player> getPlayers() {
+        return players;
+    }
+
+
+    public int getCurrentPlayerIndex() {
+        return currentPlayerIndex;
+    }
 }
