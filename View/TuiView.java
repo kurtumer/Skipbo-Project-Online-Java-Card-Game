@@ -35,7 +35,17 @@ public class TuiView {
         printHand(out, game.getHand().get(currentPlayer));
 
         printFooter(out);
+
+
         }
+
+    private static void printHeader(PrintStream out) {
+        out.println("=== SKIP-BO MULTIPLAYER ===");
+    }
+
+    private static void printSeperator(PrintStream out) {
+        out.println("----------------------------------------");
+    }
 
 
 
