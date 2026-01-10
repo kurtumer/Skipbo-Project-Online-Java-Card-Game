@@ -62,6 +62,4 @@ public class DrawPile extends Pile {
         return copy;
     }
 
-
-
 }
