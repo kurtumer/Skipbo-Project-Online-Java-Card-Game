@@ -20,14 +20,12 @@ public class Game {
     private List<Player> players;
     private Map<Player, Integer> scores;
 
-    //private Map<Player, List<DiscardPile>> discardPiles;
-    //private Map<Player, StockPile> stockPiles;
-    //private Map<Player, List<Card>> hand;
-
-
     private Board board;
 
     public Game(List<Player> players) {
+        if (players == null || players.size() < 2 || players.size() > 6) {
+            throw new IllegalArgumentException("Game needs 2–6 players");
+        }
         // Generate and shuffle cards
         this.board = new Board(new DrawPile());// Assuming generateDrawPile() creates a full Skip-Bo deck
 
@@ -51,7 +49,9 @@ public class Game {
                 player.getHand().draw(board.removeLastDrawPile());
             }
 
+
         }
+
     }
 
     public BuildPile getBuildPile(int index) {
@@ -181,12 +181,8 @@ public class Game {
         return players;
     }
 
-
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
     }
 
-    public DiscardPile getDiscardPile(Player player) {
-        return discardPiles.get(player).get(0);
-    }
 }
