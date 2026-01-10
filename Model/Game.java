@@ -184,4 +184,8 @@ public class Game {
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
     }
+
+    public DiscardPile getDiscardPile(Player player) {
+        return discardPiles.get(player).get(0);
+    }
 }
