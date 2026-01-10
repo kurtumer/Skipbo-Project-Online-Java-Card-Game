@@ -7,5 +7,5 @@ import Model.piles.Hand;
 public interface Strategy {
 
     String getName();
-    Moves determineMove(Board board, Hand hand);
+    Moves determineMove(Board board, Player player);
 }

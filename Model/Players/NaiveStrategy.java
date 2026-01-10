@@ -7,6 +7,8 @@ import Model.Moves.Moves;
 import Model.piles.BuildPile;
 import Model.piles.Hand;
 
+import java.lang.ref.PhantomReference;
+
 
 public class NaiveStrategy implements Strategy{
 
@@ -17,8 +19,11 @@ public class NaiveStrategy implements Strategy{
     }
 
     @Override
-    public Moves determineMove(Board board, Hand hand) {
+    public Moves determineMove(Board board, Player player) {
         // If hand is empty, nothing we can do here, hui
+
+        Hand hand = player.getHand();
+
         if (hand.isEmpty()) {
             return null;
         }

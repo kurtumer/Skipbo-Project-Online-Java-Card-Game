@@ -14,7 +14,7 @@ public class ComputerPlayer extends Player{
 
     @Override
     public Moves determineMove(Board board) {
-        return strategy.determineMove(board, getHand());
+        return strategy.determineMove(board, this);
     }
 
     public Strategy getStrategy(){
