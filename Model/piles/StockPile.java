@@ -25,6 +25,4 @@ public class StockPile extends Pile{
         return drawTopCard();
     }
 
-
-
 }
