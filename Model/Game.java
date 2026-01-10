@@ -7,8 +7,8 @@ import Model.Players.Player;
 import Model.piles.BuildPile;
 import Model.piles.DiscardPile;
 import Model.piles.DrawPile;
-import Model.piles.StockPile;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -16,7 +16,7 @@ import java.util.HashMap;
 
 public class Game {
 
-    private final int currentPlayerIndex;
+    private int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
 
@@ -26,10 +26,12 @@ public class Game {
         if (players == null || players.size() < 2 || players.size() > 6) {
             throw new IllegalArgumentException("Game needs 2–6 players");
         }
+
         // Generate and shuffle cards
         this.board = new Board(new DrawPile());// Assuming generateDrawPile() creates a full Skip-Bo deck
 
-        this.players = players;
+        this.players = new ArrayList<>(players);
+
         this.currentPlayerIndex = 0;
 
         // Initialize scores, discard piles, and stock piles
@@ -48,8 +50,6 @@ public class Game {
             for (int i = 0; i < 5; i++) {
                 player.getHand().draw(board.removeLastDrawPile());
             }
-
-
         }
 
     }
@@ -58,6 +58,34 @@ public class Game {
         return board.getBuildPile(index);
     }
 
+
+    public void startGame() {
+    }
+
+
+    public void play() {
+        //sout board + player cards and other players stock and discard piles
+        while (!gameOver()) {
+            Player currentPlayer = getCurrentPlayer();
+            currentPlayer.makeMove(this);
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        }
+
+    }
+
+    public boolean gameOver() {
+        return false;
+    }
+
+
+    /**
+     * Retrieves the player whose turn it currently is in the game.
+     *
+     * @return the player object representing the current player.
+     */
+    public Player getCurrentPlayer() {
+        return players.get(currentPlayerIndex);
+    }
 
     /**
      * Method that applies moves to the board
