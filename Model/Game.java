@@ -60,6 +60,13 @@ public class Game {
 
 
     public void startGame() {
+        boolean continueGame = true;
+        while (continueGame) {
+            //reset();
+            play();
+            //System.out.println("\n> Play another time? (y/n)?");
+            //continueGame = TextIO.getBoolean();
+        }
     }
 
 
@@ -70,13 +77,17 @@ public class Game {
             currentPlayer.makeMove(this);
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }
-
     }
+
+    /**
+     * Determines whether the game is over.
+     *
+     * @return true if the current player's stock pile is empty, indicating that the game is over; false otherwise.
+     */
 
     public boolean gameOver() {
-        return false;
+        return players.get(currentPlayerIndex).getStockPile().isEmpty();
     }
-
 
     /**
      * Retrieves the player whose turn it currently is in the game.
