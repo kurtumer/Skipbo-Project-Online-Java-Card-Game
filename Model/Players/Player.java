@@ -69,7 +69,4 @@ public abstract class Player {
         return stockPile;
     }
 
-    public void setStockPile(StockPile stockPile) {
-        this.stockPile = stockPile;
-    }
 }
