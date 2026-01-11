@@ -41,12 +41,19 @@ public abstract class Pile {
      * @return null if cards are empty, otherwise return Last(top) card
      */
     public Card peekTopCard() {
-        return (pile.isEmpty()) ? null : pile.getLast();
+        if (pile.isEmpty()) {
+            return null;
+        }
+        return pile.get(pile.size() - 1);
     }
 
     //TODO make the peek up to 3 last cards for the discard pile
     public ArrayList<Card> peekLastCards() {
-       return null;
+        ArrayList<Card> result = new ArrayList<>();
+        for (int i = pile.size() - 1; i >= 0 && result.size() < 3; i--) {
+            result.add(pile.get(i));
+        }
+        return result;
     }
 
     public void addCardOnTop(Card card) {
@@ -62,7 +69,7 @@ public abstract class Pile {
         if (pile.isEmpty()) {
             return null;
         }
-        return pile.removeLast();
+        return pile.remove(pile.size() - 1);
     }
 
     protected void shuffle() {

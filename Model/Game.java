@@ -1,5 +1,6 @@
 package Model;
 
+import Model.Card;
 import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
@@ -9,6 +10,7 @@ import Model.piles.DiscardPile;
 import Model.piles.DrawPile;
 
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -44,20 +46,18 @@ public class Game {
 
             //Initialize plyers stock Pile
             for (int i = 0; i < cardsToHandout; i++) {
-                player.getStockPile().draw(board.removeLastDrawPile());
+                player.getStockPile().draw(drawCardOrThrow());
             }
             // Initialize player's hand
             for (int i = 0; i < 5; i++) {
-                player.getHand().draw(board.removeLastDrawPile());
+                player.getHand().draw(drawCardOrThrow());
             }
         }
-
     }
 
     public BuildPile getBuildPile(int index) {
         return board.getBuildPile(index);
     }
-
 
     public void startGame() {
         boolean continueGame = true;
@@ -69,13 +69,10 @@ public class Game {
         }
     }
 
-
     public void play() {
         //sout board + player cards and other players stock and discard piles
         while (!gameOver()) {
-            Player currentPlayer = getCurrentPlayer();
-            currentPlayer.makeMove(this);
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            playOneTurn();
         }
     }
 
@@ -106,6 +103,7 @@ public class Game {
     //TODO: rewrite a bit based on new implemented methods for validation
     //TODO: Also mb keep chars in the TUI and here keep the logic?
     public void applyMoves(List<Moves> moves, Player p) {
+        Objects.requireNonNull(p, "player");
         for (Moves move : moves) {
 
             // null = stop (no move)
@@ -113,23 +111,17 @@ public class Game {
 
             // ---------- Stock -> Build ----------
             if (move instanceof StockMoves sm) {
-                int b = sm.getBuildIndex();      // NOTE: your Board build piles are 0-based (0..3). Make sure Moves uses same.
-                BuildPile buildPile = getBuildPile(b); // Later: if b is wrong, getBuildPile throws IllegalArgumentException (or your custom one)
+                int b = sm.getBuildIndex(); // 0-based
 
-                // look at top stock card first (don’t remove it yet)
+                BuildPile buildPile = getBuildPile(b);
+
                 Card top = p.getStockPile().peekTopCard();
+                if (top == null) continue; // nothing to play
 
-                // Later: if stock is empty but a stock move is requested -> throw custom InvalidMoveException
-                // or end cuz it's a winner
-                if (top == null) continue;
+                if (!buildPile.canPlaceCard(top)) continue; // illegal move
 
-                // if it can’t be placed, do nothing (or throw)
-                // Later: replace "continue" with throwing your custom IllegalMoveException (wrong card for build pile)
-                if (!buildPile.canPlaceCard(top)) continue;
-
-                // now remove the stock card and place it
-                Card c = p.getStockPile().playCard(); // Later: should never be null because we peeked; if null -> throw (state bug)
-                buildPile.placeCard(c);               // Later: placeCard already throws IllegalArgumentException if illegal
+                Card c = p.getStockPile().playCard();
+                board.putCard(b, c);
                 continue;
             }
 
@@ -173,7 +165,7 @@ public class Game {
 
                             // now remove from hand and place on build pile
                             Card c = p.getHand().takeCard(cm.getFromIndex());
-                            buildPile.placeCard(c);
+                            board.putCard(buildIndex, c);
                             break;
                         }
 
@@ -200,7 +192,7 @@ public class Game {
 
                         // now take it and place it
                         Card c = dp.takeTop(); // After peek, should not be null; if null -> throw (state bug)
-                        buildPile.placeCard(c);
+                        board.putCard(cm.getToIndex(), c);
                         break;
                     }
                     default:
@@ -224,4 +216,34 @@ public class Game {
         return currentPlayerIndex;
     }
 
+    /** Executes a single player's turn. */
+    public void playOneTurn() {
+        if (gameOver()) {
+            return;
+        }
+        Player currentPlayer = getCurrentPlayer();
+        refillHand(currentPlayer);
+        currentPlayer.makeMove(this);
+        if (!gameOver()) {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        }
+    }
+
+    private Card drawCardOrThrow() {
+        Card card = board.draw();
+        if (card == null) {
+            throw new IllegalStateException("No cards left in the draw pile");
+        }
+        return card;
+    }
+
+    private void refillHand(Player player) {
+        while (player.getHand().size() < 5) {
+            Card drawn = board.draw();
+            if (drawn == null) {
+                break;
+            }
+            player.getHand().draw(drawn);
+        }
+    }
 }

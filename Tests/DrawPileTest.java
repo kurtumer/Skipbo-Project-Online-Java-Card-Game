@@ -22,7 +22,7 @@ class DrawPileTest {
     void createMainDeck_ShouldInitializeDeckWithCorrectNumberOfCards() {
         drawPile.createMainDeck(); // Reinitialize to ensure consistency
         int totalCards = drawPile.getPile().size();
-        assertEquals(66, totalCards, "The total number of cards should be 66.");
+        assertEquals(162, totalCards, "The total number of cards should be 162.");
     }
 
     @Test
@@ -45,10 +45,10 @@ class DrawPileTest {
                 .filter(card -> card.getCardColor() == Card.CardColor.WILD)
                 .count();
 
-        assertEquals(12, blueCards, "There should be 12 blue cards.");
-        assertEquals(12, redCards, "There should be 12 red cards.");
-        assertEquals(12, yellowCards, "There should be 12 yellow cards.");
-        assertEquals(12, greenCards, "There should be 12 green cards.");
+        assertEquals(36, blueCards, "There should be 36 blue cards.");
+        assertEquals(36, redCards, "There should be 36 red cards.");
+        assertEquals(36, yellowCards, "There should be 36 yellow cards.");
+        assertEquals(36, greenCards, "There should be 36 green cards.");
         assertEquals(18, wildCards, "There should be 18 wild cards.");
 
         // Extra: all wilds should have number -1

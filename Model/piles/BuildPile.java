@@ -12,7 +12,7 @@ public class BuildPile extends Pile {
 
     @Override
     public void draw(Card card) {
-
+        placeCard(card);
     }
 
     public BuildPile(BuildPile other) {super(other);}
@@ -78,4 +78,3 @@ public class BuildPile extends Pile {
 
     }
 }
-

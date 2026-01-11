@@ -14,7 +14,7 @@ public class DiscardPile extends Pile {
 
     @Override
     public void draw(Card card) {
-
+        discard(card);
     }
 
     /**

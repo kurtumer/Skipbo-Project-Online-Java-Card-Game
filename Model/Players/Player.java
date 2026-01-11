@@ -52,6 +52,7 @@ public abstract class Player {
             turnMoves.add(move);
 
             if (move == null){
+                turnOver = true;
                 break;
             }
 

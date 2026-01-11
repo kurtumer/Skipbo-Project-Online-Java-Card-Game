@@ -65,6 +65,9 @@ public class Board {
         if (!bp.canPlaceCard(card)) return false;
 
         bp.placeCard(card);
+        if (bp.isComplete()) {
+            recycleBuildPile(bp);
+        }
         return true;
     }
 
@@ -80,7 +83,18 @@ public class Board {
     }
 
     public Card removeLastDrawPile() {
-        return drawPile.getPile().removeLast();
+        return drawPile.takeTopCard();
+    }
+
+    /** Transfers a completed build pile back into the draw pile and shuffles. */
+    private void recycleBuildPile(BuildPile bp) {
+        drawPile.refillFrom(bp);
+        bp.clear();
+    }
+
+    /** Draw a card from the draw pile or return null if none left. */
+    public Card draw() {
+        return drawPile.takeTopCard();
     }
 
     // TODO: write validators of moves and check moves in Player makeMove
