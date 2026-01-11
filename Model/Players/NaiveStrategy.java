@@ -38,7 +38,7 @@ public class NaiveStrategy implements Strategy{
         // -------------------------------
         // 2) DISCARD -> BUILD (priority 2)
         // -------------------------------
-        for (int d = 1; d <= player.SIZE; d++) { // discard piles are 1..4 in your Player
+        for (int d = 1; d <= player.SIZE; d++) {
             DiscardPile dp = player.getDiscardPile(d);
             Card top = dp.peekTopCard();
             if (top == null) continue;
