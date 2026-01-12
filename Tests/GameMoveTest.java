@@ -170,16 +170,9 @@ public class GameMoveTest {
     private Game createGame(TestPlayer p1, TestPlayer p2) {
         Game game = new Game(List.of(p1, p2));
         game.startNewRound(p1);
-        clearPlayer(p1);
-        clearPlayer(p2);
+        TestSupport.clearPlayer(p1);
+        TestSupport.clearPlayer(p2);
         return game;
     }
 
-    private void clearPlayer(Player player) {
-        player.getHand().clear();
-        player.getStockPile().clear();
-        for (int i = 1; i <= player.SIZE; i++) {
-            player.getDiscardPile(i).clear();
-        }
-    }
 }
