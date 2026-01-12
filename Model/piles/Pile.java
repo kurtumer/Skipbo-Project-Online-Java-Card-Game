@@ -1,6 +1,7 @@
 package Model.piles;
 
 import Model.Card;
+import Model.exceptions.NegativeCountOfCardsException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -80,7 +81,7 @@ public abstract class Pile {
      */
     public void drawCardsToList(List<Card> target, int count) {
         Objects.requireNonNull(target, "target");
-        if (count < 0) throw new IllegalArgumentException("count must be >= 0");
+        if (count < 0) throw new NegativeCountOfCardsException("count must be >= 0");
 
         int drawn = 0;
         while (drawn < count && !pile.isEmpty()) {

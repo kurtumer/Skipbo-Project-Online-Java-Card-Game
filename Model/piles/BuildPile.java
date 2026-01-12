@@ -1,6 +1,8 @@
 package Model.piles;
 
 import Model.Card;
+import Model.exceptions.InvalidPlacementException;
+
 import java.util.Objects;
 
 
@@ -66,7 +68,7 @@ public class BuildPile extends Pile {
     public void placeCard(Card card) {
         Objects.requireNonNull(card, "card");
         if (!canPlaceCard(card)) {
-            throw new IllegalArgumentException("Card cannot be placed. Expected "
+            throw new InvalidPlacementException("Card cannot be placed. Expected "
                     + expectedNextValue() + ", got " + card);
         }
 
