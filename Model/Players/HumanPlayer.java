@@ -41,7 +41,7 @@ public class HumanPlayer extends Player{
                 return move;
             }
 
-            System.out.println("Could not understand move. Example: 'stock 1' or 'hand 2 build 3'.");
+            System.out.println("Could not understand move. Example: 's 1' or 'h 2 b 3'.");
         }
     }
     /// * @return true for HumanPlayer
@@ -122,9 +122,9 @@ public class HumanPlayer extends Player{
 
     private void printHelp() {
         System.out.println("Commands:");
-        System.out.println("  stock <build#>                  - play stock top to build pile (1-4)");
-        System.out.println("  hand <index> build <build#>     - play hand card to build");
-        System.out.println("  hand <index> discard <pile#>    - discard hand card to a discard pile (1-4) and end turn");
-        System.out.println("  discard <pile#> build <build#>  - play top of discard pile to build");
+        System.out.println("  s <build#>      - play stock top to build pile (1-4)");
+        System.out.println("  h <idx> b <#>   - play hand card to build");
+        System.out.println("  h <idx> d <#>   - discard hand card to a discard pile (1-4) and end turn");
+        System.out.println("  d <idx> b <#>   - play top of discard pile to build");
     }
 }

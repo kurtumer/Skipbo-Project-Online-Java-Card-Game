@@ -56,6 +56,7 @@ public class PlayerTest {
         final List<List<Moves>> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
+
         FakeGame(Board board) {
             super(List.of(
                     new TestPlayer("Dummy1", new Hand(), new StockPile(), List.of(new DummyMoves(true))),

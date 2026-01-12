@@ -90,6 +90,14 @@ public abstract class Pile {
         }
     }
 
+    /** Moves all cards from this pile to the target pile, top to top. */
+    public void moveAllTo(Pile target) {
+        Objects.requireNonNull(target, "target");
+        while (!pile.isEmpty()) {
+            target.addCardOnTop(drawTopCard());
+        }
+    }
+
     public void clear() {
         pile.clear();
     }
