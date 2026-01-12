@@ -1,12 +1,12 @@
 package Tests;
 
-import Model.Board;
-import Model.Game;
-import Model.Moves.Moves;
-import Model.Players.Player;
-import Model.piles.DiscardPile;
-import Model.piles.Hand;
-import Model.piles.StockPile;
+import Local.Model.Board;
+import Local.Model.Game;
+import Local.Model.Moves.Moves;
+import Local.Model.Players.Player;
+import Local.Model.piles.DiscardPile;
+import Local.Model.piles.Hand;
+import Local.Model.piles.StockPile;
 
 import java.util.ArrayList;
 import java.util.List;

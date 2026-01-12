@@ -1,17 +1,17 @@
 package Tests;
 
-import Model.Board;
-import Model.Card;
-import Model.Game;
-import Model.Moves.CardMoves;
-import Model.Moves.Moves;
-import Model.Moves.StockMoves;
-import Model.Players.NaiveStrategy;
-import Model.Players.Player;
-import Model.piles.BuildPile;
-import Model.piles.DrawPile;
-import Model.piles.Hand;
-import Model.piles.StockPile;
+import Local.Model.Board;
+import Local.Model.Card;
+import Local.Model.Game;
+import Local.Model.Moves.CardMoves;
+import Local.Model.Moves.Moves;
+import Local.Model.Moves.StockMoves;
+import Local.Model.Players.NaiveStrategy;
+import Local.Model.Players.Player;
+import Local.Model.piles.BuildPile;
+import Local.Model.piles.DrawPile;
+import Local.Model.piles.Hand;
+import Local.Model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
