@@ -69,12 +69,7 @@ public class BuildPile extends Pile {
                     + expectedNextValue() + ", got " + card);
         }
 
-        if (card.isWild()) {
-            // Better than YELLOW: don't invent a normal color for a wild
-            addCardOnTop(new Card(expectedNextValue(), Card.CardColor.YELLOW));
-        } else {
-            addCardOnTop(card);
-        }
+        addCardOnTop(card);
 
     }
 }

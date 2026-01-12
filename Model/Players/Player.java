@@ -6,6 +6,7 @@ import Model.Moves.Moves;
 import Model.piles.DiscardPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import View.TuiView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,28 +44,49 @@ public abstract class Player {
     public void makeMove(Game game){
         boolean turnOver = false;
         Board board = game.getBoard();
-        List<Moves> turnMoves = new ArrayList<>();
 
         while (!turnOver){
             Moves move = determineMove(board);
 
-            game.applyMoves(List.of(move), this);
-            turnMoves.add(move);
-
-            if (move == null){
-                game.refillHand(this);
+            Game.MoveResult result = game.applyMove(move, this);
+            if (!result.isApplied()) {
+                if (result.isEndTurn()) {
+                    game.refillHand(this);
+                    turnOver = true;
+                    if (this instanceof HumanPlayer) {
+                        TuiView.printBoard(System.out, game);
+                    }
+                    break;
+                }
+                if (this instanceof HumanPlayer) {
+                    String message = result.getMessage();
+                    if (message != null && !message.isBlank()) {
+                        System.out.println(message);
+                    } else {
+                        System.out.println("Illegal move. Try again.");
+                    }
+                    continue;
+                }
+                // If AI produces an illegal move, stop to avoid infinite loops.
                 turnOver = true;
                 break;
             }
 
-            if (move.endTurn()){
+            if (result.isEndTurn()) {
                 game.refillHand(this);
                 turnOver = true;
+                if (this instanceof HumanPlayer) {
+                    TuiView.printBoard(System.out, game);
+                }
                 break;
             }
 
             if (getHand().isEmpty()) {
                 game.refillHand(this);
+            }
+
+            if (this instanceof HumanPlayer) {
+                TuiView.printBoard(System.out, game);
             }
         }
     }

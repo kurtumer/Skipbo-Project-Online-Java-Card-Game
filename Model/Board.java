@@ -1,6 +1,7 @@
 package Model;
 
 import Model.piles.BuildPile;
+import Model.piles.CompletedPile;
 import Model.piles.DrawPile;
 
 import java.util.*;
@@ -11,6 +12,7 @@ public class Board {
 
     private final List<BuildPile> buildPiles =  new ArrayList<>();
     private final DrawPile drawPile;
+    private final CompletedPile completedPile;
 
     /**
      * Constructor
@@ -19,15 +21,17 @@ public class Board {
      */
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
+        this.completedPile = new CompletedPile();
         for (int i = 0; i < BUILD_PILE_COUNT; i++) {
             buildPiles.add(new BuildPile());
         }
     }
 
     // private constructor used only for deepCopy
-    private Board(DrawPile drawPile, List<BuildPile> buildPiles) {
+    private Board(DrawPile drawPile, List<BuildPile> buildPiles, CompletedPile completedPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
+        this.completedPile = Objects.requireNonNull(completedPile, "completedPile");
     }
 
 
@@ -38,13 +42,14 @@ public class Board {
 
     public Board deepCopy() {
         DrawPile drawCopy = drawPile.deepCopy();
+        CompletedPile completedCopy = completedPile.deepCopy();
 
         List<BuildPile> buildCopies = new ArrayList<>();
         for (BuildPile bp : buildPiles) {
             buildCopies.add(bp.deepCopy());
         }
 
-        return new Board(drawCopy, buildCopies);
+        return new Board(drawCopy, buildCopies, completedCopy);
     }
 
 
@@ -83,18 +88,24 @@ public class Board {
     }
 
     public Card removeLastDrawPile() {
-        return drawPile.takeTopCard();
+        return draw();
     }
 
-    /** Transfers a completed build pile back into the draw pile and shuffles. */
+    /** Transfers a completed build pile into the completed pile. */
     private void recycleBuildPile(BuildPile bp) {
-        drawPile.refillFrom(bp);
-        bp.clear();
+        bp.moveAllTo(completedPile);
     }
 
     /** Draw a card from the draw pile or return null if none left. */
     public Card draw() {
+        if (drawPile.isEmpty() && !completedPile.isEmpty()) {
+            drawPile.refillFrom(completedPile);
+        }
         return drawPile.takeTopCard();
+    }
+
+    public int getCompletedPileSize() {
+        return completedPile.size();
     }
 
     // TODO: write validators of moves and check moves in Player makeMove

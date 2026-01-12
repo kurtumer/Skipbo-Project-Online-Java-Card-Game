@@ -96,112 +96,100 @@ public class Game {
     }
 
     /**
-     * Method that applies moves to the board
-     * @param moves
+     * Applies a single move to the board and returns the result.
      */
 
     //TODO: rewrite a bit based on new implemented methods for validation
     //TODO: Also mb keep chars in the TUI and here keep the logic?
-    public void applyMoves(List<Moves> moves, Player p) {
+    public MoveResult applyMove(Moves move, Player p) {
         Objects.requireNonNull(p, "player");
-        for (Moves move : moves) {
 
-            // null = stop (no move)
-            if (move == null) return;
+        if (move == null) {
+            return MoveResult.endTurn("Turn ended.");
+        }
 
+        try {
             // ---------- Stock -> Build ----------
             if (move instanceof StockMoves sm) {
                 int b = sm.getBuildIndex(); // 0-based
-
                 BuildPile buildPile = getBuildPile(b);
 
                 Card top = p.getStockPile().peekTopCard();
-                if (top == null) continue; // nothing to play
+                if (top == null) {
+                    return MoveResult.illegal("Stock pile is empty.");
+                }
 
-                if (!buildPile.canPlaceCard(top)) continue; // illegal move
+                if (!buildPile.canPlaceCard(top)) {
+                    return MoveResult.illegal("Cannot place stock card on build pile " + (b + 1) + ".");
+                }
 
                 Card c = p.getStockPile().playCard();
-                board.putCard(b, c);
-                continue;
+                if (!board.putCard(b, c)) {
+                    return MoveResult.illegal("Move rejected by build pile.");
+                }
+                return MoveResult.applied(false);
             }
 
             // ---------- Hand/Discard moves ----------
             if (move instanceof CardMoves cm) {
-                char from = cm.getFromPile(); // Later: validate allowed values ('h','d') in move creation OR throw here
-                char to = cm.getToPile();     // Later: validate allowed values ('b','d') in move creation OR throw here
+                char from = cm.getFromPile();
+                char to = cm.getToPile();
 
                 switch (from) {
-
-                    // ----- From Hand -----
                     case 'h': {
                         if (to == 'd') {
-                            // hand -> discard ends the turn
-
-                            // Later: takeCard will throw if index out of range -> can wrap/convert to your own exception
                             Card c = p.getHand().takeCard(cm.getFromIndex());
-
-                            // NOTE: getDiscardPile expects 1-based (1..4) in your Player code.
-                            // Later: unify indices (prefer 0-based everywhere) OR convert indices here.
                             p.getDiscardPile(cm.getToIndex()).discard(c);
-
-                            return; // end turn (rule)
+                            return MoveResult.applied(true);
                         }
 
                         if (to == 'b') {
-                            // hand -> build
-
-                            int buildIndex = cm.getToIndex(); // NOTE: must match Board indexing (0..3)
-                            var buildPile = getBuildPile(buildIndex);
-
-                            // check the card first (don’t remove it yet)
-                            // Later: getCard/takeCard are 1-based in your Hand -> keep consistent with Moves
+                            int buildIndex = cm.getToIndex();
+                            BuildPile buildPile = getBuildPile(buildIndex);
                             Card peek = p.getHand().getCard(cm.getFromIndex());
 
-                            // peek should never be null if getCard validates; keep this if you want extra safety.
-                            if (peek == null) break;
+                            if (!buildPile.canPlaceCard(peek)) {
+                                return MoveResult.illegal("Cannot place that card on build pile " + (buildIndex + 1) + ".");
+                            }
 
-                            // Later: instead of break, throw your custom IllegalMoveException (cannot place on build)
-                            if (!buildPile.canPlaceCard(peek)) break;
-
-                            // now remove from hand and place on build pile
                             Card c = p.getHand().takeCard(cm.getFromIndex());
-                            board.putCard(buildIndex, c);
-                            break;
+                            if (!board.putCard(buildIndex, c)) {
+                                return MoveResult.illegal("Move rejected by build pile.");
+                            }
+                            return MoveResult.applied(false);
                         }
 
-                        // Unknown target
-                        // Later: replace with your custom exception (e.g., InvalidMoveException)
-                        throw new IllegalArgumentException("Unknown 'to' pile from hand: " + to);
+                        return MoveResult.illegal("Unknown target pile: " + to);
                     }
-
-                    // ----- From Discard -----
                     case 'd': {
-                        // NOTE: getDiscardPile expects 1-based (1..4)
-                        // Later: unify indexing or convert here.
                         DiscardPile dp = p.getDiscardPile(cm.getFromIndex());
-                        BuildPile buildPile = getBuildPile(cm.getToIndex());
+                        int buildIndex = cm.getToIndex();
+                        BuildPile buildPile = getBuildPile(buildIndex);
 
-                        // check the top discard card first (don’t remove it yet)
                         Card top = dp.peekTopCard();
+                        if (top == null) {
+                            return MoveResult.illegal("Discard pile " + cm.getFromIndex() + " is empty.");
+                        }
 
-                        // Later: if discard is empty but move requested -> throw your custom InvalidMoveException
-                        if (top == null) break;
+                        if (!buildPile.canPlaceCard(top)) {
+                            return MoveResult.illegal("Cannot place discard card on build pile " + (buildIndex + 1) + ".");
+                        }
 
-                        // Later: instead of break, throw your custom IllegalMoveException
-                        if (!buildPile.canPlaceCard(top)) break;
-
-                        // now take it and place it
-                        Card c = dp.takeTop(); // After peek, should not be null; if null -> throw (state bug)
-                        board.putCard(cm.getToIndex(), c);
-                        break;
+                        Card c = dp.takeTop();
+                        if (!board.putCard(buildIndex, c)) {
+                            return MoveResult.illegal("Move rejected by build pile.");
+                        }
+                        return MoveResult.applied(false);
                     }
                     default:
-                        // TODO: replace with your custom exception (e.g., InvalidMoveException)
-                        throw new IllegalArgumentException("Unknown 'from' pile: " + from);
+                        return MoveResult.illegal("Unknown source pile: " + from);
                 }
             }
-            // Else: if a move type is unknown -> throw your custom exception.
+        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+            return MoveResult.illegal(e.getMessage());
         }
+
+        return MoveResult.illegal("Unknown move.");
     }
 
     public Board getBoard() {
@@ -243,6 +231,42 @@ public class Game {
                 break;
             }
             player.getHand().draw(drawn);
+        }
+    }
+
+    public static final class MoveResult {
+        private final boolean applied;
+        private final boolean endTurn;
+        private final String message;
+
+        private MoveResult(boolean applied, boolean endTurn, String message) {
+            this.applied = applied;
+            this.endTurn = endTurn;
+            this.message = message;
+        }
+
+        public static MoveResult applied(boolean endTurn) {
+            return new MoveResult(true, endTurn, null);
+        }
+
+        public static MoveResult illegal(String message) {
+            return new MoveResult(false, false, message);
+        }
+
+        public static MoveResult endTurn(String message) {
+            return new MoveResult(false, true, message);
+        }
+
+        public boolean isApplied() {
+            return applied;
+        }
+
+        public boolean isEndTurn() {
+            return endTurn;
+        }
+
+        public String getMessage() {
+            return message;
         }
     }
 }

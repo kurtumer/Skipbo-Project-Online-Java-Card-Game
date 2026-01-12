@@ -51,8 +51,8 @@ public class PlayerTest {
 
     private static class FakeGame extends Game {
         private final Board board;
-        int applyMovesCallCount = 0;
-        final List<List<Moves>> appliedMoves = new ArrayList<>();
+        int applyMoveCallCount = 0;
+        final List<Moves> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
 
@@ -67,10 +67,11 @@ public class PlayerTest {
         }
 
         @Override
-        public void applyMoves(List<Moves> moves, Player player) {
-            applyMovesCallCount++;
-            appliedMoves.add(moves);
+        public MoveResult applyMove(Moves move, Player player) {
+            applyMoveCallCount++;
+            appliedMoves.add(move);
             appliedPlayers.add(player);
+            return MoveResult.applied(move != null && move.endTurn());
         }
     }
 
@@ -130,15 +131,13 @@ public class PlayerTest {
 
         p.makeMove(game);
 
-        assertEquals(2, game.applyMovesCallCount);
+        assertEquals(2, game.applyMoveCallCount);
         assertEquals(p, game.appliedPlayers.get(0));
         assertEquals(p, game.appliedPlayers.get(1));
 
-        assertEquals(1, game.appliedMoves.get(0).size());
-        assertSame(m1, game.appliedMoves.get(0).get(0));
+        assertSame(m1, game.appliedMoves.get(0));
 
-        assertEquals(1, game.appliedMoves.get(1).size());
-        assertSame(m2, game.appliedMoves.get(1).get(0));
+        assertSame(m2, game.appliedMoves.get(1));
     }
 
     @Test
@@ -156,10 +155,10 @@ public class PlayerTest {
 
         p.makeMove(game);
 
-        assertEquals(3, game.applyMovesCallCount);
-        assertSame(m1, game.appliedMoves.get(0).get(0));
-        assertSame(m2, game.appliedMoves.get(1).get(0));
-        assertSame(m3, game.appliedMoves.get(2).get(0));
+        assertEquals(3, game.applyMoveCallCount);
+        assertSame(m1, game.appliedMoves.get(0));
+        assertSame(m2, game.appliedMoves.get(1));
+        assertSame(m3, game.appliedMoves.get(2));
     }
 
 
@@ -175,6 +174,6 @@ public class PlayerTest {
         Player p = new TestPlayer("CPU", hand, stock, List.of((Moves) null));
 
         assertDoesNotThrow(() -> p.makeMove(game));
-        assertEquals(0, game.applyMovesCallCount);
+        assertEquals(0, game.applyMoveCallCount);
     }
 }

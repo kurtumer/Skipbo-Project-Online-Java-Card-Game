@@ -21,7 +21,9 @@ public class TuiView {
 
         // Draw pile info
         int drawPileSize = game.getBoard().getDrawPile().size();
+        int completedSize = game.getBoard().getCompletedPileSize();
         out.println("Draw pile: " + drawPileSize + " cards remaining");
+        out.println("Completed pile: " + completedSize + " cards");
 
         // Build piles
         out.println("\nBuild piles (1-4):");
@@ -57,11 +59,6 @@ public class TuiView {
             }
         }
 
-        out.println("\nCommands:");
-        out.println("  stock <build#>                  - play stock top to build pile (1-4)");
-        out.println("  hand <index> build <build#>     - play hand card to build");
-        out.println("  hand <index> discard <pile#>    - discard hand card to a discard pile (1-4) and end turn");
-        out.println("  discard <pile#> build <build#>  - play top of discard pile to build");
     }
 
     private static void printHand(PrintStream out, Hand hand) {
