@@ -289,7 +289,7 @@ public class Game {
     }
 
     private void dealInitialCards() {
-        int cardsToHandout = players.size() <= 4 ? 30 : 20;
+        int cardsToHandout = players.size() <= 4 ? 30 : 20;// 30 : 20
         for (Player player : players) {
             for (int i = 0; i < cardsToHandout; i++) {
                 player.getStockPile().draw(drawCardOrThrow());
