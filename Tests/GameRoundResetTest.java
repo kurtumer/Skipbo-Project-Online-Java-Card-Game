@@ -1,6 +1,5 @@
 package Tests;
 
-import Model.Board;
 import Model.Card;
 import Model.Game;
 import Model.Moves.Moves;
@@ -22,7 +21,7 @@ public class GameRoundResetTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             return null;
         }
     }

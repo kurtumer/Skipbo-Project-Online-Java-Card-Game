@@ -2,6 +2,7 @@ package Tests;
 
 import Model.Board;
 import Model.Card;
+import Model.Game;
 import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
@@ -12,6 +13,8 @@ import Model.piles.DrawPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,11 +54,32 @@ public class NaiveStrategyTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             return null;
         }
     }
 
+    private static class TestGame extends Game {
+        private final Board board;
+
+        TestGame(Board board, Player... players) {
+            super(buildPlayers(players));
+            this.board = board;
+        }
+
+        @Override
+        public Board getBoard() {
+            return board;
+        }
+    }
+
+    private static List<Player> buildPlayers(Player... players) {
+        List<Player> list = new java.util.ArrayList<>(List.of(players));
+        if (list.size() < 2) {
+            list.add(new TestPlayer("Dummy", new Hand(), new StockPile()));
+        }
+        return list;
+    }
 
     @Test
     void getNameShouldReturnNaive() {
@@ -75,7 +99,9 @@ public class NaiveStrategyTest {
 
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
-        Moves move = new NaiveStrategy().determineMove(board, player);
+        Game game = new TestGame(board, player);
+        clearPlayer(player);
+        Moves move = new NaiveStrategy().determineMove(game, player);
 
         assertTrue(move instanceof StockMoves);
         StockMoves sm = (StockMoves) move;
@@ -97,7 +123,9 @@ public class NaiveStrategyTest {
 
         player.getDiscardPile(2).discard(card(1));
 
-        Moves move = new NaiveStrategy().determineMove(board, player);
+        Game game = new TestGame(board, player);
+        clearPlayer(player);
+        Moves move = new NaiveStrategy().determineMove(game, player);
 
         assertTrue(move instanceof CardMoves);
         CardMoves cm = (CardMoves) move;
@@ -119,7 +147,9 @@ public class NaiveStrategyTest {
         StockPile stock = new StockPile();
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
-        Moves move = new NaiveStrategy().determineMove(board, player);
+        Game game = new TestGame(board, player);
+        clearPlayer(player);
+        Moves move = new NaiveStrategy().determineMove(game, player);
 
         assertTrue(move instanceof CardMoves);
         CardMoves cm = (CardMoves) move;
@@ -151,7 +181,9 @@ public class NaiveStrategyTest {
         player.getDiscardPile(3).discard(card(2));
         player.getDiscardPile(3).discard(card(3));
 
-        Moves move = new NaiveStrategy().determineMove(board, player);
+        Game game = new TestGame(board, player);
+        clearPlayer(player);
+        Moves move = new NaiveStrategy().determineMove(game, player);
 
         assertTrue(move instanceof CardMoves);
         CardMoves cm = (CardMoves) move;
@@ -161,6 +193,14 @@ public class NaiveStrategyTest {
         assertEquals('d', cm.getToPile());
         assertEquals(2, cm.getToIndex());
         assertTrue(cm.endTurn());
+    }
+
+    private void clearPlayer(Player player) {
+        player.getHand().clear();
+        player.getStockPile().clear();
+        for (int i = 1; i <= player.SIZE; i++) {
+            player.getDiscardPile(i).clear();
+        }
     }
 
 }

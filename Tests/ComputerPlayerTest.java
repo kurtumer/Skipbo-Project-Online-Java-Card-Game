@@ -1,6 +1,6 @@
 package Tests;
 
-import Model.Board;
+import Model.Game;
 import Model.Moves.Moves;
 import Model.Players.ComputerPlayer;
 import Model.Players.Player;
@@ -22,7 +22,7 @@ public class ComputerPlayerTest {
     }
 
     private static class RecordingStrategy implements Strategy {
-        Board lastBoard;
+        Game lastGame;
         Player lastPlayer;
         Moves toReturn;
 
@@ -36,8 +36,8 @@ public class ComputerPlayerTest {
         }
 
         @Override
-        public Moves determineMove(Board board, Player player) {
-            this.lastBoard = board;
+        public Moves determineMove(Game game, Player player) {
+            this.lastGame = game;
             this.lastPlayer = player;
             return toReturn;
         }
@@ -53,13 +53,13 @@ public class ComputerPlayerTest {
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
 
-        Board board = null;
+        Game game = null;
 
-        Moves actualMoves = cpu.determineMove(board);
+        Moves actualMoves = cpu.determineMove(game);
 
         assertSame(expectedMoves, actualMoves);
 
-        assertSame(board, strategy.lastBoard);
+        assertSame(game, strategy.lastGame);
         assertSame(cpu, strategy.lastPlayer);
     }
 
@@ -94,6 +94,6 @@ public class ComputerPlayerTest {
         assertSame(cpu, strategy2.lastPlayer);
 
         assertNull(strategy1.lastPlayer);
-        assertNull(strategy1.lastBoard);
+        assertNull(strategy1.lastGame);
     }
 }

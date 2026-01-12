@@ -1,6 +1,7 @@
 package Model.Players;
 
 import Model.Board;
+import Model.Game;
 import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
@@ -19,7 +20,7 @@ public class HumanPlayer extends Player{
     }
 
     @Override
-    public Moves determineMove(Board board) {
+    public Moves determineMove(Game game) {
         while (true) {
             System.out.print("> Enter move (type 'help' for options): ");
             String line = INPUT.nextLine();
@@ -36,7 +37,7 @@ public class HumanPlayer extends Player{
                 continue;
             }
 
-            Moves move = parseMove(line, board);
+            Moves move = parseMove(line, game.getBoard());
             if (move != null) {
                 return move;
             }

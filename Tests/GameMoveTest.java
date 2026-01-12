@@ -24,7 +24,7 @@ public class GameMoveTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             return null;
         }
     }

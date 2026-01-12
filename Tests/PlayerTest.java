@@ -40,7 +40,7 @@ public class PlayerTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             if (idx >= scriptedMoves.size()) {
                 return new DummyMoves(true);
             }
@@ -57,8 +57,14 @@ public class PlayerTest {
 
 
         FakeGame(Board board) {
-            super(List.of(new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMoves(true)))));
+            super(buildPlayers());
             this.board = board;
+        }
+
+        private static List<Player> buildPlayers() {
+            Player p1 = new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
+            Player p2 = new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
+            return List.of(p1, p2);
         }
 
         @Override
