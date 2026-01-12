@@ -1,9 +1,9 @@
 package Tests;
 
-import Model.Board;
-import Model.Card;
-import Model.Players.Player;
-import Model.piles.StockPile;
+import Local.Model.Board;
+import Local.Model.Card;
+import Local.Model.Players.Player;
+import Local.Model.piles.StockPile;
 
 public final class TestSupport {
     private TestSupport() {

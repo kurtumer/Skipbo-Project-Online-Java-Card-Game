@@ -1,6 +1,6 @@
 package Tests;
 
-import Model.Moves.StockMoves;
+import Local.Model.Moves.StockMoves;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

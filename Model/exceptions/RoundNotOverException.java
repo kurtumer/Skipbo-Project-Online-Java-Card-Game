@@ -1,5 +1,0 @@
-package Model.exceptions;
-
-public class RoundNotOverException extends RuntimeException{
-    public RoundNotOverException(String message){super(message);}
-}

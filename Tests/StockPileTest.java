@@ -1,8 +1,8 @@
 package Tests;
 
-import Model.Card;
-import Model.Card.CardColor;
-import Model.piles.StockPile;
+import Local.Model.Card;
+import Local.Model.Card.CardColor;
+import Local.Model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
