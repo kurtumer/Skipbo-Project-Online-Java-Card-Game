@@ -56,6 +56,13 @@ public class NaiveStrategyTest {
         }
     }
 
+    private static class NoBuildMovesPile extends BuildPile {
+        @Override
+        public boolean canPlaceCard(Card c) {
+            return false;
+        }
+    }
+
 
     @Test
     void getNameShouldReturnNaive() {
@@ -132,8 +139,7 @@ public class NaiveStrategyTest {
 
     @Test
     void endsTurnByDiscardingHighestNonWildToSmallestDiscardPile() {
-        BuildPile buildPile = new BuildPile();
-        buildPile.placeCard(card(1));
+        BuildPile buildPile = new NoBuildMovesPile();
         TestBoard board = new TestBoard(buildPile);
 
         Hand hand = new Hand();
@@ -142,7 +148,6 @@ public class NaiveStrategyTest {
         hand.addToHand(card(11));
 
         StockPile stock = new StockPile();
-
         stock.addCardOnTop(card(7));
 
         TestPlayer player = new TestPlayer("CPU", hand, stock);
@@ -157,10 +162,13 @@ public class NaiveStrategyTest {
         CardMoves cm = (CardMoves) move;
 
         assertEquals('h', cm.getFromPile());
-        assertEquals(3, cm.getFromIndex());
         assertEquals('d', cm.getToPile());
         assertEquals(2, cm.getToIndex());
         assertTrue(cm.endTurn());
+
+        Card chosen = hand.getCard(cm.getFromIndex());
+        assertFalse(chosen.isWild());
+        assertEquals(11, chosen.getCardNumber());
     }
 
 }

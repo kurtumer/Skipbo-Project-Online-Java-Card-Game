@@ -48,14 +48,15 @@ public abstract class Player {
         while (!turnOver){
             Moves move = determineMove(board);
 
-            game.applyMoves(List.of(move), this);
-            turnMoves.add(move);
-
             if (move == null){
                 game.refillHand(this);
                 turnOver = true;
                 break;
             }
+
+            game.applyMoves(List.of(move), this);
+            turnMoves.add(move);
+
 
             if (move.endTurn()){
                 game.refillHand(this);
@@ -76,5 +77,10 @@ public abstract class Player {
     public StockPile getStockPile() {
         return stockPile;
     }
+
+    public void setStockPile(StockPile stockPile) {
+        this.stockPile = stockPile;
+    }
+
 
 }

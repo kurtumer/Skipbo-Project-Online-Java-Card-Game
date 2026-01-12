@@ -52,12 +52,15 @@ public class PlayerTest {
     private static class FakeGame extends Game {
         private final Board board;
         int applyMovesCallCount = 0;
+        int refillHandCallCount = 0;
         final List<List<Moves>> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
-
         FakeGame(Board board) {
-            super(List.of(new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMoves(true)))));
+            super(List.of(
+                    new TestPlayer("Dummy1", new Hand(), new StockPile(), List.of(new DummyMoves(true))),
+                    new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMoves(true)))
+            ));
             this.board = board;
         }
 
@@ -71,6 +74,11 @@ public class PlayerTest {
             applyMovesCallCount++;
             appliedMoves.add(moves);
             appliedPlayers.add(player);
+        }
+
+        @Override
+        public void refillHand(Player player) {
+            refillHandCallCount++;
         }
     }
 
@@ -112,7 +120,7 @@ public class PlayerTest {
         Player p = new TestPlayer("Bob", hand, stock1, List.of(new DummyMoves(true)));
 
         assertSame(stock1, p.getStockPile());
-        //p.setStockPile(stock2);
+        p.setStockPile(stock2);
         assertSame(stock2, p.getStockPile());
     }
 
@@ -163,18 +171,20 @@ public class PlayerTest {
     }
 
 
-    @Disabled("Enable after fixing Player.makeMove to handle null moves safely")
     @Test
     void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
-        Board board = null;
-        FakeGame game = new FakeGame(board);
+        FakeGame game = new FakeGame(null);
 
         Hand hand = new Hand();
         StockPile stock = new StockPile();
 
-        Player p = new TestPlayer("CPU", hand, stock, List.of((Moves) null));
+        List<Moves> scripted = new ArrayList<>();
+        scripted.add(null);
+
+        Player p = new TestPlayer("CPU", hand, stock, scripted);
 
         assertDoesNotThrow(() -> p.makeMove(game));
         assertEquals(0, game.applyMovesCallCount);
+        assertEquals(1, game.refillHandCallCount); // optional, but nice
     }
 }
