@@ -8,11 +8,20 @@ import Model.Players.Strategy;
 
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ComputerPlayerTest {
+    private Hand hand;
+    private StockPile stockPile;
+
+    @BeforeEach
+    void setUp() {
+        hand = new Hand();
+        stockPile = new StockPile();
+    }
 
     private static class DummyMoves implements Moves {
         @Override
@@ -45,9 +54,6 @@ public class ComputerPlayerTest {
 
     @Test
     void determineMoveShouldDelegateToStrategyAndReturnItsResult() {
-
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
         Moves expectedMoves = new DummyMoves();
         RecordingStrategy strategy = new RecordingStrategy(expectedMoves);
 
@@ -65,8 +71,6 @@ public class ComputerPlayerTest {
 
     @Test
     void getStrategyShouldReturnCurrentStrategy() {
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
         Strategy strategy = new RecordingStrategy(new DummyMoves());
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
@@ -76,10 +80,6 @@ public class ComputerPlayerTest {
 
     @Test
     void setStrategyShouldReplaceStrategyUsedByDetermineMove() {
-
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
-
         RecordingStrategy strategy1 = new RecordingStrategy(new DummyMoves());
         Moves expectedMoves2 = new DummyMoves();
         RecordingStrategy strategy2 = new RecordingStrategy(expectedMoves2);

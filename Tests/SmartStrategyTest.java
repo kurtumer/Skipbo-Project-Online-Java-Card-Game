@@ -9,6 +9,7 @@ import Model.Players.Player;
 import Model.Players.SmartStrategy;
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +17,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class SmartStrategyTest {
+    private TestPlayer me;
+    private TestPlayer opponent;
+    private Game game;
 
     private static class TestPlayer extends Player {
         TestPlayer(String name) {
@@ -28,16 +32,18 @@ public class SmartStrategyTest {
         }
     }
 
-    @Test
-    void choosesBuildPileThatBlocksOpponentStock() {
-        TestPlayer me = new TestPlayer("Me");
-        TestPlayer opponent = new TestPlayer("Opp");
-        Game game = new Game(List.of(me, opponent));
-
+    @BeforeEach
+    void setUp() {
+        me = new TestPlayer("Me");
+        opponent = new TestPlayer("Opp");
+        game = new Game(List.of(me, opponent));
         game.startNewRound(me);
         TestSupport.clearPlayer(me);
         TestSupport.clearPlayer(opponent);
+    }
 
+    @Test
+    void choosesBuildPileThatBlocksOpponentStock() {
         Board board = game.getBoard();
         TestSupport.buildToExpected(board, 0, 5);
 

@@ -5,6 +5,7 @@ import Model.Moves.Moves;
 import Model.Players.Player;
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,6 +13,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class GameScoringTest {
+    private Player p1;
+    private Player p2;
+    private Game game;
 
     private static class TestPlayer extends Player {
         TestPlayer(String name) {
@@ -24,12 +28,15 @@ public class GameScoringTest {
         }
     }
 
+    @BeforeEach
+    void setUp() {
+        p1 = new TestPlayer("P1");
+        p2 = new TestPlayer("P2");
+        game = new Game(List.of(p1, p2));
+    }
+
     @Test
     void finishRoundAwardsPointsBasedOnOpponentStockCards() {
-        Player p1 = new TestPlayer("P1");
-        Player p2 = new TestPlayer("P2");
-        Game game = new Game(List.of(p1, p2));
-
         game.startNewRound(p1);
         TestSupport.setStockSize(p1.getStockPile(), 0);
         TestSupport.setStockSize(p2.getStockPile(), 4);

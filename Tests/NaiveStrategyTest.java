@@ -12,6 +12,7 @@ import Model.piles.BuildPile;
 import Model.piles.DrawPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 public class NaiveStrategyTest {
+    private NaiveStrategy strategy;
 
 
     private Card card(int number) {
@@ -73,6 +75,11 @@ public class NaiveStrategyTest {
         }
     }
 
+    @BeforeEach
+    void setUp() {
+        strategy = new NaiveStrategy();
+    }
+
     private static List<Player> buildPlayers(Player... players) {
         List<Player> list = new java.util.ArrayList<>(List.of(players));
         if (list.size() < 2) {
@@ -83,7 +90,7 @@ public class NaiveStrategyTest {
 
     @Test
     void getNameShouldReturnNaive() {
-        assertEquals("Naive", new NaiveStrategy().getName());
+        assertEquals("Naive", strategy.getName());
     }
 
     @Test
@@ -101,7 +108,7 @@ public class NaiveStrategyTest {
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
-        Moves move = new NaiveStrategy().determineMove(game, player);
+        Moves move = strategy.determineMove(game, player);
 
         StockMoves sm = assertInstanceOf(StockMoves.class, move);
 
@@ -124,7 +131,7 @@ public class NaiveStrategyTest {
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
-        Moves move = new NaiveStrategy().determineMove(game, player);
+        Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);
 
@@ -147,7 +154,7 @@ public class NaiveStrategyTest {
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
-        Moves move = new NaiveStrategy().determineMove(game, player);
+        Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);
 
@@ -180,7 +187,7 @@ public class NaiveStrategyTest {
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
-        Moves move = new NaiveStrategy().determineMove(game, player);
+        Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);
 

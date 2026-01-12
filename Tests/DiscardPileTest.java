@@ -2,11 +2,18 @@ package Tests;
 
 import Model.Card;
 import Model.piles.DiscardPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class DiscardPileTest {
+    private DiscardPile pile;
+
+    @BeforeEach
+    void setUp() {
+        pile = new DiscardPile();
+    }
 
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -14,14 +21,11 @@ public class DiscardPileTest {
 
     @Test
     void newPileShouldStartEmpty() {
-        DiscardPile pile = new DiscardPile();
         assertEquals(0, pile.size());
     }
 
     @Test
     void discardShouldAddCardToTopAndIncreaseSize() {
-        DiscardPile pile = new DiscardPile();
-
         pile.discard(card(5));
 
         assertEquals(1, pile.size());
@@ -29,15 +33,12 @@ public class DiscardPileTest {
 
     @Test
     void discardShouldThrowNullPointerExceptionWhenCardIsNull() {
-        DiscardPile pile = new DiscardPile();
-
         NullPointerException ex = assertThrows(NullPointerException.class, () -> pile.discard(null));
         assertTrue(ex.getMessage().contains("card"));
     }
 
     @Test
     void takeTopShouldReturnLastDiscardedCard_LIFO() {
-        DiscardPile pile = new DiscardPile();
         Card c1 = card(1);
         Card c2 = card(2);
         Card c3 = card(3);
@@ -60,8 +61,6 @@ public class DiscardPileTest {
 
     @Test
     void takeTopOnEmptyShouldEitherReturnNullOrThrow() {
-        DiscardPile pile = new DiscardPile();
-
         try {
             Card result = pile.takeTop();
             assertNull(result, "If empty piles return a card, it should be null.");

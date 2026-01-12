@@ -1,11 +1,19 @@
 package Tests;
 
 import Model.Card;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class CardTest {
+    private Card card;
+
+    @BeforeEach
+    void setUp() {
+        card = new Card(1, Card.CardColor.BLUE);
+    }
+
     @Test
     void constructorShouldSetNumberAndColor() {
         Card card = new Card(5, Card.CardColor.RED);
@@ -16,8 +24,6 @@ public class CardTest {
 
     @Test
     void settersShouldUpdateCardNumberAndColor() {
-        Card card = new Card(1, Card.CardColor.BLUE);
-
         card.setCardNumber(12);
         card.setCardColor(Card.CardColor.GREEN);
 

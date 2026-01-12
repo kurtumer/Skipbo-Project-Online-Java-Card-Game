@@ -2,11 +2,18 @@ package Tests;
 
 import Model.Card;
 import Model.piles.Hand;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class HandTest {
+    private Hand hand;
+
+    @BeforeEach
+    void setUp() {
+        hand = new Hand();
+    }
 
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -14,8 +21,6 @@ public class HandTest {
 
     @Test
     void newHandShouldStartEmptyAndNotFull() {
-        Hand hand = new Hand();
-
         assertTrue(hand.isEmpty());
         assertEquals(0, hand.size());
         assertFalse(hand.isFull());
@@ -23,8 +28,6 @@ public class HandTest {
 
     @Test
     void addToHandShouldAddCardsUntilFull() {
-        Hand hand = new Hand();
-
         hand.addToHand(card(1));
         hand.addToHand(card(2));
         hand.addToHand(card(3));
@@ -38,8 +41,6 @@ public class HandTest {
 
     @Test
     void addToHandShouldThrowWhenHandIsFull() {
-        Hand hand = new Hand();
-
         for (int i = 1; i <= 5; i++) {
             hand.addToHand(card(i));
         }
@@ -53,7 +54,6 @@ public class HandTest {
 
     @Test
     void getCardShouldReturnCorrectCardUsing1BasedIndex() {
-        Hand hand = new Hand();
         Card c1 = card(10);
         Card c2 = card(11);
         Card c3 = card(12);
@@ -69,7 +69,6 @@ public class HandTest {
 
     @Test
     void getCardShouldThrowForIndexOutOfRange() {
-        Hand hand = new Hand();
         hand.addToHand(card(1));
 
         assertThrows(IllegalArgumentException.class, () -> hand.getCard(0));
@@ -79,7 +78,6 @@ public class HandTest {
 
     @Test
     void takeCardShouldRemoveAndReturnCorrectCardUsing1BasedIndex() {
-        Hand hand = new Hand();
         Card c1 = card(1);
         Card c2 = card(2);
         Card c3 = card(3);
@@ -99,7 +97,6 @@ public class HandTest {
 
     @Test
     void takeCardShouldThrowForIndexOutOfRange() {
-        Hand hand = new Hand();
         hand.addToHand(card(1));
 
         assertThrows(IllegalArgumentException.class, () -> hand.takeCard(0));
@@ -108,9 +105,6 @@ public class HandTest {
 
     @Test
     void drawShouldAddCardEvenBeyondMaxSize_currentImplementation() {
-
-        Hand hand = new Hand();
-
         for (int i = 1; i <= 6; i++) {
             hand.draw(card(i));
         }

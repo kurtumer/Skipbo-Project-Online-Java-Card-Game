@@ -1,21 +1,29 @@
 package Tests;
 
 import Model.Moves.CardMoves;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class CardMovesTest {
+    private char fromPile;
+    private int fromIndex;
+    private char toPile;
+    private int toIndex;
+    private CardMoves move;
+
+    @BeforeEach
+    void setUp() {
+        fromPile = 'h';
+        fromIndex = 2;
+        toPile = 'b';
+        toIndex = 1;
+        move = new CardMoves(fromPile, fromIndex, toPile, toIndex);
+    }
+
     @Test
     void constructorAndGettersShouldReturnCorrectValues() {
-        char fromPile = 'h';
-        int fromIndex = 2;
-        char toPile = 'b';
-        int toIndex = 1;
-
-
-        CardMoves move = new CardMoves(fromPile, fromIndex, toPile, toIndex);
-
         assertEquals(fromPile, move.getFromPile());
         assertEquals(fromIndex, move.getFromIndex());
         assertEquals(toPile, move.getToPile());

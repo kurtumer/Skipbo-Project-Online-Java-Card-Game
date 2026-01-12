@@ -11,10 +11,19 @@ import Model.piles.StockPile;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class PlayerTest {
+    private Hand hand;
+    private StockPile stock;
+
+    @BeforeEach
+    void setUp() {
+        hand = new Hand();
+        stock = new StockPile();
+    }
 
     private static class DummyMoves implements Moves {
         private final boolean endTurn;
@@ -50,7 +59,7 @@ public class PlayerTest {
 
     private static class FakeGame extends Game {
         private final Board board;
-        int applyMovesCallCount = 0;
+        int applyMoveCallCount = 0;
         int refillHandCallCount = 0;
         final List<Moves> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
@@ -74,7 +83,7 @@ public class PlayerTest {
 
         @Override
         public MoveResult applyMove(Moves move, Player player) {
-            applyMovesCallCount++;
+            applyMoveCallCount++;
             appliedMoves.add(move);
             appliedPlayers.add(player);
             if (move == null) {
@@ -91,9 +100,6 @@ public class PlayerTest {
 
     @Test
     void constructorShouldSetNameHandStockPileAndCreateFourDiscardPiles() {
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
-
         Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMoves(true)));
 
         assertEquals("Alice", p.getName());
@@ -120,12 +126,9 @@ public class PlayerTest {
 
     @Test
     void stockPileShouldBeConstructorAssigned() {
-        Hand hand = new Hand();
-        StockPile stock1 = new StockPile();
+        Player p = new TestPlayer("Bob", hand, stock, List.of(new DummyMoves(true)));
 
-        Player p = new TestPlayer("Bob", hand, stock1, List.of(new DummyMoves(true)));
-
-        assertSame(stock1, p.getStockPile());
+        assertSame(stock, p.getStockPile());
     }
 
     @Test
@@ -133,16 +136,13 @@ public class PlayerTest {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
-
         Moves m1 = new DummyMoves(false);
         Moves m2 = new DummyMoves(true); // ends turn
         Player p = new TestPlayer("CPU", hand, stock, List.of(m1, m2));
 
         p.makeMove(game);
 
-        assertEquals(2, game.applyMovesCallCount);
+        assertEquals(2, game.applyMoveCallCount);
         assertSame(p, game.appliedPlayers.get(0));
         assertSame(p, game.appliedPlayers.get(1));
 
@@ -156,9 +156,6 @@ public class PlayerTest {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
-
         Moves m1 = new DummyMoves(false);
         Moves m2 = new DummyMoves(false);
         Moves m3 = new DummyMoves(true);
@@ -166,7 +163,7 @@ public class PlayerTest {
 
         p.makeMove(game);
 
-        assertEquals(3, game.applyMovesCallCount);
+        assertEquals(3, game.applyMoveCallCount);
         assertSame(m1, game.appliedMoves.get(0));
         assertSame(m2, game.appliedMoves.get(1));
         assertSame(m3, game.appliedMoves.get(2));
@@ -177,9 +174,6 @@ public class PlayerTest {
     void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
         FakeGame game = new FakeGame(null);
 
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
-
         List<Moves> scripted = new ArrayList<>();
         scripted.add(null);
 
@@ -187,7 +181,7 @@ public class PlayerTest {
 
         assertDoesNotThrow(() -> p.makeMove(game));
 
-        assertEquals(1, game.applyMovesCallCount);
+        assertEquals(1, game.applyMoveCallCount);
         assertNull(game.appliedMoves.get(0));
 
         assertEquals(1, game.refillHandCallCount);
