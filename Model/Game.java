@@ -5,8 +5,7 @@ import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
 import Model.Players.Player;
-import Model.exceptions.IllegalMoveException;
-import Model.exceptions.InvalidMoveException;
+import Model.exceptions.*;
 import Model.piles.BuildPile;
 import Model.piles.DiscardPile;
 import Model.piles.DrawPile;
@@ -34,7 +33,7 @@ public class Game {
 
     public Game(List<Player> players) {
         if (players == null || players.size() < 2 || players.size() > 6) {
-            throw new IllegalArgumentException("Game needs 2–6 players");
+            throw new IllegalNumberOfPlayersException("Game needs 2–6 players");
         }
 
         this.players = new ArrayList<>(players);
@@ -233,7 +232,7 @@ public class Game {
 
     public RoundResult finishRound() {
         if (!gameOver()) {
-            throw new IllegalStateException("Round is not over yet");
+            throw new RoundNotOverException("Round is not over yet");
         }
         if (roundScored && lastRoundResult != null) {
             return lastRoundResult;
@@ -274,7 +273,7 @@ public class Game {
     private Card drawCardOrThrow() {
         Card card = board.draw();
         if (card == null) {
-            throw new IllegalStateException("No cards left in the draw pile");
+            throw new NoCardsLeftException("No cards left in the draw pile");
         }
         return card;
     }
