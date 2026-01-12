@@ -15,8 +15,6 @@ public class CompletedPile extends Pile {
     }
 
 
-
-
     public CompletedPile(CompletedPile other) {
         super(other);
     }

@@ -81,6 +81,14 @@ public abstract class Player {
                 break;
             }
 
+            if (game.gameOver()) {
+                turnOver = true;
+                if (this instanceof HumanPlayer) {
+                    TuiView.printBoard(System.out, game);
+                }
+                break;
+            }
+
             if (getHand().isEmpty()) {
                 game.refillHand(this);
             }
@@ -97,6 +105,14 @@ public abstract class Player {
 
     public StockPile getStockPile() {
         return stockPile;
+    }
+
+    public void resetForNewRound() {
+        hand.clear();
+        stockPile.clear();
+        for (DiscardPile pile : discardPiles) {
+            pile.clear();
+        }
     }
 
 }

@@ -16,11 +16,21 @@ public class Main {
 
         Game game = new Game(List.of(human, cpu));
 
-        while (!game.gameOver()) {
-            TuiView.printBoard(System.out, game);
-            game.playOneTurn();
+        while (!game.isMatchOver()) {
+            while (!game.gameOver()) {
+                TuiView.printBoard(System.out, game);
+                game.playOneTurn();
+            }
+
+            Game.RoundResult result = game.finishRound();
+            System.out.println("\nRound over! Winner: " + result.getWinner().getName()
+                    + " (+" + result.getPointsAwarded() + ", total " + result.getTotalScore() + ")");
+
+            if (!game.isMatchOver()) {
+                game.startNewRound(result.getWinner());
+            }
         }
 
-        System.out.println("\nGame over! Winner: " + game.getCurrentPlayer().getName());
+        System.out.println("\nMatch over! Winner: " + game.getMatchWinner().getName());
     }
 }
