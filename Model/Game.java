@@ -5,6 +5,8 @@ import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
 import Model.Players.Player;
+import Model.exceptions.IllegalMoveException;
+import Model.exceptions.InvalidMoveException;
 import Model.piles.BuildPile;
 import Model.piles.DiscardPile;
 import Model.piles.DrawPile;
@@ -72,8 +74,6 @@ public class Game {
      * Applies a single move to the board and returns the result.
      */
 
-    //TODO: rewrite a bit based on new implemented methods for validation
-    //TODO: Also mb keep chars in the TUI and here keep the logic?
     public MoveResult applyMove(Moves move, Player p) {
         Objects.requireNonNull(p, "player");
 
@@ -85,20 +85,20 @@ public class Game {
             // ---------- Stock -> Build ----------
             if (move instanceof StockMoves sm) {
                 int b = sm.getBuildIndex(); // 0-based
-                BuildPile buildPile = getBuildPile(b);
+                BuildPile buildPile = getBuildPileChecked(b);
 
                 Card top = p.getStockPile().peekTopCard();
                 if (top == null) {
-                    return MoveResult.illegal("Stock pile is empty.");
+                    throw new IllegalMoveException("Stock pile is empty.");
                 }
 
                 if (!buildPile.canPlaceCard(top)) {
-                    return MoveResult.illegal("Cannot place stock card on build pile " + (b + 1) + ".");
+                    throw new IllegalMoveException("Cannot place stock card on build pile " + (b + 1) + ".");
                 }
 
                 Card c = p.getStockPile().playCard();
                 if (!board.putCard(b, c)) {
-                    return MoveResult.illegal("Move rejected by build pile.");
+                    throw new IllegalMoveException("Move rejected by build pile.");
                 }
                 return MoveResult.applied(false);
             }
@@ -110,7 +110,9 @@ public class Game {
 
                 switch (from) {
                     case 'h': {
+                        validateHandIndex(p, cm.getFromIndex());
                         if (to == 'd') {
+                            validateDiscardIndex(p, cm.getToIndex());
                             Card c = p.getHand().takeCard(cm.getFromIndex());
                             p.getDiscardPile(cm.getToIndex()).discard(c);
                             return MoveResult.applied(true);
@@ -118,48 +120,51 @@ public class Game {
 
                         if (to == 'b') {
                             int buildIndex = cm.getToIndex();
-                            BuildPile buildPile = getBuildPile(buildIndex);
+                            BuildPile buildPile = getBuildPileChecked(buildIndex);
                             Card peek = p.getHand().getCard(cm.getFromIndex());
 
                             if (!buildPile.canPlaceCard(peek)) {
-                                return MoveResult.illegal("Cannot place that card on build pile " + (buildIndex + 1) + ".");
+                                throw new IllegalMoveException("Cannot place that card on build pile " + (buildIndex + 1) + ".");
                             }
 
                             Card c = p.getHand().takeCard(cm.getFromIndex());
                             if (!board.putCard(buildIndex, c)) {
-                                return MoveResult.illegal("Move rejected by build pile.");
+                                throw new IllegalMoveException("Move rejected by build pile.");
                             }
                             return MoveResult.applied(false);
                         }
 
-                        return MoveResult.illegal("Unknown target pile: " + to);
+                        throw new InvalidMoveException("Unknown target pile: " + to);
                     }
                     case 'd': {
+                        validateDiscardIndex(p, cm.getFromIndex());
                         DiscardPile dp = p.getDiscardPile(cm.getFromIndex());
                         int buildIndex = cm.getToIndex();
-                        BuildPile buildPile = getBuildPile(buildIndex);
+                        BuildPile buildPile = getBuildPileChecked(buildIndex);
 
                         Card top = dp.peekTopCard();
                         if (top == null) {
-                            return MoveResult.illegal("Discard pile " + cm.getFromIndex() + " is empty.");
+                            throw new IllegalMoveException("Discard pile " + cm.getFromIndex() + " is empty.");
                         }
 
                         if (!buildPile.canPlaceCard(top)) {
-                            return MoveResult.illegal("Cannot place discard card on build pile " + (buildIndex + 1) + ".");
+                            throw new IllegalMoveException("Cannot place discard card on build pile " + (buildIndex + 1) + ".");
                         }
 
                         Card c = dp.takeTop();
                         if (!board.putCard(buildIndex, c)) {
-                            return MoveResult.illegal("Move rejected by build pile.");
+                            throw new IllegalMoveException("Move rejected by build pile.");
                         }
                         return MoveResult.applied(false);
                     }
                     default:
-                        return MoveResult.illegal("Unknown source pile: " + from);
+                        throw new InvalidMoveException("Unknown source pile: " + from);
                 }
             }
-        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+        } catch (InvalidMoveException | IllegalMoveException e) {
             return MoveResult.illegal(e.getMessage());
+        } catch (RuntimeException e) {
+            return MoveResult.illegal("Move failed: " + e.getMessage());
         }
 
         return MoveResult.illegal("Unknown move.");
@@ -205,6 +210,25 @@ public class Game {
         if (!gameOver()) {
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }
+    }
+
+    /** Plays a full round and returns the scoring result. */
+    public RoundResult playRound() {
+        while (!gameOver()) {
+            playOneTurn();
+        }
+        return finishRound();
+    }
+
+    /** Plays rounds until a player reaches the winning score. */
+    public Player playMatch() {
+        while (!isMatchOver()) {
+            RoundResult result = playRound();
+            if (!isMatchOver()) {
+                startNewRound(result.getWinner());
+            }
+        }
+        return getMatchWinner();
     }
 
     public RoundResult finishRound() {
@@ -290,6 +314,28 @@ public class Game {
 
     private void addScore(Player player, int points) {
         scores.put(player, getScore(player) + points);
+    }
+
+    private BuildPile getBuildPileChecked(int index) {
+        if (index < 0 || index >= Board.BUILD_PILE_COUNT) {
+            throw new InvalidMoveException("Build pile index out of range: " + (index + 1));
+        }
+        return getBuildPile(index);
+    }
+
+    private void validateHandIndex(Player player, int index) {
+        if (player.getHand().isEmpty()) {
+            throw new IllegalMoveException("Hand is empty.");
+        }
+        if (index < 1 || index > player.getHand().size()) {
+            throw new InvalidMoveException("Hand index out of range: " + index);
+        }
+    }
+
+    private void validateDiscardIndex(Player player, int index) {
+        if (index < 1 || index > player.SIZE) {
+            throw new InvalidMoveException("Discard pile index out of range: " + index);
+        }
     }
 
     public static final class RoundResult {

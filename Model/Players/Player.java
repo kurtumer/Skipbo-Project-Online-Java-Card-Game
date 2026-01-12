@@ -37,9 +37,6 @@ public abstract class Player {
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
     }
-    //TODO: fix this
-
-    // TODO: We will pass game instance
     public abstract Moves determineMove(Board board);
     public void makeMove(Game game){
         boolean turnOver = false;

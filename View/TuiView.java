@@ -58,7 +58,6 @@ public class TuiView {
                 printHand(out, player.getHand());
             }
         }
-
     }
 
     private static void printHand(PrintStream out, Hand hand) {

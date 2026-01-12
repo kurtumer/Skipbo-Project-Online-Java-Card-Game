@@ -108,6 +108,4 @@ public class Board {
         return completedPile.size();
     }
 
-    // TODO: write validators of moves and check moves in Player makeMove
-
 }

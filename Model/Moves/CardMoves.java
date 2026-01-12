@@ -1,5 +1,9 @@
 package Model.Moves;
 
+/**
+ * Represents a single card move between piles.
+ * Hand and discard pile indices are 1-based; build pile indices are 0-based.
+ */
 public class CardMoves implements Moves {
 
     //moveHandToDiscard(trg){}
@@ -16,10 +20,6 @@ public class CardMoves implements Moves {
         this.toPile = toPile;
         this.toIndex = toIndex;
     }
-
-    //TODO: fix the indexes, cuz player write 1..4 and here its 0..3
-    // TODO: and for Hand its 0..4
-
 
     public char getFromPile() {
         return fromPile;
