@@ -10,6 +10,7 @@ import Model.piles.DiscardPile;
 import Model.piles.DrawPile;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +18,15 @@ import java.util.HashMap;
 
 
 public class Game {
+    public static final int WINNING_SCORE = 500;
+    private static final int ROUND_WIN_POINTS = 25;
+    private static final int STOCK_CARD_POINTS = 5;
 
     private int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
+    private boolean roundScored;
+    private RoundResult lastRoundResult;
 
     private Board board;
 
@@ -29,55 +35,22 @@ public class Game {
             throw new IllegalArgumentException("Game needs 2–6 players");
         }
 
-        // Generate and shuffle cards
-        this.board = new Board(new DrawPile());// Assuming generateDrawPile() creates a full Skip-Bo deck
-
         this.players = new ArrayList<>(players);
 
-        this.currentPlayerIndex = 0;
-
-        // Initialize scores, discard piles, and stock piles
         scores = new HashMap<>();
-
-        // Assign initial tiles to each player
-        int cardsToHandout = players.size() <= 4 ? 30 : 20;
         for (Player player : players) {
             scores.put(player, 0);
-
-            //Initialize plyers stock Pile
-            for (int i = 0; i < cardsToHandout; i++) {
-                player.getStockPile().draw(drawCardOrThrow());
-            }
-            // Initialize player's hand
-            for (int i = 0; i < 5; i++) {
-                player.getHand().draw(drawCardOrThrow());
-            }
         }
+
+        startNewRound(null);
     }
 
     public BuildPile getBuildPile(int index) {
         return board.getBuildPile(index);
     }
 
-    public void startGame() {
-        boolean continueGame = true;
-        while (continueGame) {
-            //reset();
-            play();
-            //System.out.println("\n> Play another time? (y/n)?");
-            //continueGame = TextIO.getBoolean();
-        }
-    }
-
-    public void play() {
-        //sout board + player cards and other players stock and discard piles
-        while (!gameOver()) {
-            playOneTurn();
-        }
-    }
-
     /**
-     * Determines whether the game is over.
+     * Determines whether the current round is over.
      *
      * @return true if the current player's stock pile is empty, indicating that the game is over; false otherwise.
      */
@@ -204,6 +177,24 @@ public class Game {
         return currentPlayerIndex;
     }
 
+    public void startNewRound(Player startingPlayer) {
+        this.board = new Board(new DrawPile());
+        for (Player player : players) {
+            player.resetForNewRound();
+        }
+        dealInitialCards();
+
+        if (startingPlayer != null) {
+            int idx = players.indexOf(startingPlayer);
+            currentPlayerIndex = idx >= 0 ? idx : 0;
+        } else {
+            currentPlayerIndex = 0;
+        }
+
+        roundScored = false;
+        lastRoundResult = null;
+    }
+
     /** Executes a single player's turn. */
     public void playOneTurn() {
         if (gameOver()) {
@@ -214,6 +205,46 @@ public class Game {
         if (!gameOver()) {
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }
+    }
+
+    public RoundResult finishRound() {
+        if (!gameOver()) {
+            throw new IllegalStateException("Round is not over yet");
+        }
+        if (roundScored && lastRoundResult != null) {
+            return lastRoundResult;
+        }
+        Player winner = getCurrentPlayer();
+        int points = calculateRoundScore(winner);
+        addScore(winner, points);
+        roundScored = true;
+        lastRoundResult = new RoundResult(winner, points, getScore(winner));
+        return lastRoundResult;
+    }
+
+    public boolean isMatchOver() {
+        return getMatchWinner() != null;
+    }
+
+    public Player getMatchWinner() {
+        Player winner = null;
+        int bestScore = WINNING_SCORE;
+        for (Map.Entry<Player, Integer> entry : scores.entrySet()) {
+            int score = entry.getValue();
+            if (score >= WINNING_SCORE && (winner == null || score > bestScore)) {
+                winner = entry.getKey();
+                bestScore = score;
+            }
+        }
+        return winner;
+    }
+
+    public int getScore(Player player) {
+        return scores.getOrDefault(player, 0);
+    }
+
+    public Map<Player, Integer> getScores() {
+        return Collections.unmodifiableMap(scores);
     }
 
     private Card drawCardOrThrow() {
@@ -231,6 +262,57 @@ public class Game {
                 break;
             }
             player.getHand().draw(drawn);
+        }
+    }
+
+    private void dealInitialCards() {
+        int cardsToHandout = players.size() <= 4 ? 30 : 20;
+        for (Player player : players) {
+            for (int i = 0; i < cardsToHandout; i++) {
+                player.getStockPile().draw(drawCardOrThrow());
+            }
+            for (int i = 0; i < 5; i++) {
+                player.getHand().draw(drawCardOrThrow());
+            }
+        }
+    }
+
+    private int calculateRoundScore(Player winner) {
+        int points = ROUND_WIN_POINTS;
+        for (Player player : players) {
+            if (player == winner) {
+                continue;
+            }
+            points += player.getStockPile().size() * STOCK_CARD_POINTS;
+        }
+        return points;
+    }
+
+    private void addScore(Player player, int points) {
+        scores.put(player, getScore(player) + points);
+    }
+
+    public static final class RoundResult {
+        private final Player winner;
+        private final int pointsAwarded;
+        private final int totalScore;
+
+        private RoundResult(Player winner, int pointsAwarded, int totalScore) {
+            this.winner = winner;
+            this.pointsAwarded = pointsAwarded;
+            this.totalScore = totalScore;
+        }
+
+        public Player getWinner() {
+            return winner;
+        }
+
+        public int getPointsAwarded() {
+            return pointsAwarded;
+        }
+
+        public int getTotalScore() {
+            return totalScore;
         }
     }
 
