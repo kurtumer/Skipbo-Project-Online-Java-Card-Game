@@ -52,12 +52,19 @@ public abstract class Player {
             turnMoves.add(move);
 
             if (move == null){
+                game.refillHand(this);
                 turnOver = true;
                 break;
             }
 
             if (move.endTurn()){
+                game.refillHand(this);
                 turnOver = true;
+                break;
+            }
+
+            if (getHand().isEmpty()) {
+                game.refillHand(this);
             }
         }
     }

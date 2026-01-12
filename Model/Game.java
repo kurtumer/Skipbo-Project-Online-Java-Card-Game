@@ -222,7 +222,6 @@ public class Game {
             return;
         }
         Player currentPlayer = getCurrentPlayer();
-        refillHand(currentPlayer);
         currentPlayer.makeMove(this);
         if (!gameOver()) {
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
@@ -237,7 +236,7 @@ public class Game {
         return card;
     }
 
-    private void refillHand(Player player) {
+    public void refillHand(Player player) {
         while (player.getHand().size() < 5) {
             Card drawn = board.draw();
             if (drawn == null) {

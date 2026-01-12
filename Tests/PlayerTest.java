@@ -112,7 +112,7 @@ public class PlayerTest {
         Player p = new TestPlayer("Bob", hand, stock1, List.of(new DummyMoves(true)));
 
         assertSame(stock1, p.getStockPile());
-        p.setStockPile(stock2);
+        //p.setStockPile(stock2);
         assertSame(stock2, p.getStockPile());
     }
 
