@@ -51,7 +51,8 @@ public class PlayerTest {
 
     private static class FakeGame extends Game {
         private final Board board;
-        int applyMoveCallCount = 0;
+        int applyMovesCallCount = 0;
+        int refillHandCallCount = 0;
         final List<Moves> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
@@ -74,7 +75,7 @@ public class PlayerTest {
 
         @Override
         public MoveResult applyMove(Moves move, Player player) {
-            applyMoveCallCount++;
+            applyMovesCallCount++;
             appliedMoves.add(move);
             appliedPlayers.add(player);
             return MoveResult.applied(move != null && move.endTurn());
@@ -137,9 +138,9 @@ public class PlayerTest {
 
         p.makeMove(game);
 
-        assertEquals(2, game.applyMoveCallCount);
-        assertEquals(p, game.appliedPlayers.get(0));
-        assertEquals(p, game.appliedPlayers.get(1));
+        assertEquals(2, game.applyMovesCallCount);
+        assertSame(p, game.appliedPlayers.get(0));
+        assertSame(p, game.appliedPlayers.get(1));
 
         assertSame(m1, game.appliedMoves.get(0));
 
@@ -161,7 +162,7 @@ public class PlayerTest {
 
         p.makeMove(game);
 
-        assertEquals(3, game.applyMoveCallCount);
+        assertEquals(3, game.applyMovesCallCount);
         assertSame(m1, game.appliedMoves.get(0));
         assertSame(m2, game.appliedMoves.get(1));
         assertSame(m3, game.appliedMoves.get(2));
@@ -171,15 +172,21 @@ public class PlayerTest {
     @Disabled("Enable after fixing Player.makeMove to handle null moves safely")
     @Test
     void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
-        Board board = null;
-        FakeGame game = new FakeGame(board);
+        FakeGame game = new FakeGame(null);
 
         Hand hand = new Hand();
         StockPile stock = new StockPile();
 
-        Player p = new TestPlayer("CPU", hand, stock, List.of((Moves) null));
+        List<Moves> scripted = new ArrayList<>();
+        scripted.add(null);
+
+        Player p = new TestPlayer("CPU", hand, stock, scripted);
 
         assertDoesNotThrow(() -> p.makeMove(game));
-        assertEquals(0, game.applyMoveCallCount);
+
+        assertEquals(1, game.applyMovesCallCount);
+        assertNull(game.appliedMoves.get(0));
+
+        assertEquals(1, game.refillHandCallCount);
     }
 }

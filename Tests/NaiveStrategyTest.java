@@ -193,6 +193,10 @@ public class NaiveStrategyTest {
         assertEquals('d', cm.getToPile());
         assertEquals(2, cm.getToIndex());
         assertTrue(cm.endTurn());
+
+        Card chosen = hand.getCard(cm.getFromIndex());
+        assertFalse(chosen.isWild());
+        assertEquals(11, chosen.getCardNumber());
     }
 
     private void clearPlayer(Player player) {
