@@ -47,7 +47,6 @@ public abstract class Pile {
         return pile.get(pile.size() - 1);
     }
 
-    //TODO make the peek up to 3 last cards for the discard pile
     public ArrayList<Card> peekLastCards() {
         ArrayList<Card> result = new ArrayList<>();
         for (int i = pile.size() - 1; i >= 0 && result.size() < 3; i--) {
