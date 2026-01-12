@@ -1,7 +1,9 @@
 package Tests;
 
 import Model.Card;
+import Model.exceptions.NegativeCountOfCardsException;
 import Model.piles.Pile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -9,6 +11,12 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class PileTest {
+    private TestPile pile;
+
+    @BeforeEach
+    void setUp() {
+        pile = new TestPile();
+    }
 
     private static class TestPile extends Pile {
         public TestPile() { super(); }
@@ -29,8 +37,6 @@ public class PileTest {
 
     @Test
     void newPileShouldStartEmpty() {
-        TestPile pile = new TestPile();
-
         assertEquals(0, pile.size());
         assertTrue(pile.isEmpty());
         assertNotNull(pile.getPile());
@@ -39,7 +45,6 @@ public class PileTest {
 
     @Test
     void addCardOnTopAndPeekTopCardShouldWork() {
-        TestPile pile = new TestPile();
         Card c1 = card(1);
         Card c2 = card(2);
 
@@ -53,19 +58,16 @@ public class PileTest {
 
     @Test
     void peekTopCardShouldReturnNullWhenEmpty() {
-        TestPile pile = new TestPile();
         assertNull(pile.peekTopCard());
     }
 
     @Test
     void drawTopCardShouldReturnNullWhenEmpty() {
-        TestPile pile = new TestPile();
         assertNull(pile.publicDrawTopCard());
     }
 
     @Test
     void drawTopCardShouldRemoveAndReturnTopCard_LIFO() {
-        TestPile pile = new TestPile();
         Card c1 = card(10);
         Card c2 = card(11);
 
@@ -81,7 +83,6 @@ public class PileTest {
 
     @Test
     void drawCardsToListShouldDrawUpToCount() {
-        TestPile pile = new TestPile();
         pile.addCardOnTop(card(1));
         pile.addCardOnTop(card(2));
         pile.addCardOnTop(card(3));
@@ -95,7 +96,6 @@ public class PileTest {
 
     @Test
     void drawCardsToListShouldDrawAllIfCountIsTooLarge() {
-        TestPile pile = new TestPile();
         pile.addCardOnTop(card(1));
         pile.addCardOnTop(card(2));
 
@@ -108,7 +108,6 @@ public class PileTest {
 
     @Test
     void drawCardsToListShouldAllowZeroCount() {
-        TestPile pile = new TestPile();
         pile.addCardOnTop(card(1));
 
         List<Card> target = new ArrayList<>();
@@ -120,23 +119,20 @@ public class PileTest {
 
     @Test
     void drawCardsToListShouldThrowForNullTarget() {
-        TestPile pile = new TestPile();
         assertThrows(NullPointerException.class,
                 () -> pile.drawCardsToList(null, 1));
     }
 
     @Test
     void drawCardsToListShouldThrowForNegativeCount() {
-        TestPile pile = new TestPile();
         List<Card> target = new ArrayList<>();
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(NegativeCountOfCardsException.class,
                 () -> pile.drawCardsToList(target, -1));
     }
 
     @Test
     void cardDrawToHandShouldDrawFiveCards() {
-        TestPile pile = new TestPile();
         for (int i = 1; i <= 7; i++) {
             pile.addCardOnTop(card(i));
         }
@@ -150,7 +146,6 @@ public class PileTest {
 
     @Test
     void clearShouldRemoveAllCards() {
-        TestPile pile = new TestPile();
         pile.addCardOnTop(card(1));
         pile.addCardOnTop(card(2));
 
@@ -180,7 +175,6 @@ public class PileTest {
 
     @Test
     void shuffleShouldKeepSameCardsAndSize() {
-        TestPile pile = new TestPile();
         for (int i = 1; i <= 10; i++) {
             pile.addCardOnTop(card(i));
         }

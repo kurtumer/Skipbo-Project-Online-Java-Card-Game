@@ -1,5 +1,6 @@
 package Model;
 
+import Model.exceptions.BuildPileIndexOutOfRangeException;
 import Model.piles.BuildPile;
 import Model.piles.CompletedPile;
 import Model.piles.DrawPile;
@@ -83,7 +84,7 @@ public class Board {
     }
     private void checkIndex(int idx) {
         if (idx < 0 || idx >= buildPiles.size()) {
-            throw new IllegalArgumentException("Build pile index out of range: " + idx);
+            throw new BuildPileIndexOutOfRangeException("Build pile index out of range: " + idx);
         }
     }
 

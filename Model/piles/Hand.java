@@ -1,6 +1,8 @@
 package Model.piles;
 
 import Model.Card;
+import Model.exceptions.FullHandException;
+import Model.exceptions.HandIndexOutOfRangeException;
 
 import java.util.*;
 
@@ -15,7 +17,7 @@ public class Hand extends Pile {
 
 
     public void addToHand(Card card) {
-        if (isFull()) throw new IllegalStateException("Hand is full");
+        if (isFull()) throw new FullHandException("Hand is full");
         addCardOnTop(card);
     }
 
@@ -36,14 +38,14 @@ public class Hand extends Pile {
 
     public Card takeCard(int index1based) {
         if (index1based < 1 || index1based > pile.size()) {
-            throw new IllegalArgumentException("Hand index out of range: " + index1based);
+            throw new HandIndexOutOfRangeException("Hand index out of range: " + index1based);
         }
         return pile.remove(index1based - 1);
     }
 
     public Card getCard(int index1based) {
         if (index1based < 1 || index1based > pile.size()) {
-            throw new IllegalArgumentException("Hand index out of range: " + index1based);
+            throw new HandIndexOutOfRangeException("Hand index out of range: " + index1based);
         }
         return pile.get(index1based - 1); // 1-based -> 0-based
     }

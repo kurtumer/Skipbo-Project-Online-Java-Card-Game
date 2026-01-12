@@ -1,6 +1,6 @@
 package Tests;
 
-import Model.Board;
+import Model.Game;
 import Model.Moves.Moves;
 import Model.Players.ComputerPlayer;
 import Model.Players.Player;
@@ -8,11 +8,20 @@ import Model.Players.Strategy;
 
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ComputerPlayerTest {
+    private Hand hand;
+    private StockPile stockPile;
+
+    @BeforeEach
+    void setUp() {
+        hand = new Hand();
+        stockPile = new StockPile();
+    }
 
     private static class DummyMoves implements Moves {
         @Override
@@ -22,7 +31,7 @@ public class ComputerPlayerTest {
     }
 
     private static class RecordingStrategy implements Strategy {
-        Board lastBoard;
+        Game lastGame;
         Player lastPlayer;
         Moves toReturn;
 
@@ -36,8 +45,8 @@ public class ComputerPlayerTest {
         }
 
         @Override
-        public Moves determineMove(Board board, Player player) {
-            this.lastBoard = board;
+        public Moves determineMove(Game game, Player player) {
+            this.lastGame = game;
             this.lastPlayer = player;
             return toReturn;
         }
@@ -45,28 +54,23 @@ public class ComputerPlayerTest {
 
     @Test
     void determineMoveShouldDelegateToStrategyAndReturnItsResult() {
-
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
         Moves expectedMoves = new DummyMoves();
         RecordingStrategy strategy = new RecordingStrategy(expectedMoves);
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
 
-        Board board = null;
+        Game game = null;
 
-        Moves actualMoves = cpu.determineMove(board);
+        Moves actualMoves = cpu.determineMove(game);
 
         assertSame(expectedMoves, actualMoves);
 
-        assertSame(board, strategy.lastBoard);
+        assertSame(game, strategy.lastGame);
         assertSame(cpu, strategy.lastPlayer);
     }
 
     @Test
     void getStrategyShouldReturnCurrentStrategy() {
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
         Strategy strategy = new RecordingStrategy(new DummyMoves());
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
@@ -76,10 +80,6 @@ public class ComputerPlayerTest {
 
     @Test
     void setStrategyShouldReplaceStrategyUsedByDetermineMove() {
-
-        Hand hand = new Hand();
-        StockPile stockPile = new StockPile();
-
         RecordingStrategy strategy1 = new RecordingStrategy(new DummyMoves());
         Moves expectedMoves2 = new DummyMoves();
         RecordingStrategy strategy2 = new RecordingStrategy(expectedMoves2);
@@ -94,6 +94,6 @@ public class ComputerPlayerTest {
         assertSame(cpu, strategy2.lastPlayer);
 
         assertNull(strategy1.lastPlayer);
-        assertNull(strategy1.lastBoard);
+        assertNull(strategy1.lastGame);
     }
 }

@@ -3,17 +3,22 @@ package Tests;
 import Model.Board;
 import Model.Card;
 import Model.piles.DrawPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BoardCompletedPileTest {
+    private Board board;
+
+    @BeforeEach
+    void setUp() {
+        board = new Board(new DrawPile());
+        board.getDrawPile().clear();
+    }
 
     @Test
     void drawRefillsFromCompletedPileWhenDrawPileIsEmpty() {
-        Board board = new Board(new DrawPile());
-        board.getDrawPile().clear();
-
         for (int i = 1; i <= 12; i++) {
             assertTrue(board.putCard(0, new Card(i, Card.CardColor.BLUE)));
         }

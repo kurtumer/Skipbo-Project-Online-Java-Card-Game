@@ -1,19 +1,25 @@
 package Tests;
 
 import Model.Moves.StockMoves;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class StockMovesTest {
+    private char action;
+    private int buildIndex;
+    private StockMoves move;
+
+    @BeforeEach
+    void setUp() {
+        action = 'b';
+        buildIndex = 2;
+        move = new StockMoves(action, buildIndex);
+    }
+
     @Test
     void constructorAndGettersShouldReturnCorrectValues() {
-
-        char action = 'b';
-        int buildIndex = 2;
-
-        StockMoves move = new StockMoves(action, buildIndex);
-
         assertEquals(action, move.getAction());
         assertEquals(buildIndex, move.getBuildIndex());
     }

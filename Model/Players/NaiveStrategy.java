@@ -2,15 +2,13 @@ package Model.Players;
 
 import Model.Board;
 import Model.Card;
+import Model.Game;
 import Model.Moves.CardMoves;
 import Model.Moves.Moves;
 import Model.Moves.StockMoves;
 import Model.piles.BuildPile;
 import Model.piles.DiscardPile;
 import Model.piles.Hand;
-
-import java.lang.ref.PhantomReference;
-
 
 public class NaiveStrategy implements Strategy{
 
@@ -21,7 +19,8 @@ public class NaiveStrategy implements Strategy{
     }
 
     @Override
-    public Moves determineMove(Board board, Player player) {
+    public Moves determineMove(Game game, Player player) {
+        Board board = game.getBoard();
 
         // -----------------------------
         // 1) STOCK -> BUILD (priority 1)
@@ -119,4 +118,3 @@ public class NaiveStrategy implements Strategy{
         return bestPile;
     }
     }
-

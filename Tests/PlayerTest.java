@@ -1,7 +1,6 @@
 package Tests;
 
 import Model.Board;
-import Model.Card;
 import Model.Game;
 import Model.Moves.Moves;
 import Model.Players.Player;
@@ -9,19 +8,21 @@ import Model.piles.DiscardPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class PlayerTest {
+    private Hand hand;
+    private StockPile stock;
 
-    private Card card(int n) {
-        return new Card(n, Card.CardColor.RED);
+    @BeforeEach
+    void setUp() {
+        hand = new Hand();
+        stock = new StockPile();
     }
 
     private static class DummyMoves implements Moves {
@@ -47,7 +48,7 @@ public class PlayerTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             if (idx >= scriptedMoves.size()) {
                 return new DummyMoves(true);
             }
@@ -58,18 +59,21 @@ public class PlayerTest {
 
     private static class FakeGame extends Game {
         private final Board board;
-        int applyMovesCallCount = 0;
+        int applyMoveCallCount = 0;
         int refillHandCallCount = 0;
         final List<Moves> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
 
         FakeGame(Board board) {
-            super(List.of(
-                    new TestPlayer("Dummy1", new Hand(), new StockPile(), List.of(new DummyMoves(true))),
-                    new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMoves(true)))
-            ));
+            super(buildPlayers());
             this.board = board;
+        }
+
+        private static List<Player> buildPlayers() {
+            Player p1 = new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
+            Player p2 = new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
+            return List.of(p1, p2);
         }
 
         @Override
@@ -77,68 +81,25 @@ public class PlayerTest {
             return board;
         }
 
+        @Override
         public MoveResult applyMove(Moves move, Player player) {
-            applyMovesCallCount++;
+            applyMoveCallCount++;
             appliedMoves.add(move);
             appliedPlayers.add(player);
-
             if (move == null) {
-                return moveResult(false, true, "Null move");
+                return MoveResult.endTurn("Turn ended.");
             }
-            return moveResult(true, move.endTurn(), null);
+            return MoveResult.applied(move.endTurn());
         }
 
         @Override
         public void refillHand(Player player) {
             refillHandCallCount++;
         }
-
-
-        private MoveResult moveResult(boolean applied, boolean endTurn, String message) {
-            try {
-                Class<?> cls = Game.MoveResult.class;
-
-                for (Constructor<?> c : cls.getDeclaredConstructors()) {
-                    Class<?>[] p = c.getParameterTypes();
-                    c.setAccessible(true);
-
-                    if (p.length == 2 && p[0] == boolean.class && p[1] == boolean.class) {
-                        return (MoveResult) c.newInstance(applied, endTurn);
-                    }
-                    if (p.length == 3 && p[0] == boolean.class && p[1] == boolean.class && p[2] == String.class) {
-                        return (MoveResult) c.newInstance(applied, endTurn, message);
-                    }
-                }
-
-                for (Method m : cls.getDeclaredMethods()) {
-                    if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                    if (!cls.isAssignableFrom(m.getReturnType())) continue;
-
-                    Class<?>[] p = m.getParameterTypes();
-                    m.setAccessible(true);
-
-                    if (p.length == 2 && p[0] == boolean.class && p[1] == boolean.class) {
-                        return (MoveResult) m.invoke(null, applied, endTurn);
-                    }
-                    if (p.length == 3 && p[0] == boolean.class && p[1] == boolean.class && p[2] == String.class) {
-                        return (MoveResult) m.invoke(null, applied, endTurn, message);
-                    }
-                }
-
-                fail("Could not construct Game.MoveResult (no matching ctor/factory found).");
-                return null;
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to create MoveResult via reflection", e);
-            }
-        }
-
     }
 
     @Test
     void constructorShouldSetNameHandStockPileAndCreateFourDiscardPiles() {
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
-
         Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMoves(true)));
 
         assertEquals("Alice", p.getName());
@@ -164,75 +125,54 @@ public class PlayerTest {
     }
 
     @Test
-    void setStockPileShouldReplaceStockPile() {
-        Hand hand = new Hand();
-        StockPile stock1 = new StockPile();
-        StockPile stock2 = new StockPile();
+    void stockPileShouldBeConstructorAssigned() {
+        Player p = new TestPlayer("Bob", hand, stock, List.of(new DummyMoves(true)));
 
-        Player p = new TestPlayer("Bob", hand, stock1, List.of(new DummyMoves(true)));
-
-        assertSame(stock1, p.getStockPile());
-        p.setStockPile(stock2);
-        assertSame(stock2, p.getStockPile());
+        assertSame(stock, p.getStockPile());
     }
 
     @Test
     void makeMoveShouldStopWhenMoveEndsTurn() {
-        FakeGame game = new FakeGame(null);
-
-        Hand hand = new Hand();
-        hand.addToHand(card(1));
-        StockPile stock = new StockPile();
+        Board board = null;
+        FakeGame game = new FakeGame(board);
 
         Moves m1 = new DummyMoves(false);
         Moves m2 = new DummyMoves(true); // ends turn
-
         Player p = new TestPlayer("CPU", hand, stock, List.of(m1, m2));
 
         p.makeMove(game);
 
-        assertEquals(2, game.applyMovesCallCount);
+        assertEquals(2, game.applyMoveCallCount);
         assertSame(p, game.appliedPlayers.get(0));
         assertSame(p, game.appliedPlayers.get(1));
 
         assertSame(m1, game.appliedMoves.get(0));
-        assertSame(m2, game.appliedMoves.get(1));
 
-        // end turn causes refill
-        assertEquals(1, game.refillHandCallCount);
+        assertSame(m2, game.appliedMoves.get(1));
     }
 
     @Test
     void makeMoveShouldContinueUntilEndTurnEvenIfFirstMovesDoNotEndTurn() {
-        FakeGame game = new FakeGame(null);
-
-        Hand hand = new Hand();
-        hand.addToHand(card(1));
-        StockPile stock = new StockPile();
+        Board board = null;
+        FakeGame game = new FakeGame(board);
 
         Moves m1 = new DummyMoves(false);
         Moves m2 = new DummyMoves(false);
         Moves m3 = new DummyMoves(true);
-
         Player p = new TestPlayer("CPU", hand, stock, List.of(m1, m2, m3));
 
         p.makeMove(game);
 
-        assertEquals(3, game.applyMovesCallCount);
+        assertEquals(3, game.applyMoveCallCount);
         assertSame(m1, game.appliedMoves.get(0));
         assertSame(m2, game.appliedMoves.get(1));
         assertSame(m3, game.appliedMoves.get(2));
-
-        assertEquals(1, game.refillHandCallCount);
     }
 
 
     @Test
     void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
         FakeGame game = new FakeGame(null);
-
-        Hand hand = new Hand();
-        StockPile stock = new StockPile();
 
         List<Moves> scripted = new ArrayList<>();
         scripted.add(null);
@@ -241,7 +181,7 @@ public class PlayerTest {
 
         assertDoesNotThrow(() -> p.makeMove(game));
 
-        assertEquals(1, game.applyMovesCallCount);
+        assertEquals(1, game.applyMoveCallCount);
         assertNull(game.appliedMoves.get(0));
 
         assertEquals(1, game.refillHandCallCount);

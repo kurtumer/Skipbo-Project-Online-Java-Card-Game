@@ -1,6 +1,5 @@
 package Tests;
 
-import Model.Board;
 import Model.Card;
 import Model.Game;
 import Model.Moves.Moves;
@@ -8,6 +7,7 @@ import Model.Players.Player;
 import Model.piles.DiscardPile;
 import Model.piles.Hand;
 import Model.piles.StockPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +15,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class GameRoundResetTest {
+    private Player p1;
+    private Player p2;
+    private Game game;
 
     private static class TestPlayer extends Player {
         TestPlayer(String name) {
@@ -22,17 +25,20 @@ public class GameRoundResetTest {
         }
 
         @Override
-        public Moves determineMove(Board board) {
+        public Moves determineMove(Game game) {
             return null;
         }
     }
 
+    @BeforeEach
+    void setUp() {
+        p1 = new TestPlayer("P1");
+        p2 = new TestPlayer("P2");
+        game = new Game(List.of(p1, p2));
+    }
+
     @Test
     void startNewRoundResetsPilesAndDealsCards() {
-        Player p1 = new TestPlayer("P1");
-        Player p2 = new TestPlayer("P2");
-        Game game = new Game(List.of(p1, p2));
-
         p1.getHand().draw(new Card(1, Card.CardColor.GREEN));
         p1.getDiscardPile(1).discard(new Card(2, Card.CardColor.BLUE));
         p2.getDiscardPile(2).discard(new Card(3, Card.CardColor.RED));

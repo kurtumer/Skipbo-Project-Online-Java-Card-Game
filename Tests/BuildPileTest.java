@@ -1,12 +1,20 @@
 package Tests;
 
 import Model.Card;
+import Model.exceptions.InvalidPlacementException;
 import Model.piles.BuildPile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BuildPileTest {
+    private BuildPile pile;
+
+    @BeforeEach
+    void setUp() {
+        pile = new BuildPile();
+    }
 
     private Card normalCard(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -19,8 +27,6 @@ public class BuildPileTest {
 
     @Test
     void newPileShouldStartEmptyAndExpectOne() {
-        BuildPile pile = new BuildPile();
-
         assertEquals(1, pile.expectedNextValue());
         assertFalse(pile.isFull());
         assertFalse(pile.isComplete());
@@ -28,8 +34,6 @@ public class BuildPileTest {
 
     @Test
     void expectedNextValueShouldIncreaseAfterPlacingCards() {
-        BuildPile pile = new BuildPile();
-
         pile.placeCard(normalCard(1));
         assertEquals(2, pile.expectedNextValue());
 
@@ -39,14 +43,11 @@ public class BuildPileTest {
 
     @Test
     void canPlaceCardShouldReturnFalseForNull() {
-        BuildPile pile = new BuildPile();
         assertFalse(pile.canPlaceCard(null));
     }
 
     @Test
     void canPlaceCardShouldAllowCorrectNextNumber() {
-        BuildPile pile = new BuildPile();
-
         assertTrue(pile.canPlaceCard(normalCard(1)));
         pile.placeCard(normalCard(1));
 
@@ -56,8 +57,6 @@ public class BuildPileTest {
 
     @Test
     void canPlaceCardShouldAllowWildCardWhenNotFull() {
-        BuildPile pile = new BuildPile();
-
         assertTrue(pile.canPlaceCard(wildCard()));
         pile.placeCard(wildCard());
 
@@ -66,25 +65,19 @@ public class BuildPileTest {
 
     @Test
     void placeCardShouldThrowNullPointerExceptionForNull() {
-        BuildPile pile = new BuildPile();
-
         NullPointerException ex = assertThrows(NullPointerException.class, () -> pile.placeCard(null));
         assertTrue(ex.getMessage().contains("card"));
     }
 
     @Test
-    void placeCardShouldThrowIllegalArgumentExceptionForWrongNumber() {
-        BuildPile pile = new BuildPile();
-
-        assertThrows(IllegalArgumentException.class, () -> pile.placeCard(normalCard(2)));
+    void placeCardShouldThrowForWrongNumber() {
+        assertThrows(InvalidPlacementException.class, () -> pile.placeCard(normalCard(2)));
 
         assertEquals(1, pile.expectedNextValue());
     }
 
     @Test
     void pileShouldBecomeCompleteAndFullAtTwelveCards() {
-        BuildPile pile = new BuildPile();
-
         for (int i = 1; i <= 12; i++) {
             assertTrue(pile.canPlaceCard(normalCard(i)));
             pile.placeCard(normalCard(i));

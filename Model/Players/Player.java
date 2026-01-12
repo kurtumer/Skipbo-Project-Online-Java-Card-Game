@@ -1,6 +1,5 @@
 package Model.Players;
 
-import Model.Board;
 import Model.Game;
 import Model.Moves.Moves;
 import Model.piles.DiscardPile;
@@ -37,14 +36,11 @@ public abstract class Player {
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
     }
-    public abstract Moves determineMove(Board board);
+    public abstract Moves determineMove(Game game);
     public void makeMove(Game game){
         boolean turnOver = false;
-        Board board = game.getBoard();
-        List<Moves> turnMoves = new ArrayList<>();
-
         while (!turnOver){
-            Moves move = determineMove(board);
+            Moves move = determineMove(game);
 
             Game.MoveResult result = game.applyMove(move, this);
             if (!result.isApplied()) {
@@ -112,10 +108,5 @@ public abstract class Player {
             pile.clear();
         }
     }
-
-    public void setStockPile(StockPile stockPile) {
-        this.stockPile = stockPile;
-    }
-
 
 }
