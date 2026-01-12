@@ -100,11 +100,10 @@ public class NaiveStrategyTest {
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
         Game game = new TestGame(board, player);
-        clearPlayer(player);
+        TestSupport.clearPlayer(player);
         Moves move = new NaiveStrategy().determineMove(game, player);
 
-        assertTrue(move instanceof StockMoves);
-        StockMoves sm = (StockMoves) move;
+        StockMoves sm = assertInstanceOf(StockMoves.class, move);
 
         assertEquals('s', sm.getAction());
         assertEquals(0, sm.getBuildIndex());
@@ -124,11 +123,10 @@ public class NaiveStrategyTest {
         player.getDiscardPile(2).discard(card(1));
 
         Game game = new TestGame(board, player);
-        clearPlayer(player);
+        TestSupport.clearPlayer(player);
         Moves move = new NaiveStrategy().determineMove(game, player);
 
-        assertTrue(move instanceof CardMoves);
-        CardMoves cm = (CardMoves) move;
+        CardMoves cm = assertInstanceOf(CardMoves.class, move);
 
         assertEquals('d', cm.getFromPile());
         assertEquals(2, cm.getFromIndex());
@@ -148,11 +146,10 @@ public class NaiveStrategyTest {
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
         Game game = new TestGame(board, player);
-        clearPlayer(player);
+        TestSupport.clearPlayer(player);
         Moves move = new NaiveStrategy().determineMove(game, player);
 
-        assertTrue(move instanceof CardMoves);
-        CardMoves cm = (CardMoves) move;
+        CardMoves cm = assertInstanceOf(CardMoves.class, move);
 
         assertEquals('h', cm.getFromPile());
         assertEquals(1, cm.getFromIndex());
@@ -182,11 +179,10 @@ public class NaiveStrategyTest {
         player.getDiscardPile(3).discard(card(3));
 
         Game game = new TestGame(board, player);
-        clearPlayer(player);
+        TestSupport.clearPlayer(player);
         Moves move = new NaiveStrategy().determineMove(game, player);
 
-        assertTrue(move instanceof CardMoves);
-        CardMoves cm = (CardMoves) move;
+        CardMoves cm = assertInstanceOf(CardMoves.class, move);
 
         assertEquals('h', cm.getFromPile());
         assertEquals(3, cm.getFromIndex());
@@ -197,14 +193,6 @@ public class NaiveStrategyTest {
         Card chosen = hand.getCard(cm.getFromIndex());
         assertFalse(chosen.isWild());
         assertEquals(11, chosen.getCardNumber());
-    }
-
-    private void clearPlayer(Player player) {
-        player.getHand().clear();
-        player.getStockPile().clear();
-        for (int i = 1; i <= player.SIZE; i++) {
-            player.getDiscardPile(i).clear();
-        }
     }
 
 }

@@ -1,6 +1,5 @@
 package Tests;
 
-import Model.Card;
 import Model.Game;
 import Model.Moves.Moves;
 import Model.Players.Player;
@@ -42,8 +41,8 @@ public class GameRoundFlowTest {
         Game game = new Game(List.of(p1, p2));
 
         game.startNewRound(p1);
-        setStockSize(p1.getStockPile(), 0);
-        setStockSize(p2.getStockPile(), 3);
+        TestSupport.setStockSize(p1.getStockPile(), 0);
+        TestSupport.setStockSize(p2.getStockPile(), 3);
 
         Game.RoundResult result = game.playRound();
 
@@ -59,8 +58,8 @@ public class GameRoundFlowTest {
         Game game = new Game(List.of(p1, p2));
 
         game.startNewRound(p1);
-        setStockSize(p1.getStockPile(), 0);
-        setStockSize(p2.getStockPile(), 95); // 25 + 95*5 = 500
+        TestSupport.setStockSize(p1.getStockPile(), 0);
+        TestSupport.setStockSize(p2.getStockPile(), 95); // 25 + 95*5 = 500
 
         Player winner = game.playMatch();
 
@@ -69,10 +68,4 @@ public class GameRoundFlowTest {
         assertSame(p1, game.getMatchWinner());
     }
 
-    private void setStockSize(StockPile pile, int count) {
-        pile.clear();
-        for (int i = 0; i < count; i++) {
-            pile.draw(new Card(1, Card.CardColor.RED));
-        }
-    }
 }
