@@ -102,12 +102,12 @@ public class NaiveStrategyTest {
 
         Hand hand = new Hand();
         StockPile stock = new StockPile();
-        stock.addCardOnTop(card(2));
 
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
+        stock.addCardOnTop(card(2));
         Moves move = strategy.determineMove(game, player);
 
         StockMoves sm = assertInstanceOf(StockMoves.class, move);
@@ -122,15 +122,13 @@ public class NaiveStrategyTest {
         TestBoard board = new TestBoard(buildPile);
 
         Hand hand = new Hand();
-        hand.addToHand(card(5));
-
         StockPile stock = new StockPile();
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
-        player.getDiscardPile(2).discard(card(1));
-
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
+        hand.addToHand(card(5));
+        player.getDiscardPile(2).discard(card(1));
         Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);
@@ -147,13 +145,12 @@ public class NaiveStrategyTest {
         TestBoard board = new TestBoard(buildPile);
 
         Hand hand = new Hand();
-        hand.addToHand(card(1));
-
         StockPile stock = new StockPile();
         TestPlayer player = new TestPlayer("CPU", hand, stock);
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
+        hand.addToHand(card(1));
         Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);
@@ -171,22 +168,18 @@ public class NaiveStrategyTest {
         TestBoard board = new TestBoard(buildPile);
 
         Hand hand = new Hand();
-        hand.addToHand(wild());
-        hand.addToHand(card(3));
-        hand.addToHand(card(11));
-
         StockPile stock = new StockPile();
-
-        stock.addCardOnTop(card(7));
-
         TestPlayer player = new TestPlayer("CPU", hand, stock);
-
-        player.getDiscardPile(1).discard(card(1));
-        player.getDiscardPile(3).discard(card(2));
-        player.getDiscardPile(3).discard(card(3));
 
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
+        hand.addToHand(wild());
+        hand.addToHand(card(3));
+        hand.addToHand(card(11));
+        stock.addCardOnTop(card(7));
+        player.getDiscardPile(1).discard(card(1));
+        player.getDiscardPile(3).discard(card(2));
+        player.getDiscardPile(3).discard(card(3));
         Moves move = strategy.determineMove(game, player);
 
         CardMoves cm = assertInstanceOf(CardMoves.class, move);

@@ -3,6 +3,7 @@ package Tests;
 import Model.Game;
 import Model.Moves.Moves;
 import Model.Players.Player;
+import Model.exceptions.RoundNotOverException;
 import Model.piles.Hand;
 import Model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,7 @@ public class GameRoundFlowTest {
     @Test
     void finishRoundThrowsWhenRoundIsNotOver() {
         assertFalse(game.gameOver());
-        assertThrows(IllegalStateException.class, game::finishRound);
+        assertThrows(RoundNotOverException.class, game::finishRound);
     }
 
     @Test

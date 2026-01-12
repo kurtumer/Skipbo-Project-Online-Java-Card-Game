@@ -1,6 +1,7 @@
 package Tests;
 
 import Model.Card;
+import Model.exceptions.InvalidPlacementException;
 import Model.piles.BuildPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,8 +70,8 @@ public class BuildPileTest {
     }
 
     @Test
-    void placeCardShouldThrowIllegalArgumentExceptionForWrongNumber() {
-        assertThrows(IllegalArgumentException.class, () -> pile.placeCard(normalCard(2)));
+    void placeCardShouldThrowForWrongNumber() {
+        assertThrows(InvalidPlacementException.class, () -> pile.placeCard(normalCard(2)));
 
         assertEquals(1, pile.expectedNextValue());
     }

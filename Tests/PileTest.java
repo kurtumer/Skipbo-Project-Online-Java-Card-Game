@@ -1,6 +1,7 @@
 package Tests;
 
 import Model.Card;
+import Model.exceptions.NegativeCountOfCardsException;
 import Model.piles.Pile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,7 +127,7 @@ public class PileTest {
     void drawCardsToListShouldThrowForNegativeCount() {
         List<Card> target = new ArrayList<>();
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(NegativeCountOfCardsException.class,
                 () -> pile.drawCardsToList(target, -1));
     }
 

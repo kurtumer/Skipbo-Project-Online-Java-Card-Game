@@ -1,6 +1,8 @@
 package Tests;
 
 import Model.Card;
+import Model.exceptions.FullHandException;
+import Model.exceptions.HandIndexOutOfRangeException;
 import Model.piles.Hand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +47,7 @@ public class HandTest {
             hand.addToHand(card(i));
         }
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
+        FullHandException ex = assertThrows(FullHandException.class,
                 () -> hand.addToHand(card(6)));
 
         assertTrue(ex.getMessage().toLowerCase().contains("full"));
@@ -71,9 +73,9 @@ public class HandTest {
     void getCardShouldThrowForIndexOutOfRange() {
         hand.addToHand(card(1));
 
-        assertThrows(IllegalArgumentException.class, () -> hand.getCard(0));
-        assertThrows(IllegalArgumentException.class, () -> hand.getCard(2));
-        assertThrows(IllegalArgumentException.class, () -> hand.getCard(-5));
+        assertThrows(HandIndexOutOfRangeException.class, () -> hand.getCard(0));
+        assertThrows(HandIndexOutOfRangeException.class, () -> hand.getCard(2));
+        assertThrows(HandIndexOutOfRangeException.class, () -> hand.getCard(-5));
     }
 
     @Test
@@ -99,8 +101,8 @@ public class HandTest {
     void takeCardShouldThrowForIndexOutOfRange() {
         hand.addToHand(card(1));
 
-        assertThrows(IllegalArgumentException.class, () -> hand.takeCard(0));
-        assertThrows(IllegalArgumentException.class, () -> hand.takeCard(2));
+        assertThrows(HandIndexOutOfRangeException.class, () -> hand.takeCard(0));
+        assertThrows(HandIndexOutOfRangeException.class, () -> hand.takeCard(2));
     }
 
     @Test
