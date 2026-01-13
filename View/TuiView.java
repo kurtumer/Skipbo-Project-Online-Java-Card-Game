@@ -59,6 +59,7 @@ public class TuiView {
             }
         }
     }
+    //commit issue
 
     private static void printHand(PrintStream out, Hand hand) {
         out.print("     hand: ");
@@ -87,4 +88,5 @@ public class TuiView {
         };
         return colorInitial + card.getCardNumber();
     }
+    //commit issue
 }
