@@ -1,6 +1,6 @@
 package Tests;
 
-import Model.Moves.CardMoves;
+import Local.Model.Moves.CardMoves;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

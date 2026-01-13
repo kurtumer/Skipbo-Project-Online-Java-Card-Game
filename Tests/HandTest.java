@@ -1,9 +1,9 @@
 package Tests;
 
-import Model.Card;
-import Model.exceptions.FullHandException;
-import Model.exceptions.HandIndexOutOfRangeException;
-import Model.piles.Hand;
+import Local.Model.Card;
+import Local.Model.exceptions.FullHandException;
+import Local.Model.exceptions.HandIndexOutOfRangeException;
+import Local.Model.piles.Hand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

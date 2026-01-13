@@ -1,11 +1,11 @@
 package Tests;
 
-import Model.Game;
-import Model.Moves.Moves;
-import Model.Players.Player;
-import Model.exceptions.RoundNotOverException;
-import Model.piles.Hand;
-import Model.piles.StockPile;
+import Local.Model.Game;
+import Local.Model.Moves.Moves;
+import Local.Model.Players.Player;
+import Local.Model.exceptions.RoundNotOverException;
+import Local.Model.piles.Hand;
+import Local.Model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

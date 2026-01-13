@@ -1,8 +1,8 @@
 package Tests;
 
-import Model.Card;
-import Model.exceptions.InvalidPlacementException;
-import Model.piles.BuildPile;
+import Local.Model.Card;
+import Local.Model.exceptions.InvalidPlacementException;
+import Local.Model.piles.BuildPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

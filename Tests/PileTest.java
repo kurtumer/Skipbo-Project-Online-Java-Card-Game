@@ -1,8 +1,8 @@
 package Tests;
 
-import Model.Card;
-import Model.exceptions.NegativeCountOfCardsException;
-import Model.piles.Pile;
+import Local.Model.Card;
+import Local.Model.exceptions.NegativeCountOfCardsException;
+import Local.Model.piles.Pile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

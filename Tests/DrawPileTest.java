@@ -1,7 +1,7 @@
 package Tests;
 
-import Model.Card;
-import Model.piles.DrawPile;
+import Local.Model.Card;
+import Local.Model.piles.DrawPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
