@@ -62,6 +62,14 @@ public class Board {
         return drawPile.getPile();
     }
 
+    /**
+     * getter for CompletedPile in the board
+     * @return
+     */
+    public List<Card> getCompletedPile() {
+        return completedPile.getPile();
+    }
+
     /** @return true if placed, false if illegal */
     public boolean putCard(int pileIndex, Card card) {
         Objects.requireNonNull(card, "card");

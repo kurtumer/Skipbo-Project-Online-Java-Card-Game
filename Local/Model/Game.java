@@ -45,6 +45,25 @@ public class Game {
         startNewRound(null);
     }
 
+    private Game(List<Player> players, Board board, int currentPlayerIndex) {
+        if (players == null || players.size() < 2 || players.size() > 6) {
+            throw new IllegalNumberOfPlayersException("Game needs 2–6 players");
+        }
+        this.players = new ArrayList<>(players);
+        this.board = Objects.requireNonNull(board, "board");
+        this.currentPlayerIndex = Math.max(0, Math.min(currentPlayerIndex, this.players.size() - 1));
+        this.scores = new HashMap<>();
+        for (Player player : this.players) {
+            this.scores.put(player, 0);
+        }
+        this.roundScored = false;
+        this.lastRoundResult = null;
+    }
+
+    public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex) {
+        return new Game(players, board, currentPlayerIndex);
+    }
+
     public BuildPile getBuildPile(int index) {
         return board.getBuildPile(index);
     }
