@@ -1,4 +1,4 @@
-package View;
+package Local.View;
 
 import Local.Model.Game;
 import Local.Model.Players.Player;
