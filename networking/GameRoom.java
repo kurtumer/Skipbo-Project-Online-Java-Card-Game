@@ -1,0 +1,509 @@
+package networking;
+
+import Local.Model.Card;
+import Local.Model.Game;
+import Local.Model.Moves.CardMoves;
+import Local.Model.Moves.Moves;
+import Local.Model.Moves.StockMoves;
+import Local.Model.Players.Player;
+import Local.Model.piles.BuildPile;
+import Local.Model.piles.DiscardPile;
+import Local.Model.piles.Hand;
+import Local.Model.piles.StockPile;
+
+import protocol.common.ErrorCode;
+import protocol.server.Round;
+import protocol.server.Start;
+import protocol.server.Stock;
+import protocol.server.Turn;
+import protocol.server.Winner;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public class GameRoom {
+    private final ServerState state;
+    private final Map<String, ClientHandler> handlersByName = new HashMap<>();
+    private final Map<String, RemotePlayer> playersByName = new HashMap<>();
+    private final List<String> playerOrder = new ArrayList<>();
+    private final Set<String> activePlayers = new HashSet<>();
+    private final Game game;
+
+    private boolean awaitingEnd;
+    private String awaitingEndPlayer;
+
+    public GameRoom(ServerState state, List<ClientHandler> handlers) {
+        this.state = state;
+        List<Player> players = new ArrayList<>();
+        for (ClientHandler handler : handlers) {
+            String name = handler.getPlayerName();
+            RemotePlayer player = new RemotePlayer(name);
+            players.add(player);
+            playersByName.put(name, player);
+            handlersByName.put(name, handler);
+            playerOrder.add(name);
+            activePlayers.add(name);
+        }
+        this.game = new Game(players);
+    }
+
+    public void start() {
+        broadcastStartState();
+    }
+
+    public synchronized void handleCommand(ClientHandler handler, String command, String[] parts) {
+        String playerName = handler.getPlayerName();
+        if (playerName == null || !playersByName.containsKey(playerName)) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        if (!activePlayers.contains(playerName)) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        switch (command.toUpperCase(Locale.ROOT)) {
+            case "PLAY" -> handlePlay(handler, parts);
+            case "END" -> handleEnd(handler);
+            case "HAND" -> sendHandTo(playerName);
+            case "TABLE" -> sendTableTo(playerName);
+            default -> handler.sendError(ErrorCode.INVALID_COMMAND);
+        }
+    }
+
+    public synchronized void playerDisconnected(String name) {
+        if (!activePlayers.remove(name)) {
+            return;
+        }
+        handlersByName.remove(name);
+
+        broadcastError(ErrorCode.PLAYER_DISCONNECTED);
+
+        if (activePlayers.size() < 2) {
+            state.endRoom();
+            return;
+        }
+
+        if (name.equals(getCurrentPlayerName())) {
+            awaitingEnd = false;
+            awaitingEndPlayer = null;
+            advanceToNextActive();
+            broadcastTurn();
+        }
+    }
+
+    private void handlePlay(ClientHandler handler, String[] parts) {
+        if (parts.length < 3) {
+            handler.sendError(ErrorCode.INVALID_COMMAND);
+            return;
+        }
+
+        String playerName = handler.getPlayerName();
+        if (!playerName.equals(getCurrentPlayerName())) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        if (awaitingEnd) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        PositionSpec from = PositionSpec.parse(parts[1]);
+        PositionSpec to = PositionSpec.parse(parts[2]);
+        if (from == null || to == null) {
+            handler.sendError(ErrorCode.INVALID_MOVE);
+            return;
+        }
+
+        if (!isMoveShapeValid(from, to)) {
+            handler.sendError(ErrorCode.INVALID_MOVE);
+            return;
+        }
+
+        RemotePlayer player = playersByName.get(playerName);
+        Moves move = null;
+        String fromToken = from.raw;
+
+        if (from.kind == PositionKind.STOCK && to.kind == PositionKind.BUILD) {
+            move = new StockMoves('s', to.index);
+        } else if (from.kind == PositionKind.HAND) {
+            CardSpec cardSpec = CardSpec.parse(from.cardToken);
+            if (cardSpec == null) {
+                handler.sendError(ErrorCode.INVALID_MOVE);
+                return;
+            }
+            int handIndex = findHandIndex(player.getHand(), cardSpec);
+            if (handIndex < 1) {
+                handler.sendError(ErrorCode.INVALID_MOVE);
+                return;
+            }
+            Card card = player.getHand().getCard(handIndex);
+            fromToken = "H." + cardToProtocol(card);
+            if (to.kind == PositionKind.BUILD) {
+                move = new CardMoves('h', handIndex, 'b', to.index);
+            } else if (to.kind == PositionKind.DISCARD) {
+                move = new CardMoves('h', handIndex, 'd', to.index + 1);
+            }
+        } else if (from.kind == PositionKind.DISCARD && to.kind == PositionKind.BUILD) {
+            move = new CardMoves('d', from.index + 1, 'b', to.index);
+        }
+
+        if (move == null) {
+            handler.sendError(ErrorCode.INVALID_MOVE);
+            return;
+        }
+
+        Game.MoveResult result = game.applyMove(move, player);
+        if (!result.isApplied()) {
+            handler.sendError(ErrorCode.INVALID_MOVE);
+            return;
+        }
+
+        broadcast(buildPlayMessage(playerName, fromToken, to.raw));
+
+        if (from.kind == PositionKind.STOCK) {
+            broadcastStock(playerName);
+        }
+
+        if (from.kind == PositionKind.HAND) {
+            sendHandTo(playerName);
+        }
+
+        if (result.isEndTurn()) {
+            awaitingEnd = true;
+            awaitingEndPlayer = playerName;
+        }
+
+        if (game.gameOver()) {
+            handleRoundEnd();
+            return;
+        }
+
+        if (player.getHand().isEmpty()) {
+            game.refillHand(player);
+            sendHandTo(playerName);
+        }
+    }
+
+    private void handleEnd(ClientHandler handler) {
+        String playerName = handler.getPlayerName();
+        if (!playerName.equals(getCurrentPlayerName())) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        if (!awaitingEnd || !playerName.equals(awaitingEndPlayer)) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        Player player = playersByName.get(playerName);
+        game.refillHand(player);
+        sendHandTo(playerName);
+        awaitingEnd = false;
+        awaitingEndPlayer = null;
+
+        advanceToNextActive();
+        broadcastTurn();
+    }
+
+    private void handleRoundEnd() {
+        Game.RoundResult result = game.finishRound();
+        broadcast(buildRoundMessage());
+
+        if (game.isMatchOver()) {
+            broadcast(buildWinnerMessage());
+            state.endRoom();
+            return;
+        }
+
+        game.startNewRound(result.getWinner());
+        awaitingEnd = false;
+        awaitingEndPlayer = null;
+        broadcastStartState();
+    }
+
+    private void broadcastStartState() {
+        broadcast(new Start(playerOrder.toArray(new String[0])).transformToProtocolString());
+        for (String name : playerOrder) {
+            sendHandTo(name);
+        }
+        for (String name : playerOrder) {
+            broadcastStock(name);
+        }
+        broadcastTurn();
+    }
+
+    private void broadcastTurn() {
+        broadcast(new Turn(getCurrentPlayerName()).transformToProtocolString());
+    }
+
+    private void sendHandTo(String playerName) {
+        RemotePlayer player = playersByName.get(playerName);
+        ClientHandler handler = handlersByName.get(playerName);
+        if (player == null || handler == null) {
+            return;
+        }
+        String[] cards = handToStrings(player.getHand());
+        handler.send(new protocol.server.Hand(cards).transformToProtocolString());
+    }
+
+    private void sendTableTo(String playerName) {
+        ClientHandler handler = handlersByName.get(playerName);
+        if (handler == null) {
+            return;
+        }
+        handler.send(buildTableMessage());
+    }
+
+    private void broadcastStock(String playerName) {
+        RemotePlayer player = playersByName.get(playerName);
+        if (player == null) {
+            return;
+        }
+        StockPile stockPile = player.getStockPile();
+        String top = cardToProtocol(stockPile.peekTopCard());
+        broadcast(new Stock(playerName, top).transformToProtocolString());
+    }
+
+    private String buildPlayMessage(String playerName, String fromToken, String toToken) {
+        return "PLAY~" + playerName + "~" + fromToken + "~" + toToken;
+    }
+
+    private String buildTableMessage() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("TABLE~");
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) {
+                sb.append('.');
+            }
+            sb.append(buildPileTopToProtocol(game.getBuildPile(i)));
+        }
+        sb.append('~');
+        for (int i = 0; i < playerOrder.size(); i++) {
+            String name = playerOrder.get(i);
+            RemotePlayer player = playersByName.get(name);
+            if (player == null) {
+                continue;
+            }
+            StockPile stock = player.getStockPile();
+            sb.append(name).append('.')
+                    .append(cardToProtocol(stock.peekTopCard()));
+            for (int d = 1; d <= player.SIZE; d++) {
+                DiscardPile discard = player.getDiscardPile(d);
+                sb.append('.').append(cardToProtocol(discard.peekTopCard()));
+            }
+            if (i < playerOrder.size() - 1) {
+                sb.append(',');
+            }
+        }
+        return sb.toString();
+    }
+
+    private String buildRoundMessage() {
+        Round.Score[] scores = new Round.Score[playerOrder.size()];
+        for (int i = 0; i < playerOrder.size(); i++) {
+            String name = playerOrder.get(i);
+            Player player = playersByName.get(name);
+            scores[i] = new Round.Score(name, game.getScore(player));
+        }
+        return new Round(scores).transformToProtocolString();
+    }
+
+    private String buildWinnerMessage() {
+        Winner.Score[] scores = new Winner.Score[playerOrder.size()];
+        for (int i = 0; i < playerOrder.size(); i++) {
+            String name = playerOrder.get(i);
+            Player player = playersByName.get(name);
+            scores[i] = new Winner.Score(name, game.getScore(player));
+        }
+        return new Winner(scores).transformToProtocolString();
+    }
+
+    private String[] handToStrings(Hand hand) {
+        String[] cards = new String[hand.size()];
+        for (int i = 0; i < hand.size(); i++) {
+            cards[i] = cardToProtocol(hand.getCard(i + 1));
+        }
+        return cards;
+    }
+
+    private String cardToProtocol(Card card) {
+        if (card == null) {
+            return "X";
+        }
+        return card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
+    }
+
+    private String buildPileTopToProtocol(BuildPile pile) {
+        Card top = pile.peekTopCard();
+        if (top == null) {
+            return "X";
+        }
+        if (top.isWild()) {
+            return "SB" + pile.size();
+        }
+        return String.valueOf(top.getCardNumber());
+    }
+
+    private boolean isMoveShapeValid(PositionSpec from, PositionSpec to) {
+        return switch (from.kind) {
+            case STOCK -> to.kind == PositionKind.BUILD;
+            case HAND -> to.kind == PositionKind.BUILD || to.kind == PositionKind.DISCARD;
+            case DISCARD -> to.kind == PositionKind.BUILD;
+            default -> false;
+        };
+    }
+
+    private int findHandIndex(Hand hand, CardSpec spec) {
+        for (int i = 1; i <= hand.size(); i++) {
+            Card card = hand.getCard(i);
+            if (spec.matches(card)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void advanceToNextActive() {
+        if (activePlayers.isEmpty()) {
+            return;
+        }
+        int attempts = 0;
+        do {
+            game.advanceTurn();
+            attempts++;
+        } while (!activePlayers.contains(getCurrentPlayerName()) && attempts <= game.getPlayers().size());
+    }
+
+    private String getCurrentPlayerName() {
+        return game.getCurrentPlayer().getName();
+    }
+
+    private void broadcast(String message) {
+        for (String name : activePlayers) {
+            ClientHandler handler = handlersByName.get(name);
+            if (handler != null) {
+                handler.send(message);
+            }
+        }
+    }
+
+    private void broadcastError(ErrorCode code) {
+        broadcast(new protocol.server.Error(code).transformToProtocolString());
+    }
+
+    private enum PositionKind {
+        HAND,
+        STOCK,
+        DISCARD,
+        BUILD
+    }
+
+    private static final class PositionSpec {
+        private final PositionKind kind;
+        private final int index;
+        private final String cardToken;
+        private final String raw;
+
+        private PositionSpec(PositionKind kind, int index, String cardToken, String raw) {
+            this.kind = kind;
+            this.index = index;
+            this.cardToken = cardToken;
+            this.raw = raw;
+        }
+
+        private static PositionSpec parse(String token) {
+            if (token == null) {
+                return null;
+            }
+            String trimmed = token.trim();
+            if (trimmed.equalsIgnoreCase("S")) {
+                return new PositionSpec(PositionKind.STOCK, -1, null, "S");
+            }
+            if (trimmed.length() >= 2 && trimmed.charAt(1) == '.') {
+                char prefix = Character.toUpperCase(trimmed.charAt(0));
+                String value = trimmed.substring(2).trim();
+                if (prefix == 'H') {
+                    if (value.isEmpty()) {
+                        return null;
+                    }
+                    String card = value.toUpperCase(Locale.ROOT);
+                    return new PositionSpec(PositionKind.HAND, -1, card, "H." + card);
+                }
+                if (prefix == 'D' || prefix == 'B') {
+                    int idx;
+                    try {
+                        idx = Integer.parseInt(value);
+                    } catch (NumberFormatException e) {
+                        return null;
+                    }
+                    if (idx < 0 || idx > 3) {
+                        return null;
+                    }
+                    PositionKind kind = prefix == 'D' ? PositionKind.DISCARD : PositionKind.BUILD;
+                    return new PositionSpec(kind, idx, null, prefix + "." + idx);
+                }
+            }
+            return null;
+        }
+    }
+
+    private static final class CardSpec {
+        private final boolean skipBo;
+        private final Integer number;
+
+        private CardSpec(boolean skipBo, Integer number) {
+            this.skipBo = skipBo;
+            this.number = number;
+        }
+
+        private static CardSpec parse(String token) {
+            if (token == null || token.isBlank()) {
+                return null;
+            }
+            String value = token.trim().toUpperCase(Locale.ROOT);
+            if (value.startsWith("SB")) {
+                if (value.length() == 2) {
+                    return new CardSpec(true, null);
+                }
+                String digits = value.substring(2);
+                try {
+                    int number = Integer.parseInt(digits);
+                    if (number < 1 || number > 12) {
+                        return null;
+                    }
+                    return new CardSpec(true, number);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+            try {
+                int number = Integer.parseInt(value);
+                if (number < 1 || number > 12) {
+                    return null;
+                }
+                return new CardSpec(false, number);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        private boolean matches(Card card) {
+            if (card == null) {
+                return false;
+            }
+            if (skipBo) {
+                return card.isWild();
+            }
+            return !card.isWild() && card.getCardNumber() == number;
+        }
+    }
+}

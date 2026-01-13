@@ -180,6 +180,13 @@ public class Game {
         return currentPlayerIndex;
     }
 
+    public void advanceTurn() {
+        if (players.isEmpty()) {
+            return;
+        }
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+    }
+
     public void startNewRound(Player startingPlayer) {
         this.board = new Board(new DrawPile());
         for (Player player : players) {

@@ -1,0 +1,483 @@
+package networking;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class RemoteGameState {
+    public static final int BUILD_PILES = 4;
+    public static final int DISCARD_PILES = 4;
+
+    private final String localPlayer;
+    private boolean started;
+    private boolean queued;
+    private List<String> players = new ArrayList<>();
+    private final Map<String, PlayerState> playerStates = new HashMap<>();
+    private final List<String> hand = new ArrayList<>();
+    private final BuildPileState[] buildPiles = new BuildPileState[BUILD_PILES];
+    private String currentTurn;
+
+    public RemoteGameState(String localPlayer) {
+        this.localPlayer = localPlayer;
+        for (int i = 0; i < buildPiles.length; i++) {
+            buildPiles[i] = new BuildPileState();
+        }
+    }
+
+    public synchronized String applyMessage(String line) {
+        String[] parts = line.split("~", -1);
+        if (parts.length == 0) {
+            return null;
+        }
+        String command = parts[0].trim().toUpperCase(Locale.ROOT);
+        return switch (command) {
+            case "START" -> {
+                handleStart(parts);
+                yield "Game started.";
+            }
+            case "HAND" -> {
+                handleHand(parts);
+                yield null;
+            }
+            case "STOCK" -> {
+                handleStock(parts);
+                yield null;
+            }
+            case "TURN" -> {
+                handleTurn(parts);
+                yield null;
+            }
+            case "PLAY" -> {
+                handlePlay(parts);
+                yield null;
+            }
+            case "TABLE" -> {
+                handleTable(parts);
+                yield null;
+            }
+            case "ROUND" -> {
+                handleScores(parts);
+                yield "Round finished.";
+            }
+            case "WINNER" -> {
+                handleScores(parts);
+                yield "Game finished.";
+            }
+            case "QUEUE" -> {
+                queued = true;
+                yield "Waiting for more players.";
+            }
+            case "WELCOME" -> null;
+            case "ERROR" -> formatError(parts);
+            default -> null;
+        };
+    }
+
+    public synchronized boolean isStarted() {
+        return started;
+    }
+
+    public synchronized boolean isQueued() {
+        return queued;
+    }
+
+    public synchronized String getCurrentTurn() {
+        return currentTurn;
+    }
+
+    public synchronized boolean isYourTurn() {
+        return localPlayer != null && localPlayer.equals(currentTurn);
+    }
+
+    public synchronized List<String> getPlayers() {
+        return new ArrayList<>(players);
+    }
+
+    public synchronized PlayerView getPlayerView(String name) {
+        PlayerState state = playerStates.get(name);
+        if (state == null) {
+            return null;
+        }
+        return new PlayerView(state.name, state.stockTop, state.stockCount, state.discardTops, state.score);
+    }
+
+    public synchronized List<String> getHand() {
+        return new ArrayList<>(hand);
+    }
+
+    public synchronized BuildPileView[] getBuildPiles() {
+        BuildPileView[] copy = new BuildPileView[BUILD_PILES];
+        for (int i = 0; i < BUILD_PILES; i++) {
+            BuildPileState state = buildPiles[i];
+            copy[i] = new BuildPileView(state.size, state.topToken);
+        }
+        return copy;
+    }
+
+    private void handleStart(String[] parts) {
+        players.clear();
+        playerStates.clear();
+        hand.clear();
+        currentTurn = null;
+        queued = false;
+
+        if (parts.length > 1 && !parts[1].isBlank()) {
+            players.addAll(Arrays.asList(parts[1].split(",")));
+        }
+
+        int initialStock = players.size() <= 4 ? 30 : 20;
+        for (String name : players) {
+            PlayerState state = new PlayerState(name);
+            state.stockCount = initialStock;
+            playerStates.put(name, state);
+        }
+
+        for (BuildPileState pile : buildPiles) {
+            pile.reset();
+        }
+
+        started = true;
+    }
+
+    private void handleHand(String[] parts) {
+        hand.clear();
+        if (parts.length < 2 || parts[1].isBlank()) {
+            return;
+        }
+        String[] cards = parts[1].split(",");
+        for (String card : cards) {
+            if (!card.isBlank()) {
+                hand.add(card.trim().toUpperCase(Locale.ROOT));
+            }
+        }
+    }
+
+    private void handleStock(String[] parts) {
+        if (parts.length < 3) {
+            return;
+        }
+        String name = parts[1].trim();
+        String top = parts[2].trim().toUpperCase(Locale.ROOT);
+        PlayerState state = playerStates.get(name);
+        if (state == null) {
+            state = new PlayerState(name);
+            playerStates.put(name, state);
+        }
+        if (top.equals("X")) {
+            state.stockTop = null;
+            state.stockCount = 0;
+        } else {
+            state.stockTop = top;
+        }
+    }
+
+    private void handleTurn(String[] parts) {
+        if (parts.length < 2) {
+            return;
+        }
+        currentTurn = parts[1].trim();
+    }
+
+    private void handlePlay(String[] parts) {
+        if (parts.length < 4) {
+            return;
+        }
+        String playerName = parts[1].trim();
+        Position from = Position.parse(parts[2]);
+        Position to = Position.parse(parts[3]);
+        if (from == null || to == null) {
+            return;
+        }
+
+        PlayerState player = playerStates.get(playerName);
+        if (player == null) {
+            return;
+        }
+
+        String cardToken = null;
+        if (from.kind == Kind.HAND) {
+            cardToken = from.card;
+        } else if (from.kind == Kind.DISCARD) {
+            cardToken = player.discardTops[from.index];
+            player.discardTops[from.index] = null;
+        } else if (from.kind == Kind.STOCK) {
+            cardToken = player.stockTop;
+            if (player.stockCount != null && player.stockCount > 0) {
+                player.stockCount = player.stockCount - 1;
+            }
+            player.stockTop = null;
+        }
+
+        if (to.kind == Kind.DISCARD) {
+            if (cardToken != null && !cardToken.equals("X")) {
+                player.discardTops[to.index] = cardToken;
+            }
+        }
+
+        if (to.kind == Kind.BUILD) {
+            applyCardToBuild(to.index, cardToken);
+        }
+    }
+
+    private void handleTable(String[] parts) {
+        if (parts.length < 2) {
+            return;
+        }
+        String[] buildTokens = parts[1].split("\\.");
+        for (int i = 0; i < buildPiles.length; i++) {
+            String token = i < buildTokens.length ? buildTokens[i].trim().toUpperCase(Locale.ROOT) : "X";
+            applyBuildToken(i, token);
+        }
+
+        if (parts.length < 3 || parts[2].isBlank()) {
+            return;
+        }
+        String[] playerDetails = parts[2].split(",");
+        for (String detail : playerDetails) {
+            String[] fields = detail.split("\\.");
+            if (fields.length < 2) {
+                continue;
+            }
+            String name = fields[0].trim();
+            PlayerState state = playerStates.get(name);
+            if (state == null) {
+                state = new PlayerState(name);
+                playerStates.put(name, state);
+            }
+            String stock = fields.length > 1 ? fields[1].trim().toUpperCase(Locale.ROOT) : "X";
+            if (stock.equals("X")) {
+                state.stockTop = null;
+            } else {
+                state.stockTop = stock;
+            }
+            for (int i = 0; i < DISCARD_PILES; i++) {
+                int fieldIndex = 2 + i;
+                if (fieldIndex >= fields.length) {
+                    break;
+                }
+                String discard = fields[fieldIndex].trim().toUpperCase(Locale.ROOT);
+                state.discardTops[i] = discard.equals("X") ? null : discard;
+            }
+        }
+    }
+
+    private void handleScores(String[] parts) {
+        if (parts.length < 2 || parts[1].isBlank()) {
+            return;
+        }
+        String[] scores = parts[1].split(",");
+        for (String scoreEntry : scores) {
+            String[] fields = scoreEntry.split("\\.");
+            if (fields.length < 2) {
+                continue;
+            }
+            String name = fields[0].trim();
+            PlayerState state = playerStates.get(name);
+            if (state == null) {
+                state = new PlayerState(name);
+                playerStates.put(name, state);
+            }
+            try {
+                state.score = Integer.parseInt(fields[1].trim());
+            } catch (NumberFormatException ignored) {
+                // Ignore bad score.
+            }
+        }
+    }
+
+    private void applyCardToBuild(int index, String cardToken) {
+        if (index < 0 || index >= buildPiles.length) {
+            return;
+        }
+        BuildPileState pile = buildPiles[index];
+        if (pile.size < 0) {
+            Integer number = parseCardNumber(cardToken);
+            if (number != null) {
+                pile.size = number;
+                pile.topToken = normalizeBuildToken(cardToken, number);
+            } else {
+                pile.topToken = cardToken;
+            }
+            return;
+        }
+        int newSize = pile.size + 1;
+        if (newSize >= 12) {
+            pile.size = 0;
+            pile.topToken = null;
+            return;
+        }
+        pile.size = newSize;
+        pile.topToken = normalizeBuildToken(cardToken, newSize);
+    }
+
+    private void applyBuildToken(int index, String token) {
+        BuildPileState pile = buildPiles[index];
+        if (token == null || token.equals("X")) {
+            pile.size = 0;
+            pile.topToken = null;
+            return;
+        }
+        if (token.startsWith("SB")) {
+            Integer number = parseCardNumber(token);
+            if (number == null) {
+                pile.size = -1;
+                pile.topToken = token;
+            } else {
+                pile.size = number;
+                pile.topToken = token;
+            }
+            return;
+        }
+        try {
+            int number = Integer.parseInt(token);
+            pile.size = number;
+            pile.topToken = token;
+        } catch (NumberFormatException e) {
+            pile.size = -1;
+            pile.topToken = token;
+        }
+    }
+
+    private Integer parseCardNumber(String token) {
+        if (token == null) {
+            return null;
+        }
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.startsWith("SB")) {
+            value = value.substring(2);
+        }
+        if (value.isEmpty()) {
+            return null;
+        }
+        try {
+            int number = Integer.parseInt(value);
+            if (number < 1 || number > 12) {
+                return null;
+            }
+            return number;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private String normalizeBuildToken(String cardToken, int buildSize) {
+        if (cardToken == null) {
+            return String.valueOf(buildSize);
+        }
+        String value = cardToken.trim().toUpperCase(Locale.ROOT);
+        if (value.startsWith("SB")) {
+            return "SB" + buildSize;
+        }
+        return value;
+    }
+
+    private String formatError(String[] parts) {
+        if (parts.length < 2) {
+            return "Server error.";
+        }
+        return "Server error " + parts[1].trim();
+    }
+
+    public static final class PlayerView {
+        public final String name;
+        public final String stockTop;
+        public final Integer stockCount;
+        public final String[] discardTops;
+        public final Integer score;
+
+        private PlayerView(String name, String stockTop, Integer stockCount, String[] discardTops, Integer score) {
+            this.name = name;
+            this.stockTop = stockTop;
+            this.stockCount = stockCount;
+            this.discardTops = discardTops;
+            this.score = score;
+        }
+    }
+
+    public static final class BuildPileView {
+        public final int size;
+        public final String topToken;
+
+        private BuildPileView(int size, String topToken) {
+            this.size = size;
+            this.topToken = topToken;
+        }
+    }
+
+    private static final class BuildPileState {
+        private int size;
+        private String topToken;
+
+        private void reset() {
+            size = 0;
+            topToken = null;
+        }
+    }
+
+    private static final class PlayerState {
+        private final String name;
+        private Integer stockCount;
+        private String stockTop;
+        private Integer score;
+        private final String[] discardTops = new String[DISCARD_PILES];
+
+        private PlayerState(String name) {
+            this.name = name;
+        }
+    }
+
+    private enum Kind {
+        HAND,
+        STOCK,
+        DISCARD,
+        BUILD
+    }
+
+    private static final class Position {
+        private final Kind kind;
+        private final int index;
+        private final String card;
+
+        private Position(Kind kind, int index, String card) {
+            this.kind = kind;
+            this.index = index;
+            this.card = card;
+        }
+
+        private static Position parse(String token) {
+            if (token == null) {
+                return null;
+            }
+            String trimmed = token.trim();
+            if (trimmed.equalsIgnoreCase("S")) {
+                return new Position(Kind.STOCK, -1, null);
+            }
+            if (trimmed.length() >= 2 && trimmed.charAt(1) == '.') {
+                char prefix = Character.toUpperCase(trimmed.charAt(0));
+                String value = trimmed.substring(2).trim();
+                if (prefix == 'H') {
+                    if (value.isEmpty()) {
+                        return null;
+                    }
+                    return new Position(Kind.HAND, -1, value.toUpperCase(Locale.ROOT));
+                }
+                if (prefix == 'D' || prefix == 'B') {
+                    try {
+                        int idx = Integer.parseInt(value);
+                        if (idx < 0 || idx >= DISCARD_PILES) {
+                            return null;
+                        }
+                        Kind kind = prefix == 'D' ? Kind.DISCARD : Kind.BUILD;
+                        return new Position(kind, idx, null);
+                    } catch (NumberFormatException e) {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+    }
+}
