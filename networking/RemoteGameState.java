@@ -1,5 +1,7 @@
 package networking;
 
+import protocol.Command;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -8,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class RemoteGameState {
     public static final int BUILD_PILES = 4;
@@ -37,7 +40,7 @@ public class RemoteGameState {
     }
 
     public synchronized Update applyMessage(String line) {
-        String[] parts = line.split("~", -1);
+        String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
         if (parts.length == 0) {
             return new Update(false, null);
         }
@@ -167,7 +170,7 @@ public class RemoteGameState {
         initialTurnReceived = false;
 
         if (parts.length > 1 && !parts[1].isBlank()) {
-            players.addAll(Arrays.asList(parts[1].split(",")));
+            players.addAll(Arrays.asList(parts[1].split(Pattern.quote(Command.LIST_SEPERATOR))));
         }
         initialStockExpected = players.size();
 
@@ -190,7 +193,7 @@ public class RemoteGameState {
         if (parts.length < 2 || parts[1].isBlank()) {
             return;
         }
-        String[] cards = parts[1].split(",");
+        String[] cards = parts[1].split(Pattern.quote(Command.LIST_SEPERATOR));
         for (String card : cards) {
             if (!card.isBlank()) {
                 hand.add(card.trim().toUpperCase(Locale.ROOT));
@@ -284,7 +287,7 @@ public class RemoteGameState {
         if (parts.length < 2) {
             return;
         }
-        String[] buildTokens = parts[1].split("\\.");
+        String[] buildTokens = parts[1].split(Pattern.quote(Command.VALUE_SEPERATOR));
         for (int i = 0; i < buildPiles.length; i++) {
             String token = i < buildTokens.length ? buildTokens[i].trim().toUpperCase(Locale.ROOT) : "X";
             applyBuildToken(i, token);
@@ -293,9 +296,9 @@ public class RemoteGameState {
         if (parts.length < 3 || parts[2].isBlank()) {
             return;
         }
-        String[] playerDetails = parts[2].split(",");
+        String[] playerDetails = parts[2].split(Pattern.quote(Command.LIST_SEPERATOR));
         for (String detail : playerDetails) {
-            String[] fields = detail.split("\\.");
+            String[] fields = detail.split(Pattern.quote(Command.VALUE_SEPERATOR));
             if (fields.length < 2) {
                 continue;
             }
@@ -330,9 +333,9 @@ public class RemoteGameState {
         if (parts.length < 2 || parts[1].isBlank()) {
             return;
         }
-        String[] scores = parts[1].split(",");
+        String[] scores = parts[1].split(Pattern.quote(Command.LIST_SEPERATOR));
         for (String scoreEntry : scores) {
-            String[] fields = scoreEntry.split("\\.");
+            String[] fields = scoreEntry.split(Pattern.quote(Command.VALUE_SEPERATOR));
             if (fields.length < 2) {
                 continue;
             }

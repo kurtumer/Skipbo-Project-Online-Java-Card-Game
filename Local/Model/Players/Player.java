@@ -48,7 +48,7 @@ public abstract class Player {
                     game.refillHand(this);
                     turnOver = true;
                     if (this instanceof HumanPlayer) {
-                        TuiView.printBoard(System.out, game);
+                        renderBoard(game);
                     }
                     break;
                 }
@@ -70,7 +70,7 @@ public abstract class Player {
                 game.refillHand(this);
                 turnOver = true;
                 if (this instanceof HumanPlayer) {
-                    TuiView.printBoard(System.out, game);
+                    renderBoard(game);
                 }
                 break;
             }
@@ -78,7 +78,7 @@ public abstract class Player {
             if (game.gameOver()) {
                 turnOver = true;
                 if (this instanceof HumanPlayer) {
-                    TuiView.printBoard(System.out, game);
+                    renderBoard(game);
                 }
                 break;
             }
@@ -88,7 +88,7 @@ public abstract class Player {
             }
 
             if (this instanceof HumanPlayer) {
-                TuiView.printBoard(System.out, game);
+                renderBoard(game);
             }
         }
     }
@@ -107,6 +107,10 @@ public abstract class Player {
         for (DiscardPile pile : discardPiles) {
             pile.clear();
         }
+    }
+
+    protected void renderBoard(Game game) {
+        TuiView.printBoard(System.out, game);
     }
 
 }

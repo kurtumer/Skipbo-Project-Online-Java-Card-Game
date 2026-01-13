@@ -70,6 +70,10 @@ public class ServerState {
     }
 
     public void handleGameRequest(ClientHandler handler, String[] parts) {
+        if (getGameRoom() != null) {
+            return;
+        }
+
         int requested;
         try {
             requested = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : -1;
@@ -86,7 +90,6 @@ public class ServerState {
         boolean accepted = false;
         synchronized (this) {
             if (gameRoom != null) {
-                handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
                 return;
             }
             if (expectedPlayers == null) {

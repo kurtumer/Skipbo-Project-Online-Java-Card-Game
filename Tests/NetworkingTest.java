@@ -1,0 +1,226 @@
+package Tests;
+
+import networking.ClientHandler;
+import networking.ServerState;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import protocol.client.Game;
+import protocol.client.Hello;
+import protocol.common.ErrorCode;
+import protocol.common.Feature;
+import protocol.server.Queue;
+import protocol.server.Start;
+import protocol.server.Welcome;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class NetworkingTest {
+    private TestServer server;
+
+    @AfterEach
+    void tearDown() throws IOException {
+        if (server != null) {
+            server.close();
+        }
+    }
+
+    @Test
+    void helloHandshakeSendsWelcome() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new Welcome("Alice", new Feature[0]).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void duplicateNameIsRejected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient first = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(1));
+            try (TestClient second = server.connect()) {
+                second.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+                List<String> lines = second.drainLines(Duration.ofSeconds(1));
+                String expected = new protocol.server.Error(ErrorCode.NAME_IN_USE).transformToProtocolString();
+                assertTrue(lines.contains(expected));
+            }
+        }
+    }
+
+    @Test
+    void invalidNameIsRejected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send(new Hello("Bad Name", new Feature[0]).transformToProtocolString());
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_PLAYER_NAME).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void gameStartsForSecondClientWithoutCommandNotAllowed() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient first = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(1));
+            first.send(new Game(2).transformToProtocolString());
+            List<String> firstLines = first.drainLines(Duration.ofSeconds(1));
+            String queue = new Queue().transformToProtocolString();
+            assertTrue(firstLines.contains(queue));
+
+            try (TestClient second = server.connect()) {
+                second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+                second.send(new Game(2).transformToProtocolString());
+                List<String> secondLines = second.drainLines(Duration.ofSeconds(2));
+                String notAllowed = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED)
+                        .transformToProtocolString();
+                assertFalse(secondLines.contains(notAllowed));
+                String start = new Start(new String[]{"Alice", "Bob"}).transformToProtocolString();
+                assertTrue(secondLines.contains(start));
+            }
+        }
+    }
+
+    @Test
+    void commandBeforeHelloIsRejected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send("TABLE");
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    private static final class TestServer implements AutoCloseable {
+        private final ServerState state;
+        private final ServerSocket serverSocket;
+        private final Thread acceptThread;
+        private final List<Socket> sockets = Collections.synchronizedList(new ArrayList<>());
+        private volatile boolean running = true;
+
+        private TestServer(Integer expectedPlayers, int bots) throws IOException {
+            this.state = new ServerState(expectedPlayers, bots);
+            this.serverSocket = new ServerSocket(0);
+            this.acceptThread = new Thread(this::acceptLoop, "test-accept");
+            this.acceptThread.setDaemon(true);
+            this.acceptThread.start();
+        }
+
+        private int getPort() {
+            return serverSocket.getLocalPort();
+        }
+
+        private void acceptLoop() {
+            while (running) {
+                try {
+                    Socket socket = serverSocket.accept();
+                    socket.setTcpNoDelay(true);
+                    sockets.add(socket);
+                    ClientHandler handler = new ClientHandler(socket, state);
+                    Thread thread = new Thread(handler, "test-client-" + socket.getPort());
+                    thread.setDaemon(true);
+                    thread.start();
+                } catch (SocketException e) {
+                    break;
+                } catch (IOException e) {
+                    if (!running) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private TestClient connect() throws IOException {
+            Socket socket = new Socket("localhost", getPort());
+            socket.setTcpNoDelay(true);
+            socket.setSoTimeout(500);
+            sockets.add(socket);
+            return new TestClient(socket);
+        }
+
+        @Override
+        public void close() throws IOException {
+            running = false;
+            for (Socket socket : sockets) {
+                try {
+                    socket.close();
+                } catch (IOException ignored) {
+                    // Ignore close errors.
+                }
+            }
+            serverSocket.close();
+            try {
+                acceptThread.join(1000);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private static final class TestClient implements AutoCloseable {
+        private final Socket socket;
+        private final BufferedReader reader;
+        private final PrintWriter writer;
+
+        private TestClient(Socket socket) throws IOException {
+            this.socket = socket;
+            this.reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            this.writer = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())), true);
+        }
+
+        private void send(String message) {
+            writer.println(message);
+            writer.flush();
+        }
+
+        private List<String> drainLines(Duration timeout) throws IOException {
+            long deadline = System.nanoTime() + timeout.toNanos();
+            List<String> lines = new ArrayList<>();
+            while (System.nanoTime() < deadline) {
+                long remaining = deadline - System.nanoTime();
+                int waitMs = (int) Math.min(200, TimeUnit.NANOSECONDS.toMillis(Math.max(remaining, 0)));
+                if (waitMs <= 0) {
+                    break;
+                }
+                socket.setSoTimeout(waitMs);
+                try {
+                    String line = reader.readLine();
+                    if (line == null) {
+                        break;
+                    }
+                    lines.add(line);
+                } catch (SocketTimeoutException ignored) {
+                    // Keep waiting until deadline.
+                }
+            }
+            return lines;
+        }
+
+        @Override
+        public void close() throws IOException {
+            socket.close();
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package networking;
 
+import protocol.Command;
 import protocol.common.ErrorCode;
 
 import java.io.BufferedReader;
@@ -10,6 +11,7 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public class ClientHandler implements Runnable {
     private final Socket socket;
@@ -78,7 +80,7 @@ public class ClientHandler implements Runnable {
     }
 
     private void handleLine(String line) {
-        String[] parts = line.split("~", -1);
+        String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
         if (parts.length == 0) {
             sendError(ErrorCode.INVALID_COMMAND);
             return;
