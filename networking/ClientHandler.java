@@ -1,6 +1,8 @@
 package networking;
 
 import protocol.Command;
+import protocol.client.Game;
+import protocol.client.Hello;
 import protocol.common.ErrorCode;
 
 import java.io.BufferedReader;
@@ -89,7 +91,7 @@ public class ClientHandler implements Runnable {
         String command = parts[0].trim().toUpperCase(Locale.ROOT);
 
         if (playerName == null) {
-            if (!"HELLO".equals(command)) {
+            if (!Hello.COMMAND.equals(command)) {
                 sendError(ErrorCode.COMMAND_NOT_ALLOWED);
                 close();
                 return;
@@ -101,7 +103,7 @@ public class ClientHandler implements Runnable {
             return;
         }
 
-        if ("GAME".equals(command)) {
+        if (Game.COMMAND.equals(command)) {
             state.handleGameRequest(this, parts);
             return;
         }

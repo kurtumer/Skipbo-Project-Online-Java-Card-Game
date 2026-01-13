@@ -12,6 +12,7 @@ import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 
+import protocol.ProtocolException;
 import protocol.common.ErrorCode;
 import protocol.common.position.HandPosition;
 import protocol.common.position.NumberedPilePosition;
@@ -87,10 +88,10 @@ public class GameRoom {
         }
 
         switch (command.toUpperCase(Locale.ROOT)) {
-            case "PLAY" -> handlePlay(handler, parts);
-            case "END" -> handleEnd(handler);
-            case "HAND" -> sendHandTo(playerName);
-            case "TABLE" -> sendTableTo(playerName);
+            case protocol.client.Play.COMMAND -> handlePlay(handler, parts);
+            case protocol.client.End.COMMAND -> handleEnd(handler);
+            case protocol.client.Hand.COMMAND -> sendHandTo(playerName);
+            case protocol.client.Table.COMMAND -> sendTableTo(playerName);
             default -> handler.sendError(ErrorCode.INVALID_COMMAND);
         }
     }
@@ -724,7 +725,7 @@ public class GameRoom {
         }
         try {
             return new protocol.common.Card(card.getCardNumber());
-        } catch (java.net.ProtocolException e) {
+        } catch (ProtocolException e) {
             return null;
         }
     }

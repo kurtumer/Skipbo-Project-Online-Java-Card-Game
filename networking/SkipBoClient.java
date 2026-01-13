@@ -8,6 +8,7 @@ import protocol.client.Hand;
 import protocol.client.Hello;
 import protocol.client.Play;
 import protocol.client.Table;
+import protocol.ProtocolException;
 import protocol.common.Card;
 import protocol.common.Feature;
 import protocol.common.position.HandPosition;
@@ -348,7 +349,7 @@ public class SkipBoClient {
         try {
             int number = Integer.parseInt(value);
             return new Card(number);
-        } catch (NumberFormatException | java.net.ProtocolException e) {
+        } catch (NumberFormatException | ProtocolException e) {
             return null;
         }
     }

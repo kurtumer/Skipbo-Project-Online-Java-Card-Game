@@ -1,6 +1,17 @@
 package networking;
 
 import protocol.Command;
+import protocol.server.Error;
+import protocol.server.Hand;
+import protocol.server.Play;
+import protocol.server.Queue;
+import protocol.server.Round;
+import protocol.server.Start;
+import protocol.server.Stock;
+import protocol.server.Table;
+import protocol.server.Turn;
+import protocol.server.Welcome;
+import protocol.server.Winner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,52 +59,52 @@ public class RemoteGameState {
         boolean changed = false;
         String notice = null;
         switch (command) {
-            case "START":
+            case Start.COMMAND:
                 handleStart(parts);
                 lastEvent = "Game started.";
                 changed = true;
                 notice = "Game started.";
                 break;
-            case "HAND":
+            case Hand.COMMAND:
                 handleHand(parts);
                 changed = true;
                 break;
-            case "STOCK":
+            case Stock.COMMAND:
                 handleStock(parts);
                 changed = true;
                 break;
-            case "TURN":
+            case Turn.COMMAND:
                 handleTurn(parts);
                 changed = true;
                 break;
-            case "PLAY":
+            case Play.COMMAND:
                 handlePlay(parts);
                 changed = true;
                 break;
-            case "TABLE":
+            case Table.COMMAND:
                 handleTable(parts);
                 changed = true;
                 break;
-            case "ROUND":
+            case Round.COMMAND:
                 handleScores(parts);
                 lastEvent = "Round finished.";
                 changed = true;
                 notice = "Round finished.";
                 break;
-            case "WINNER":
+            case Winner.COMMAND:
                 handleScores(parts);
                 lastEvent = "Game finished.";
                 changed = true;
                 notice = "Game finished.";
                 break;
-            case "QUEUE":
+            case Queue.COMMAND:
                 queued = true;
                 lastEvent = "Waiting for more players.";
                 notice = "Waiting for more players.";
                 return buildUpdate(false, notice);
-            case "WELCOME":
+            case Welcome.COMMAND:
                 return new Update(false, null);
-            case "ERROR":
+            case Error.COMMAND:
                 lastEvent = formatError(parts);
                 notice = lastEvent;
                 return buildUpdate(false, notice);

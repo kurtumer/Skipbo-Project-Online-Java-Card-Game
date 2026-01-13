@@ -4,10 +4,17 @@ import networking.ClientHandler;
 import networking.ServerState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import protocol.Command;
 import protocol.client.Game;
+import protocol.client.Hand;
 import protocol.client.Hello;
+import protocol.client.Play;
+import protocol.client.Table;
 import protocol.common.ErrorCode;
 import protocol.common.Feature;
+import protocol.common.position.NumberedPilePosition;
+import protocol.common.position.Position;
+import protocol.common.position.StockPilePosition;
 import protocol.server.Queue;
 import protocol.server.Start;
 import protocol.server.Welcome;
@@ -29,6 +36,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NetworkingTest {
@@ -106,10 +114,145 @@ public class NetworkingTest {
     void commandBeforeHelloIsRejected() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient client = server.connect()) {
-            client.send("TABLE");
+            client.send(new Table().transformToProtocolString());
             List<String> lines = client.drainLines(Duration.ofSeconds(1));
             String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
             assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void gameRequestWithInvalidPlayerCountIsRejected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            client.drainLines(Duration.ofSeconds(1));
+            client.send(new Game(1).transformToProtocolString());
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void handBeforeGameStartIsRejected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            client.drainLines(Duration.ofSeconds(1));
+            client.send(new Hand().transformToProtocolString());
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void helloAfterGameStartsIsRejected() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(2));
+            second.drainLines(Duration.ofSeconds(2));
+
+            try (TestClient late = server.connect()) {
+                late.send(new Hello("Charlie", new Feature[0]).transformToProtocolString());
+                List<String> lines = late.drainLines(Duration.ofSeconds(1));
+                String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+                assertTrue(lines.contains(expected));
+            }
+        }
+    }
+
+    @Test
+    void playFromNonCurrentPlayerIsRejected() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+
+            String turnPlayer = findTurnPlayer(first.drainLines(Duration.ofSeconds(2)));
+            if (turnPlayer == null) {
+                turnPlayer = findTurnPlayer(second.drainLines(Duration.ofSeconds(2)));
+            }
+            assertNotNull(turnPlayer);
+
+            TestClient nonCurrent = "Alice".equals(turnPlayer) ? second : first;
+            Play play = new Play(
+                    new StockPilePosition(),
+                    new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 0)
+            );
+            nonCurrent.send(play.transformToProtocolString());
+            List<String> response = nonCurrent.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            assertTrue(response.contains(expected));
+        }
+    }
+
+    @Test
+    void invalidCommandInGameIsRejected() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(2));
+            second.drainLines(Duration.ofSeconds(2));
+
+            first.send(new Start(new String[]{"Alice", "Bob"}).transformToProtocolString());
+            List<String> response = first.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
+            assertTrue(response.contains(expected));
+        }
+    }
+
+    @Test
+    void invalidMoveTokenIsRejectedForCurrentPlayer() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+
+            List<String> firstLines = first.drainLines(Duration.ofSeconds(2));
+            List<String> secondLines = second.drainLines(Duration.ofSeconds(2));
+            String turnPlayer = findTurnPlayer(firstLines);
+            if (turnPlayer == null) {
+                turnPlayer = findTurnPlayer(secondLines);
+            }
+            assertNotNull(turnPlayer);
+
+            TestClient current = "Alice".equals(turnPlayer) ? first : second;
+            Play play = new Play(
+                    new InvalidPosition("X"),
+                    new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 0)
+            );
+            current.send(play.transformToProtocolString());
+            List<String> response = current.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_MOVE).transformToProtocolString();
+            assertTrue(response.contains(expected));
+        }
+    }
+
+    private String findTurnPlayer(List<String> lines) {
+        String prefix = "TURN" + Command.SEPERATOR;
+        for (String line : lines) {
+            if (line.startsWith(prefix)) {
+                return line.substring(prefix.length()).trim();
+            }
+        }
+        return null;
+    }
+
+    private static final class InvalidPosition implements Position {
+        private final String token;
+
+        private InvalidPosition(String token) {
+            this.token = token;
+        }
+
+        @Override
+        public String toString() {
+            return token;
         }
     }
 

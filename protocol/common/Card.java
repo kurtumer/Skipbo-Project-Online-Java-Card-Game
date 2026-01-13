@@ -1,6 +1,6 @@
 package protocol.common;
 
-import java.net.ProtocolException;
+import protocol.ProtocolException;
 
 public class Card {
     private Integer number = null;

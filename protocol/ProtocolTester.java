@@ -5,8 +5,6 @@ import protocol.common.Card;
 import protocol.common.position.HandPosition;
 import protocol.common.position.NumberedPilePosition;
 
-import java.net.ProtocolException;
-
 public class ProtocolTester {
     public static void main (String[] args) throws ProtocolException {
 
