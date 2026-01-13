@@ -1,5 +1,19 @@
 package networking;
 
+import Local.View.TuiViewAdvanced2;
+
+import protocol.client.End;
+import protocol.client.Game;
+import protocol.client.Hand;
+import protocol.client.Hello;
+import protocol.client.Play;
+import protocol.client.Table;
+import protocol.common.Card;
+import protocol.common.Feature;
+import protocol.common.position.HandPosition;
+import protocol.common.position.NumberedPilePosition;
+import protocol.common.position.StockPilePosition;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
@@ -32,9 +46,10 @@ public class SkipBoClient {
             RemoteGameState state = new RemoteGameState(name);
             AtomicBoolean running = new AtomicBoolean(true);
 
-            connection.send(ProtocolStrings.hello(name, ""));
+            Feature[] features = parseFeatures("");
+            connection.send(hello(name, features));
             if (players != null) {
-                connection.send(ProtocolStrings.game(players));
+                connection.send(game(players));
             }
 
             Thread reader = new Thread(() -> {
@@ -46,7 +61,7 @@ public class SkipBoClient {
                             System.out.println(update.notice);
                         }
                         if (update.shouldRender && state.isStarted()) {
-                            AdvancedTuiView.printBoard(System.out, state, name);
+                            TuiViewAdvanced2.printBoard(System.out, state, name);
                         }
                     }
                 } catch (IOException ignored) {
@@ -82,21 +97,25 @@ public class SkipBoClient {
                     continue;
                 }
                 if (lower.equals("table")) {
-                    connection.send(ProtocolStrings.table());
+                    connection.send(table());
                     continue;
                 }
                 if (lower.equals("hand")) {
-                    connection.send(ProtocolStrings.hand());
+                    connection.send(hand());
                     continue;
                 }
                 if (lower.equals("end")) {
-                    connection.send(ProtocolStrings.end());
+                    connection.send(end());
+                    state.setLocalEvent("Turn ended. Waiting for next player.");
+                    if (state.isStarted()) {
+                        TuiViewAdvanced2.printBoard(System.out, state, name);
+                    }
                     continue;
                 }
                 if (lower.startsWith("game")) {
                     Integer count = parseGameCount(lower);
                     if (count != null) {
-                        connection.send(ProtocolStrings.game(count));
+                        connection.send(game(count));
                     }
                     continue;
                 }
@@ -133,9 +152,12 @@ public class SkipBoClient {
             if (buildIdx == null) {
                 return false;
             }
-            String from = "S";
-            String to = "B." + (buildIdx - 1);
-            connection.send(ProtocolStrings.play(from, to));
+            StockPilePosition from = new StockPilePosition();
+            NumberedPilePosition to = new NumberedPilePosition(
+                    NumberedPilePosition.Pile.BUILDING_PILE,
+                    buildIdx - 1
+            );
+            connection.send(play(from, to));
             return true;
         }
 
@@ -149,7 +171,11 @@ public class SkipBoClient {
                 return false;
             }
             String cardValue = hand.get(handIdx - 1);
-            String from = "H." + cardValue;
+            Card card = parseCardToken(cardValue);
+            if (card == null) {
+                return false;
+            }
+            HandPosition from = new HandPosition(card);
 
             if (parts[2].equals("b") || parts[2].equals("build")) {
                 if (parts.length < 4) {
@@ -159,8 +185,11 @@ public class SkipBoClient {
                 if (buildIdx == null) {
                     return false;
                 }
-                String to = "B." + (buildIdx - 1);
-                connection.send(ProtocolStrings.play(from, to));
+                NumberedPilePosition to = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.BUILDING_PILE,
+                        buildIdx - 1
+                );
+                connection.send(play(from, to));
                 return true;
             }
 
@@ -172,12 +201,15 @@ public class SkipBoClient {
                 if (discardIdx == null) {
                     return false;
                 }
-                String to = "D." + (discardIdx - 1);
-                connection.send(ProtocolStrings.play(from, to));
-                connection.send(ProtocolStrings.end());
+                NumberedPilePosition to = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.DISCARD_PILE,
+                        discardIdx - 1
+                );
+                connection.send(play(from, to));
+                connection.send(end());
                 state.setLocalEvent("Turn ended. Waiting for next player.");
                 if (state.isStarted()) {
-                    AdvancedTuiView.printBoard(System.out, state, localName);
+                    TuiViewAdvanced2.printBoard(System.out, state, localName);
                 }
                 return true;
             }
@@ -199,9 +231,15 @@ public class SkipBoClient {
                 if (buildIdx == null) {
                     return false;
                 }
-                String from = "D." + (discardIdx - 1);
-                String to = "B." + (buildIdx - 1);
-                connection.send(ProtocolStrings.play(from, to));
+                NumberedPilePosition from = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.DISCARD_PILE,
+                        discardIdx - 1
+                );
+                NumberedPilePosition to = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.BUILDING_PILE,
+                        buildIdx - 1
+                );
+                connection.send(play(from, to));
                 return true;
             }
         }
@@ -253,5 +291,65 @@ public class SkipBoClient {
         System.out.println("  game <players>  - request a game (2-6 players)");
         System.out.println("  help            - show this help");
         System.out.println("  quit            - exit client");
+    }
+
+    private static String hello(String name, Feature[] features) {
+        return new Hello(name, features).transformToProtocolString();
+    }
+
+    private static String game(int players) {
+        return new Game(players).transformToProtocolString();
+    }
+
+    private static String play(protocol.common.position.Position from, protocol.common.position.Position to) {
+        return new Play(from, to).transformToProtocolString();
+    }
+
+    private static String end() {
+        return new End().transformToProtocolString();
+    }
+
+    private static String table() {
+        return new Table().transformToProtocolString();
+    }
+
+    private static String hand() {
+        return new Hand().transformToProtocolString();
+    }
+
+    private static Feature[] parseFeatures(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new Feature[0];
+        }
+        java.util.Set<Feature> features = new java.util.HashSet<>();
+        for (char c : raw.toUpperCase(Locale.ROOT).toCharArray()) {
+            if (c == Feature.CHAT.getLetter()) {
+                features.add(Feature.CHAT);
+            } else if (c == Feature.LOBBY.getLetter()) {
+                features.add(Feature.LOBBY);
+            } else if (c == Feature.MASTER.getLetter()) {
+                features.add(Feature.MASTER);
+            }
+        }
+        return features.toArray(new Feature[0]);
+    }
+
+    private static Card parseCardToken(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.equals("X")) {
+            return null;
+        }
+        if (value.startsWith("SB")) {
+            return new Card((Integer) null);
+        }
+        try {
+            int number = Integer.parseInt(value);
+            return new Card(number);
+        } catch (NumberFormatException | java.net.ProtocolException e) {
+            return null;
+        }
     }
 }

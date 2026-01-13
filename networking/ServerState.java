@@ -26,6 +26,9 @@ public class ServerState {
     public ServerState(Integer expectedPlayers, int botCount) {
         this.expectedPlayers = expectedPlayers;
         this.botCount = Math.max(0, botCount);
+        if (expectedPlayers != null && expectedPlayers == this.botCount) {
+            maybeStartGame();
+        }
     }
 
     public boolean handleHello(ClientHandler handler, String[] parts) {
@@ -156,7 +159,9 @@ public class ServerState {
             }
         }
         if (roomToStart != null) {
-            roomToStart.start();
+            Thread runner = new Thread(roomToStart::start, "game-room");
+            runner.setDaemon(true);
+            runner.start();
         }
     }
 

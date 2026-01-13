@@ -9,6 +9,8 @@ import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 
+import networking.RemoteGameState;
+
 import java.io.PrintStream;
 
 public class TuiViewAdvanced2 {
@@ -42,6 +44,51 @@ public class TuiViewAdvanced2 {
         out.println();
     }
 
+    public static void printBoard(PrintStream out, RemoteGameState state, String localPlayer) {
+        clearScreen(out);
+
+        if (!state.isStarted()) {
+            out.println("Waiting for game to start...");
+            return;
+        }
+
+        out.println(AnsiColors.BOLD_WHITE + "SKIP-BO ONLINE" + AnsiColors.RESET);
+        String currentTurn = state.getCurrentTurn();
+        if (currentTurn != null && !currentTurn.isBlank()) {
+            String label = currentTurn.equals(localPlayer) ? "You" : currentTurn;
+            out.println("Turn: " + label);
+        }
+        String statusLine = state.isYourTurn() ? "Your turn." : statusForTurn(currentTurn);
+        if (statusLine != null) {
+            out.println("State: " + statusLine);
+        }
+        String lastMove = state.getLastMove();
+        if (lastMove != null) {
+            out.println("Last move: " + lastMove);
+        }
+        String lastEvent = state.getLastEvent();
+        if (lastEvent != null
+                && (lastMove == null || !lastEvent.equals(lastMove))
+                && (statusLine == null || !lastEvent.equals(statusLine))) {
+            out.println("Info: " + lastEvent);
+        }
+        out.println();
+
+        printOtherPlayers(out, state, localPlayer);
+
+        out.println(AnsiColors.divider(DIVIDER_WIDTH));
+
+        printBuildingPiles(out, state);
+
+        out.println(AnsiColors.divider(DIVIDER_WIDTH));
+
+        printCurrentPlayer(out, state, localPlayer);
+
+        printScores(out, state);
+
+        out.println();
+    }
+
     private static void clearScreen(PrintStream out) {
         // ANSI escape code to clear screen and move cursor to top
         out.print("\033[2J\033[H");
@@ -54,7 +101,7 @@ public class TuiViewAdvanced2 {
                 continue; // Skip current player, they'll be shown in their own section
             }
 
-            out.print(AnsiColors.BOLD_WHITE + "You (" + player.getName() + ")" + AnsiColors.RESET);
+            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + ")" + AnsiColors.RESET);
             out.println();
 
             // Stock Pile - always show with green borderA
@@ -87,14 +134,13 @@ public class TuiViewAdvanced2 {
                 } else {
                     discardCardLines[d - 1] = renderEmptyCardLines();
                 }
+                String idx = String.valueOf(d);
+                discardCardLines[d - 1][0] = discardCardLines[d - 1][0].replace("┌───┐", "┌─" + idx + "─┐");
             }
             // Print discard piles side by side
+            out.println("  Discard Piles:");
             for (int line = 0; line < 3; line++) {
-                if (line == 0) {
-                    out.print("  Discard Piles: ");
-                } else {
-                    out.print("                 ");
-                }
+                out.print("                 ");
                 for (int d = 0; d < player.SIZE; d++) {
                     out.print(discardCardLines[d][line] + " ");
                 }
@@ -182,14 +228,13 @@ public class TuiViewAdvanced2 {
             } else {
                 discardCardLines[d - 1] = renderEmptyCardLines();
             }
+            String idx = String.valueOf(d);
+            discardCardLines[d - 1][0] = discardCardLines[d - 1][0].replace("┌───┐", "┌─" + idx + "─┐");
         }
         // Print discard piles side by side
+        out.println("  Discard Piles:");
         for (int line = 0; line < 3; line++) {
-            if (line == 0) {
-                out.print("  Discard Piles: ");
-            } else {
-                out.print("                 ");
-            }
+            out.print("                 ");
             for (int d = 0; d < currentPlayer.SIZE; d++) {
                 out.print(discardCardLines[d][line] + " ");
             }
@@ -218,6 +263,160 @@ public class TuiViewAdvanced2 {
         }
     }
 
+    private static void printOtherPlayers(PrintStream out, RemoteGameState state, String localPlayer) {
+        for (String name : state.getPlayers()) {
+            if (name.equals(localPlayer)) {
+                continue;
+            }
+            RemoteGameState.PlayerView view = state.getPlayerView(name);
+            if (view == null) {
+                continue;
+            }
+
+            out.print(AnsiColors.BOLD_WHITE + "Player (" + view.name + ")" + AnsiColors.RESET);
+            out.println();
+
+            String prefix = "  Stock Pile: ";
+            out.print(prefix);
+
+            String[] cardLines = renderRemoteStockLines(view);
+            out.println(cardLines[0]);
+            indent(out, prefix);
+            out.print(cardLines[1]);
+            out.println(" Stock: " + formatCount(view.stockCount));
+            indent(out, prefix);
+            out.println(cardLines[2]);
+
+            String[][] discardCardLines = new String[RemoteGameState.DISCARD_PILES][];
+            for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
+                discardCardLines[d] = renderTokenLines(view.discardTops[d], null);
+                String idx = String.valueOf(d + 1);
+                discardCardLines[d][0] = discardCardLines[d][0].replace("┌───┐", "┌─" + idx + "─┐");
+            }
+            out.println("  Discard Piles:");
+            for (int line = 0; line < 3; line++) {
+                out.print("                 ");
+                for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
+                    out.print(discardCardLines[d][line] + " ");
+                }
+                out.println();
+            }
+            out.println();
+        }
+    }
+
+    private static void printBuildingPiles(PrintStream out, RemoteGameState state) {
+        out.println(AnsiColors.BOLD_WHITE + "BUILDING PILES" + AnsiColors.RESET);
+        out.println();
+
+        String prefix = "Draw: ";
+        out.print(prefix);
+
+        String[] drawLines = renderDrawPileLines();
+
+        out.println(drawLines[0]);
+        indent(out, prefix);
+        out.println(drawLines[1]);
+        indent(out, prefix);
+        out.println(drawLines[2]);
+        out.println();
+
+        out.print("     ");
+        for (int i = 0; i < RemoteGameState.BUILD_PILES; i++) {
+            out.print((i + 1) + "       ");
+        }
+        out.println();
+
+        RemoteGameState.BuildPileView[] piles = state.getBuildPiles();
+        String[][] buildCardLines = new String[RemoteGameState.BUILD_PILES][];
+        for (int i = 0; i < RemoteGameState.BUILD_PILES; i++) {
+            buildCardLines[i] = renderTokenLines(piles[i].topToken, null);
+        }
+        for (int line = 0; line < 3; line++) {
+            out.print("     ");
+            for (int i = 0; i < RemoteGameState.BUILD_PILES; i++) {
+                out.print(buildCardLines[i][line] + "   ");
+            }
+            out.println();
+        }
+    }
+
+    private static void printCurrentPlayer(PrintStream out, RemoteGameState state, String localPlayer) {
+        RemoteGameState.PlayerView view = state.getPlayerView(localPlayer);
+        if (view == null) {
+            out.println("You (" + localPlayer + ")");
+            return;
+        }
+        out.print(AnsiColors.BOLD_WHITE + "You (" + view.name + ")" + AnsiColors.RESET);
+        out.println();
+
+        String prefix = "  Stock Pile: ";
+        out.print(prefix);
+        String[] stockLines = renderRemoteStockLines(view);
+
+        out.println(stockLines[0]);
+
+        indent(out, prefix);
+        out.print(stockLines[1]);
+        out.println(" Stock: " + formatCount(view.stockCount));
+
+        indent(out, prefix);
+        out.println(stockLines[2]);
+
+        String[][] discardCardLines = new String[RemoteGameState.DISCARD_PILES][];
+        for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
+            discardCardLines[d] = renderTokenLines(view.discardTops[d], null);
+            String idx = String.valueOf(d + 1);
+            discardCardLines[d][0] = discardCardLines[d][0].replace("┌───┐", "┌─" + idx + "─┐");
+        }
+        out.println("  Discard Piles:");
+        for (int line = 0; line < 3; line++) {
+            out.print("                 ");
+            for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
+                out.print(discardCardLines[d][line] + " ");
+            }
+            out.println();
+        }
+
+        out.println();
+        out.println(AnsiColors.BOLD_WHITE + "Your Hand:" + AnsiColors.RESET);
+        if (state.getHand().isEmpty()) {
+            out.println("  (empty)");
+        } else {
+            String[][] cardLines = new String[state.getHand().size()][];
+
+            for (int i = 0; i < state.getHand().size(); i++) {
+                String token = state.getHand().get(i);
+                cardLines[i] = renderTokenLines(token, null);
+
+                String idx = String.valueOf(i + 1);
+                cardLines[i][0] = cardLines[i][0].replace("┌───┐", "┌─" + idx + "─┐");
+            }
+
+            printCardsSideBySide(out, cardLines);
+        }
+    }
+
+    private static void printScores(PrintStream out, RemoteGameState state) {
+        if (state.getPlayers().isEmpty()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder("Scores:");
+        String separator = "  ";
+        for (String name : state.getPlayers()) {
+            RemoteGameState.PlayerView view = state.getPlayerView(name);
+            int score = view != null && view.score != null ? view.score : 0;
+            if (sb.length() > "Scores:".length()) {
+                sb.append(separator);
+            } else {
+                sb.append(' ');
+            }
+            sb.append(name).append('.').append(score);
+        }
+        out.println();
+        out.println(sb.toString());
+    }
+
     /**
      * Render a stock card with green border (for stock piles)
      * Returns array of 3 lines for proper multi-line display
@@ -227,40 +426,8 @@ public class TuiViewAdvanced2 {
             return renderEmptyCardLines();
         }
 
-        // Stock cards always use green border
-        String colorCode = AnsiColors.GREEN;
-
         String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
-
-        String[] lines = new String[3];
-        int width = 5;
-
-        // Top line: ┌───┐
-        lines[0] = colorCode +
-                AnsiColors.BOX_TOP_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_TOP_RIGHT +
-                AnsiColors.RESET;
-
-        // Middle line: │SB│ or │ 5│
-        int padding = (width - 2 - cardValue.length()) / 2;
-        String spacesBefore = " ".repeat(padding);
-        String spacesAfter = " ".repeat(width - 2 - padding - cardValue.length());
-        lines[1] = colorCode + AnsiColors.BOX_VERTICAL +
-                spacesBefore +
-                AnsiColors.WHITE + cardValue + colorCode +
-                spacesAfter +
-                AnsiColors.BOX_VERTICAL +
-                AnsiColors.RESET;
-
-        // Bottom line: └───┘
-        lines[2] = colorCode +
-                AnsiColors.BOX_BOTTOM_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_BOTTOM_RIGHT +
-                AnsiColors.RESET;
-
-        return lines;
+        return renderCardLines(cardValue, AnsiColors.GREEN);
     }
 
     /**
@@ -277,29 +444,33 @@ public class TuiViewAdvanced2 {
                 : AnsiColors.getCardColor(card.getCardColor());
 
         String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
+        return renderCardLines(cardValue, colorCode);
+    }
+
+    private static String[] renderCardLines(String value, String colorCode) {
+        if (value == null) {
+            return renderEmptyCardLines();
+        }
 
         String[] lines = new String[3];
         int width = 5;
 
-        // Top line: ┌───┐
         lines[0] = colorCode +
                 AnsiColors.BOX_TOP_LEFT +
                 AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
                 AnsiColors.BOX_TOP_RIGHT +
                 AnsiColors.RESET;
 
-        // Middle line: │SB│ or │ 5│
-        int padding = (width - 2 - cardValue.length()) / 2;
-        String spacesBefore = " ".repeat(padding);
-        String spacesAfter = " ".repeat(width - 2 - padding - cardValue.length());
+        int padding = (width - 2 - value.length()) / 2;
+        String spacesBefore = " ".repeat(Math.max(0, padding));
+        String spacesAfter = " ".repeat(Math.max(0, width - 2 - padding - value.length()));
         lines[1] = colorCode + AnsiColors.BOX_VERTICAL +
                 spacesBefore +
-                AnsiColors.WHITE + cardValue + colorCode +
+                colorCode + value +
                 spacesAfter +
                 AnsiColors.BOX_VERTICAL +
                 AnsiColors.RESET;
 
-        // Bottom line: └───┘
         lines[2] = colorCode +
                 AnsiColors.BOX_BOTTOM_LEFT +
                 AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
@@ -307,6 +478,66 @@ public class TuiViewAdvanced2 {
                 AnsiColors.RESET;
 
         return lines;
+    }
+
+    private static String[] renderTokenLines(String token, String colorOverride) {
+        if (token == null || token.equals("X")) {
+            return renderEmptyCardLines();
+        }
+        String value = displayToken(token);
+        String color = colorOverride != null ? colorOverride : colorForToken(token);
+        return renderCardLines(value, color);
+    }
+
+    private static String[] renderRemoteStockLines(RemoteGameState.PlayerView view) {
+        String token = view.stockTop;
+        if ((token == null || token.equals("X")) && view.stockCount != null && view.stockCount > 0) {
+            return renderCardLines("??", AnsiColors.GREEN);
+        }
+        return renderTokenLines(token, AnsiColors.GREEN);
+    }
+
+    private static String displayToken(String token) {
+        String value = token.trim().toUpperCase();
+        if (value.startsWith("SB")) {
+            String suffix = value.substring(2);
+            if (!suffix.isEmpty()) {
+                return suffix;
+            }
+            return "SB";
+        }
+        return value;
+    }
+
+    private static String colorForToken(String token) {
+        String value = token.trim().toUpperCase();
+        if (value.equals("??")) {
+            return AnsiColors.WHITE;
+        }
+        if (value.startsWith("SB")) {
+            return AnsiColors.MAGENTA;
+        }
+        try {
+            int number = Integer.parseInt(value);
+            if (number <= 3) {
+                return AnsiColors.RED;
+            } else if (number <= 6) {
+                return AnsiColors.GREEN;
+            } else if (number <= 9) {
+                return AnsiColors.BLUE;
+            } else {
+                return AnsiColors.YELLOW;
+            }
+        } catch (NumberFormatException e) {
+            return AnsiColors.WHITE;
+        }
+    }
+
+    private static String statusForTurn(String currentTurn) {
+        if (currentTurn == null || currentTurn.isBlank()) {
+            return "Waiting for turn.";
+        }
+        return "Waiting for " + currentTurn + ".";
     }
 
     /**
@@ -392,6 +623,10 @@ public class TuiViewAdvanced2 {
 
     private static void indent(PrintStream out, String prefix) {
         out.print(" ".repeat(prefix.length()));
+    }
+
+    private static String formatCount(Integer count) {
+        return count == null ? "?" : count.toString();
     }
     //commit issue
 

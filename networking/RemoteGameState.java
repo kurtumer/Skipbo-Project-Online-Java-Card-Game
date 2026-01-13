@@ -3,9 +3,11 @@ package networking;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class RemoteGameState {
     public static final int BUILD_PILES = 4;
@@ -21,6 +23,11 @@ public class RemoteGameState {
     private String currentTurn;
     private String lastMove;
     private String lastEvent;
+    private boolean initializing;
+    private int initialStockExpected;
+    private final Set<String> initialStockReceived = new HashSet<>();
+    private boolean initialHandReceived;
+    private boolean initialTurnReceived;
 
     public RemoteGameState(String localPlayer) {
         this.localPlayer = localPlayer;
@@ -35,54 +42,62 @@ public class RemoteGameState {
             return new Update(false, null);
         }
         String command = parts[0].trim().toUpperCase(Locale.ROOT);
-        return switch (command) {
-            case "START" -> {
+        boolean changed = false;
+        String notice = null;
+        switch (command) {
+            case "START":
                 handleStart(parts);
                 lastEvent = "Game started.";
-                yield new Update(true, "Game started.");
-            }
-            case "HAND" -> {
+                changed = true;
+                notice = "Game started.";
+                break;
+            case "HAND":
                 handleHand(parts);
-                yield new Update(true, null);
-            }
-            case "STOCK" -> {
+                changed = true;
+                break;
+            case "STOCK":
                 handleStock(parts);
-                yield new Update(true, null);
-            }
-            case "TURN" -> {
+                changed = true;
+                break;
+            case "TURN":
                 handleTurn(parts);
-                yield new Update(true, null);
-            }
-            case "PLAY" -> {
+                changed = true;
+                break;
+            case "PLAY":
                 handlePlay(parts);
-                yield new Update(true, null);
-            }
-            case "TABLE" -> {
+                changed = true;
+                break;
+            case "TABLE":
                 handleTable(parts);
-                yield new Update(true, null);
-            }
-            case "ROUND" -> {
+                changed = true;
+                break;
+            case "ROUND":
                 handleScores(parts);
                 lastEvent = "Round finished.";
-                yield new Update(true, "Round finished.");
-            }
-            case "WINNER" -> {
+                changed = true;
+                notice = "Round finished.";
+                break;
+            case "WINNER":
                 handleScores(parts);
                 lastEvent = "Game finished.";
-                yield new Update(true, "Game finished.");
-            }
-            case "QUEUE" -> {
+                changed = true;
+                notice = "Game finished.";
+                break;
+            case "QUEUE":
                 queued = true;
                 lastEvent = "Waiting for more players.";
-                yield new Update(false, "Waiting for more players.");
-            }
-            case "WELCOME" -> new Update(false, null);
-            case "ERROR" -> {
+                notice = "Waiting for more players.";
+                return buildUpdate(false, notice);
+            case "WELCOME":
+                return new Update(false, null);
+            case "ERROR":
                 lastEvent = formatError(parts);
-                yield new Update(false, lastEvent);
-            }
-            default -> new Update(false, null);
-        };
+                notice = lastEvent;
+                return buildUpdate(false, notice);
+            default:
+                return new Update(false, null);
+        }
+        return buildUpdate(changed, notice);
     }
 
     public synchronized boolean isStarted() {
@@ -146,10 +161,15 @@ public class RemoteGameState {
         queued = false;
         lastMove = null;
         lastEvent = null;
+        initializing = true;
+        initialStockReceived.clear();
+        initialHandReceived = false;
+        initialTurnReceived = false;
 
         if (parts.length > 1 && !parts[1].isBlank()) {
             players.addAll(Arrays.asList(parts[1].split(",")));
         }
+        initialStockExpected = players.size();
 
         int initialStock = players.size() <= 4 ? 30 : 20;
         for (String name : players) {
@@ -176,6 +196,9 @@ public class RemoteGameState {
                 hand.add(card.trim().toUpperCase(Locale.ROOT));
             }
         }
+        if (initializing) {
+            initialHandReceived = true;
+        }
     }
 
     private void handleStock(String[] parts) {
@@ -195,6 +218,9 @@ public class RemoteGameState {
         } else {
             state.stockTop = top;
         }
+        if (initializing) {
+            initialStockReceived.add(name);
+        }
     }
 
     private void handleTurn(String[] parts) {
@@ -206,6 +232,9 @@ public class RemoteGameState {
             lastEvent = "Your turn.";
         } else {
             lastEvent = "Waiting for " + currentTurn + ".";
+        }
+        if (initializing) {
+            initialTurnReceived = true;
         }
     }
 
@@ -276,14 +305,18 @@ public class RemoteGameState {
                 state = new PlayerState(name);
                 playerStates.put(name, state);
             }
-            String stock = fields.length > 1 ? fields[1].trim().toUpperCase(Locale.ROOT) : "X";
-            if (stock.equals("X")) {
-                state.stockTop = null;
-            } else {
-                state.stockTop = stock;
+            boolean hasStock = fields.length >= 2 + DISCARD_PILES;
+            int discardStart = hasStock ? 2 : 1;
+            if (hasStock) {
+                String stock = fields[1].trim().toUpperCase(Locale.ROOT);
+                if (stock.equals("X")) {
+                    state.stockTop = null;
+                } else {
+                    state.stockTop = stock;
+                }
             }
             for (int i = 0; i < DISCARD_PILES; i++) {
-                int fieldIndex = 2 + i;
+                int fieldIndex = discardStart + i;
                 if (fieldIndex >= fields.length) {
                     break;
                 }
@@ -408,6 +441,25 @@ public class RemoteGameState {
             return "Server error.";
         }
         return "Server error " + parts[1].trim();
+    }
+
+    private Update buildUpdate(boolean changed, String notice) {
+        boolean shouldRender = changed && !initializing;
+        if (initializing && isInitialSyncReady()) {
+            initializing = false;
+            shouldRender = true;
+        }
+        return new Update(shouldRender, notice);
+    }
+
+    private boolean isInitialSyncReady() {
+        if (!initializing) {
+            return false;
+        }
+        if (!initialHandReceived || !initialTurnReceived) {
+            return false;
+        }
+        return initialStockReceived.size() >= initialStockExpected;
     }
 
     public static final class Update {

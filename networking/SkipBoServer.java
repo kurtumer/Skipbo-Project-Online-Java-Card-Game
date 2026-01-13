@@ -24,8 +24,8 @@ public class SkipBoServer {
                 }
                 if (args.length > 2) {
                     bots = Integer.parseInt(args[2]);
-                    if (bots < 0 || bots >= players) {
-                        System.out.println("Bots must be between 0 and players-1.");
+                    if (bots < 0 || bots > players) {
+                        System.out.println("Bots must be between 0 and players.");
                         return;
                     }
                 }
