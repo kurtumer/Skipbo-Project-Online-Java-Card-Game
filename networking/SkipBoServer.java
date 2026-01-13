@@ -7,12 +7,13 @@ import java.net.Socket;
 public class SkipBoServer {
     public static void main(String[] args) {
         if (args.length < 1) {
-            System.out.println("Usage: java networking.SkipBoServer <port> [players]");
+            System.out.println("Usage: java networking.SkipBoServer <port> [players] [bots]");
             return;
         }
 
         int port;
         Integer players = null;
+        int bots = 0;
         try {
             port = Integer.parseInt(args[0]);
             if (args.length > 1) {
@@ -21,13 +22,23 @@ public class SkipBoServer {
                     System.out.println("Players must be between 2 and 6.");
                     return;
                 }
+                if (args.length > 2) {
+                    bots = Integer.parseInt(args[2]);
+                    if (bots < 0 || bots >= players) {
+                        System.out.println("Bots must be between 0 and players-1.");
+                        return;
+                    }
+                }
+            } else if (args.length > 2) {
+                System.out.println("Players must be provided when using bots.");
+                return;
             }
         } catch (NumberFormatException e) {
-            System.out.println("Port (and players) must be numbers.");
+            System.out.println("Port, players, and bots must be numbers.");
             return;
         }
 
-        ServerState state = new ServerState(players);
+        ServerState state = new ServerState(players, bots);
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             System.out.println("Skip-Bo server listening on port " + port + ".");
             while (true) {

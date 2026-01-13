@@ -5,6 +5,8 @@ import Local.Model.Game;
 import Local.Model.Moves.CardMoves;
 import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
+import Local.Model.Players.ComputerPlayer;
+import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.DiscardPile;
@@ -29,7 +31,9 @@ import java.util.Set;
 public class GameRoom {
     private final ServerState state;
     private final Map<String, ClientHandler> handlersByName = new HashMap<>();
-    private final Map<String, RemotePlayer> playersByName = new HashMap<>();
+    private final Map<String, Player> playersByName = new HashMap<>();
+    private final Map<String, ComputerPlayer> botPlayers = new HashMap<>();
+    private final Set<String> botNames = new HashSet<>();
     private final List<String> playerOrder = new ArrayList<>();
     private final Set<String> activePlayers = new HashSet<>();
     private final Game game;
@@ -37,7 +41,7 @@ public class GameRoom {
     private boolean awaitingEnd;
     private String awaitingEndPlayer;
 
-    public GameRoom(ServerState state, List<ClientHandler> handlers) {
+    public GameRoom(ServerState state, List<ClientHandler> handlers, int botCount) {
         this.state = state;
         List<Player> players = new ArrayList<>();
         for (ClientHandler handler : handlers) {
@@ -49,11 +53,22 @@ public class GameRoom {
             playerOrder.add(name);
             activePlayers.add(name);
         }
+        for (int i = 1; i <= botCount; i++) {
+            String name = uniqueBotName(i);
+            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());
+            players.add(bot);
+            playersByName.put(name, bot);
+            botPlayers.put(name, bot);
+            botNames.add(name);
+            playerOrder.add(name);
+            activePlayers.add(name);
+        }
         this.game = new Game(players);
     }
 
     public void start() {
         broadcastStartState();
+        playBotsIfNeeded();
     }
 
     public synchronized void handleCommand(ClientHandler handler, String command, String[] parts) {
@@ -85,7 +100,7 @@ public class GameRoom {
 
         broadcastError(ErrorCode.PLAYER_DISCONNECTED);
 
-        if (activePlayers.size() < 2) {
+        if (handlersByName.isEmpty() || activePlayers.size() < 2) {
             state.endRoom();
             return;
         }
@@ -95,6 +110,7 @@ public class GameRoom {
             awaitingEndPlayer = null;
             advanceToNextActive();
             broadcastTurn();
+            playBotsIfNeeded();
         }
     }
 
@@ -127,7 +143,7 @@ public class GameRoom {
             return;
         }
 
-        RemotePlayer player = playersByName.get(playerName);
+        Player player = playersByName.get(playerName);
         Moves move = null;
         String fromToken = from.raw;
 
@@ -183,6 +199,7 @@ public class GameRoom {
 
         if (game.gameOver()) {
             handleRoundEnd();
+            playBotsIfNeeded();
             return;
         }
 
@@ -212,9 +229,10 @@ public class GameRoom {
 
         advanceToNextActive();
         broadcastTurn();
+        playBotsIfNeeded();
     }
 
-    private void handleRoundEnd() {
+    private synchronized void handleRoundEnd() {
         Game.RoundResult result = game.finishRound();
         broadcast(buildRoundMessage());
 
@@ -230,7 +248,7 @@ public class GameRoom {
         broadcastStartState();
     }
 
-    private void broadcastStartState() {
+    private synchronized void broadcastStartState() {
         broadcast(new Start(playerOrder.toArray(new String[0])).transformToProtocolString());
         for (String name : playerOrder) {
             sendHandTo(name);
@@ -246,7 +264,7 @@ public class GameRoom {
     }
 
     private void sendHandTo(String playerName) {
-        RemotePlayer player = playersByName.get(playerName);
+        Player player = playersByName.get(playerName);
         ClientHandler handler = handlersByName.get(playerName);
         if (player == null || handler == null) {
             return;
@@ -264,7 +282,7 @@ public class GameRoom {
     }
 
     private void broadcastStock(String playerName) {
-        RemotePlayer player = playersByName.get(playerName);
+        Player player = playersByName.get(playerName);
         if (player == null) {
             return;
         }
@@ -289,7 +307,7 @@ public class GameRoom {
         sb.append('~');
         for (int i = 0; i < playerOrder.size(); i++) {
             String name = playerOrder.get(i);
-            RemotePlayer player = playersByName.get(name);
+            RemotePlayer player = (RemotePlayer) playersByName.get(name);
             if (player == null) {
                 continue;
             }
@@ -388,16 +406,119 @@ public class GameRoom {
     }
 
     private void broadcast(String message) {
-        for (String name : activePlayers) {
-            ClientHandler handler = handlersByName.get(name);
-            if (handler != null) {
-                handler.send(message);
-            }
+        for (ClientHandler handler : handlersByName.values()) {
+            handler.send(message);
         }
     }
 
     private void broadcastError(ErrorCode code) {
         broadcast(new protocol.server.Error(code).transformToProtocolString());
+    }
+
+    private synchronized void playBotsIfNeeded() {
+        while (isCurrentPlayerBot()) {
+            ComputerPlayer bot = botPlayers.get(getCurrentPlayerName());
+            if (bot == null) {
+                return;
+            }
+            playBotTurn(bot);
+            if (game.gameOver()) {
+                handleRoundEnd();
+                continue;
+            }
+            advanceToNextActive();
+            broadcastTurn();
+        }
+    }
+
+    private synchronized void playBotTurn(ComputerPlayer bot) {
+        boolean turnOver = false;
+        while (!turnOver && !game.gameOver()) {
+            Moves move = bot.determineMove(game);
+            if (move == null) {
+                turnOver = true;
+                break;
+            }
+            MoveTokens tokens = buildMoveTokens(bot, move);
+            if (tokens == null) {
+                turnOver = true;
+                break;
+            }
+            Game.MoveResult result = game.applyMove(move, bot);
+            if (!result.isApplied()) {
+                turnOver = true;
+                break;
+            }
+
+            broadcast(buildPlayMessage(bot.getName(), tokens.fromToken, tokens.toToken));
+
+            if (move instanceof StockMoves) {
+                broadcastStock(bot.getName());
+            }
+
+            if (result.isEndTurn()) {
+                game.refillHand(bot);
+                turnOver = true;
+                break;
+            }
+
+            if (bot.getHand().isEmpty()) {
+                game.refillHand(bot);
+            }
+        }
+    }
+
+    private boolean isCurrentPlayerBot() {
+        return botNames.contains(getCurrentPlayerName());
+    }
+
+    private String uniqueBotName(int index) {
+        String base = "BOT" + index;
+        String name = base;
+        int suffix = 1;
+        while (playersByName.containsKey(name)) {
+            name = base + "_" + suffix;
+            suffix++;
+        }
+        return name;
+    }
+
+    private MoveTokens buildMoveTokens(Player player, Moves move) {
+        if (move instanceof StockMoves stockMoves) {
+            return new MoveTokens("S", "B." + stockMoves.getBuildIndex());
+        }
+        if (move instanceof CardMoves cardMoves) {
+            String fromToken;
+            if (cardMoves.getFromPile() == 'h') {
+                Card card = player.getHand().getCard(cardMoves.getFromIndex());
+                fromToken = "H." + cardToProtocol(card);
+            } else if (cardMoves.getFromPile() == 'd') {
+                fromToken = "D." + (cardMoves.getFromIndex() - 1);
+            } else {
+                return null;
+            }
+
+            String toToken;
+            if (cardMoves.getToPile() == 'b') {
+                toToken = "B." + cardMoves.getToIndex();
+            } else if (cardMoves.getToPile() == 'd') {
+                toToken = "D." + (cardMoves.getToIndex() - 1);
+            } else {
+                return null;
+            }
+            return new MoveTokens(fromToken, toToken);
+        }
+        return null;
+    }
+
+    private static final class MoveTokens {
+        private final String fromToken;
+        private final String toToken;
+
+        private MoveTokens(String fromToken, String toToken) {
+            this.fromToken = fromToken;
+            this.toToken = toToken;
+        }
     }
 
     private enum PositionKind {

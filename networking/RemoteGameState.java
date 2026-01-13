@@ -19,6 +19,8 @@ public class RemoteGameState {
     private final List<String> hand = new ArrayList<>();
     private final BuildPileState[] buildPiles = new BuildPileState[BUILD_PILES];
     private String currentTurn;
+    private String lastMove;
+    private String lastEvent;
 
     public RemoteGameState(String localPlayer) {
         this.localPlayer = localPlayer;
@@ -27,52 +29,59 @@ public class RemoteGameState {
         }
     }
 
-    public synchronized String applyMessage(String line) {
+    public synchronized Update applyMessage(String line) {
         String[] parts = line.split("~", -1);
         if (parts.length == 0) {
-            return null;
+            return new Update(false, null);
         }
         String command = parts[0].trim().toUpperCase(Locale.ROOT);
         return switch (command) {
             case "START" -> {
                 handleStart(parts);
-                yield "Game started.";
+                lastEvent = "Game started.";
+                yield new Update(true, "Game started.");
             }
             case "HAND" -> {
                 handleHand(parts);
-                yield null;
+                yield new Update(true, null);
             }
             case "STOCK" -> {
                 handleStock(parts);
-                yield null;
+                yield new Update(true, null);
             }
             case "TURN" -> {
                 handleTurn(parts);
-                yield null;
+                yield new Update(true, null);
             }
             case "PLAY" -> {
                 handlePlay(parts);
-                yield null;
+                yield new Update(true, null);
             }
             case "TABLE" -> {
                 handleTable(parts);
-                yield null;
+                yield new Update(true, null);
             }
             case "ROUND" -> {
                 handleScores(parts);
-                yield "Round finished.";
+                lastEvent = "Round finished.";
+                yield new Update(true, "Round finished.");
             }
             case "WINNER" -> {
                 handleScores(parts);
-                yield "Game finished.";
+                lastEvent = "Game finished.";
+                yield new Update(true, "Game finished.");
             }
             case "QUEUE" -> {
                 queued = true;
-                yield "Waiting for more players.";
+                lastEvent = "Waiting for more players.";
+                yield new Update(false, "Waiting for more players.");
             }
-            case "WELCOME" -> null;
-            case "ERROR" -> formatError(parts);
-            default -> null;
+            case "WELCOME" -> new Update(false, null);
+            case "ERROR" -> {
+                lastEvent = formatError(parts);
+                yield new Update(false, lastEvent);
+            }
+            default -> new Update(false, null);
         };
     }
 
@@ -86,6 +95,18 @@ public class RemoteGameState {
 
     public synchronized String getCurrentTurn() {
         return currentTurn;
+    }
+
+    public synchronized String getLastMove() {
+        return lastMove;
+    }
+
+    public synchronized String getLastEvent() {
+        return lastEvent;
+    }
+
+    public synchronized void setLocalEvent(String event) {
+        this.lastEvent = event;
     }
 
     public synchronized boolean isYourTurn() {
@@ -123,6 +144,8 @@ public class RemoteGameState {
         hand.clear();
         currentTurn = null;
         queued = false;
+        lastMove = null;
+        lastEvent = null;
 
         if (parts.length > 1 && !parts[1].isBlank()) {
             players.addAll(Arrays.asList(parts[1].split(",")));
@@ -179,6 +202,11 @@ public class RemoteGameState {
             return;
         }
         currentTurn = parts[1].trim();
+        if (currentTurn.equals(localPlayer)) {
+            lastEvent = "Your turn.";
+        } else {
+            lastEvent = "Waiting for " + currentTurn + ".";
+        }
     }
 
     private void handlePlay(String[] parts) {
@@ -186,6 +214,7 @@ public class RemoteGameState {
             return;
         }
         String playerName = parts[1].trim();
+        lastMove = playerName + ": " + parts[2].trim() + " -> " + parts[3].trim();
         Position from = Position.parse(parts[2]);
         Position to = Position.parse(parts[3]);
         if (from == null || to == null) {
@@ -379,6 +408,16 @@ public class RemoteGameState {
             return "Server error.";
         }
         return "Server error " + parts[1].trim();
+    }
+
+    public static final class Update {
+        public final boolean shouldRender;
+        public final String notice;
+
+        public Update(boolean shouldRender, String notice) {
+            this.shouldRender = shouldRender;
+            this.notice = notice;
+        }
     }
 
     public static final class PlayerView {

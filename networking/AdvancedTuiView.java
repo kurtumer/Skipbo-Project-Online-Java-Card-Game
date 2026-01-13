@@ -21,6 +21,20 @@ public class AdvancedTuiView {
             String label = currentTurn.equals(localPlayer) ? "You" : currentTurn;
             out.println("Turn: " + label);
         }
+        String statusLine = state.isYourTurn() ? "Your turn." : statusForTurn(currentTurn);
+        if (statusLine != null) {
+            out.println("State: " + statusLine);
+        }
+        String lastMove = state.getLastMove();
+        if (lastMove != null) {
+            out.println("Last move: " + lastMove);
+        }
+        String lastEvent = state.getLastEvent();
+        if (lastEvent != null
+                && (lastMove == null || !lastEvent.equals(lastMove))
+                && (statusLine == null || !lastEvent.equals(statusLine))) {
+            out.println("Info: " + lastEvent);
+        }
         out.println();
 
         printOtherPlayers(out, state, localPlayer);
@@ -65,8 +79,10 @@ public class AdvancedTuiView {
                 discardCardLines[d] = renderCardLines(view.discardTops[d], null);
             }
 
+            out.print("  Discard Piles: ");
+            printDiscardLabels(out);
             for (int line = 0; line < 3; line++) {
-                out.print(line == 0 ? "  Discard Piles: " : "                 ");
+                out.print("                 ");
                 for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
                     out.print(discardCardLines[d][line] + " ");
                 }
@@ -133,8 +149,10 @@ public class AdvancedTuiView {
         for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
             discardCardLines[d] = renderCardLines(view.discardTops[d], null);
         }
+        out.print("  Discard Piles: ");
+        printDiscardLabels(out);
         for (int line = 0; line < 3; line++) {
-            out.print(line == 0 ? "  Discard Piles: " : "                 ");
+            out.print("                 ");
             for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
                 out.print(discardCardLines[d][line] + " ");
             }
@@ -164,14 +182,22 @@ public class AdvancedTuiView {
             return;
         }
         StringBuilder sb = new StringBuilder();
-        sb.append(AnsiColors.BOLD_WHITE).append("Scores:").append(AnsiColors.RESET).append(" ");
+        sb.append(AnsiColors.BOLD_WHITE).append("Scores:").append(AnsiColors.RESET);
+        String separator = "  ";
+        StringBuilder scores = new StringBuilder();
         for (String name : players) {
             RemoteGameState.PlayerView view = state.getPlayerView(name);
             int score = view != null && view.score != null ? view.score : 0;
-            sb.append(name).append(".").append(score).append("  ");
+            if (scores.length() > 0) {
+                scores.append(separator);
+            }
+            scores.append(name).append('.').append(score);
         }
         out.println();
-        out.println(sb.toString().trim());
+        if (scores.length() > 0) {
+            sb.append(' ').append(scores);
+        }
+        out.println(sb.toString());
     }
 
     private static String[] renderStockLines(RemoteGameState.PlayerView view) {
@@ -191,7 +217,7 @@ public class AdvancedTuiView {
             return renderEmptyCardLines();
         }
         String value = displayValue(token);
-        String color = colorOverride != null ? colorOverride : (isWild(token) ? AnsiColors.MAGENTA : AnsiColors.WHITE);
+        String color = colorOverride != null ? colorOverride : colorForToken(token);
 
         int width = 5;
         String[] lines = new String[3];
@@ -234,11 +260,52 @@ public class AdvancedTuiView {
         return value;
     }
 
+    private static String statusForTurn(String currentTurn) {
+        if (currentTurn == null || currentTurn.isBlank()) {
+            return "Waiting for turn.";
+        }
+        return "Waiting for " + currentTurn + ".";
+    }
+
     private static boolean isWild(String token) {
         if (token == null) {
             return false;
         }
         return token.trim().toUpperCase().startsWith("SB");
+    }
+
+    private static String colorForToken(String token) {
+        if (token == null) {
+            return AnsiColors.WHITE;
+        }
+        String value = token.trim().toUpperCase();
+        if (value.equals("??")) {
+            return AnsiColors.WHITE;
+        }
+        if (value.startsWith("SB")) {
+            return AnsiColors.MAGENTA;
+        }
+        try {
+            int number = Integer.parseInt(value);
+            if (number <= 3) {
+                return AnsiColors.RED;
+            } else if (number <= 6) {
+                return AnsiColors.GREEN;
+            } else if (number <= 9) {
+                return AnsiColors.BLUE;
+            } else {
+                return AnsiColors.YELLOW;
+            }
+        } catch (NumberFormatException e) {
+            return AnsiColors.WHITE;
+        }
+    }
+
+    private static void printDiscardLabels(PrintStream out) {
+        for (int i = 1; i <= RemoteGameState.DISCARD_PILES; i++) {
+            out.print(String.format("  %d  ", i));
+        }
+        out.println();
     }
 
     private static String[] renderEmptyCardLines() {

@@ -41,11 +41,11 @@ public class SkipBoClient {
                 try {
                     String line;
                     while ((line = connection.readLine()) != null) {
-                        String notice = state.applyMessage(line);
-                        if (notice != null) {
-                            System.out.println(notice);
+                        RemoteGameState.Update update = state.applyMessage(line);
+                        if (update.notice != null) {
+                            System.out.println(update.notice);
                         }
-                        if (state.isStarted()) {
+                        if (update.shouldRender && state.isStarted()) {
                             AdvancedTuiView.printBoard(System.out, state, name);
                         }
                     }
@@ -110,7 +110,7 @@ public class SkipBoClient {
                     continue;
                 }
 
-                if (!handleMove(connection, state, line)) {
+                if (!handleMove(connection, state, line, name)) {
                     System.out.println("Invalid command. Type 'help' for options.");
                 }
             }
@@ -119,7 +119,7 @@ public class SkipBoClient {
         }
     }
 
-    private static boolean handleMove(ClientConnection connection, RemoteGameState state, String line) {
+    private static boolean handleMove(ClientConnection connection, RemoteGameState state, String line, String localName) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
             return false;
@@ -175,6 +175,10 @@ public class SkipBoClient {
                 String to = "D." + (discardIdx - 1);
                 connection.send(ProtocolStrings.play(from, to));
                 connection.send(ProtocolStrings.end());
+                state.setLocalEvent("Turn ended. Waiting for next player.");
+                if (state.isStarted()) {
+                    AdvancedTuiView.printBoard(System.out, state, localName);
+                }
                 return true;
             }
         }

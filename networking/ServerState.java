@@ -20,10 +20,12 @@ public class ServerState {
     private final Map<ClientHandler, String> namesByHandler = new HashMap<>();
     private final List<ClientHandler> joinOrder = new ArrayList<>();
     private Integer expectedPlayers;
+    private final int botCount;
     private GameRoom gameRoom;
 
-    public ServerState(Integer expectedPlayers) {
+    public ServerState(Integer expectedPlayers, int botCount) {
         this.expectedPlayers = expectedPlayers;
+        this.botCount = Math.max(0, botCount);
     }
 
     public boolean handleHello(ClientHandler handler, String[] parts) {
@@ -42,7 +44,8 @@ public class ServerState {
                 handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
                 return false;
             }
-            if (expectedPlayers != null && clientsByName.size() >= expectedPlayers) {
+            int maxHumans = expectedPlayers == null ? Integer.MAX_VALUE : Math.max(0, expectedPlayers - botCount);
+            if (clientsByName.size() >= maxHumans) {
                 handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
                 return false;
             }
@@ -72,7 +75,7 @@ public class ServerState {
             return;
         }
 
-        if (requested < 2 || requested > 6) {
+        if (requested < 2 || requested > 6 || requested < botCount) {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
@@ -141,9 +144,14 @@ public class ServerState {
     private void maybeStartGame() {
         GameRoom roomToStart = null;
         synchronized (this) {
-            if (gameRoom == null && expectedPlayers != null && clientsByName.size() >= expectedPlayers) {
-                List<ClientHandler> handlers = new ArrayList<>(joinOrder.subList(0, expectedPlayers));
-                roomToStart = new GameRoom(this, handlers);
+            if (gameRoom == null && expectedPlayers != null) {
+                int requiredHumans = Math.max(0, expectedPlayers - botCount);
+                if (clientsByName.size() >= requiredHumans) {
+                    List<ClientHandler> handlers = new ArrayList<>(joinOrder.subList(0, requiredHumans));
+                    roomToStart = new GameRoom(this, handlers, botCount);
+                }
+            }
+            if (roomToStart != null) {
                 gameRoom = roomToStart;
             }
         }
