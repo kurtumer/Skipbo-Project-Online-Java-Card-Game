@@ -13,10 +13,11 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args){
-        Player human = new HumanPlayer("You", new Hand(), new StockPile());
-        Player cpu = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player human = new HumanPlayer("You", new Hand(), new StockPile());
+        Player cpu1 = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new NaiveStrategy());
+        Player cpu2 = new ComputerPlayer("CPU 2", new Hand(), new StockPile(), new NaiveStrategy());
 
-        Game game = new Game(List.of(human, cpu));
+        Game game = new Game(List.of(cpu1, cpu2));
 
         while (!game.isMatchOver()) {
             while (!game.gameOver()) {
