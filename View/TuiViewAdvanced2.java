@@ -1,13 +1,13 @@
 package View;
 
-import Model.Game;
-import Model.Players.Player;
-import Model.Board;
-import Model.Card;
-import Model.piles.BuildPile;
-import Model.piles.DiscardPile;
-import Model.piles.Hand;
-import Model.piles.StockPile;
+import Local.Model.Game;
+import Local.Model.Players.Player;
+import Local.Model.Board;
+import Local.Model.Card;
+import Local.Model.piles.BuildPile;
+import Local.Model.piles.DiscardPile;
+import Local.Model.piles.Hand;
+import Local.Model.piles.StockPile;
 
 import java.io.PrintStream;
 
@@ -57,7 +57,8 @@ public class TuiViewAdvanced2 {
             out.print(AnsiColors.BOLD_WHITE + "You (" + player.getName() + ")" + AnsiColors.RESET);
             out.println();
 
-            // Stock Pile - always show with green border
+            // Stock Pile - always show with green borderA
+
             StockPile stock = player.getStockPile();
             Card stockTop = stock.peekTopCard();
             String prefix = "  Stock Pile: ";
