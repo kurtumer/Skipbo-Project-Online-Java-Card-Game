@@ -1,7 +1,7 @@
 
-package View;
+package Local.View;
 
-import Model.Card;
+import Local.Model.Card;
 
 /**
  * ANSI color codes used for terminal output
