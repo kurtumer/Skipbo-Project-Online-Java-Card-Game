@@ -6,31 +6,60 @@ import java.util.Objects;
 public class DiscardPile extends Pile {
 
     /**
-     * constructor
+     * Constructs an empty DiscardPile.
      */
     public DiscardPile() {
         super();
     }
 
+
+    /**
+     * Adds a card to the discard pile.
+     *
+     * This method is the Pile abstraction hook used when dealing with piles
+     * generically. For discard piles, drawing means placing on top.
+     *
+     * @param card the card to discard
+     *
+     */
     @Override
     public void draw(Card card) {
         discard(card);
     }
 
+
     /**
-     * Deep copy constructor
-     * @param other
+     * Copy constructor that creates a deep copy of another DiscardPile.
+     *
+     * @param other the discard pile to copy
+     *
      */
     public DiscardPile(DiscardPile other) {
         super(other);
     }
 
-    /** Put a card onto discard pile */
+
+    /**
+     * Places a card on top of this discard pile.
+     *
+     * @param card the card to place on top
+     *
+     */
     public void discard(Card card) {
         addCardOnTop(Objects.requireNonNull(card, "card"));
     }
 
-    /** If rules allow using discard as a source */
+
+
+    /**
+     * Removes and returns the current top card of this discard pile.
+     *
+     * This operation assumes the caller has already checked that taking from this pile
+     * is legal and that the pile is not empty.
+     *
+     * @return the previous top card
+     *
+     */
     public Card takeTop() {
         return drawTopCard();
     }

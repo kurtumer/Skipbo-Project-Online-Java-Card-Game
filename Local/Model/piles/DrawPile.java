@@ -5,12 +5,22 @@ import Local.Model.Card;
 import java.util.Collections;
 
 public class DrawPile extends Pile {
+
+    /**
+     * Constructs a new DrawPile by creating the full main deck and shuffling it.
+     */
     public DrawPile() {
         super();
         createMainDeck();
         shuffle();
     }
 
+    /**
+     * Adds a card on top of this draw pile.
+     *
+     * @param card the card to place on top
+     *
+     */
     @Override
     public void draw(Card card) {
         addCardOnTop(card);
@@ -20,6 +30,11 @@ public class DrawPile extends Pile {
     private static final int WILD_CARDS = 18;
     private static final int NUMBER_SETS = 3; // 3 * 4 colors * 12 numbers = 144 numbered cards
 
+
+    /**
+     * Creates a fresh full Skip-Bo deck in this pile and shuffles it.
+     *
+     */
     public void createMainDeck(){
         pile.clear();
 
@@ -40,8 +55,9 @@ public class DrawPile extends Pile {
     }
 
     /**
-     * deepCopy of draw pile
-     * @return
+     * Creates a deep copy of this DrawPile keeping the current card order.
+     *
+     * @return copy, a new DrawPile with the same cards in the same order
      */
     public DrawPile deepCopy() {
         DrawPile copy = new DrawPile();  // will create main deck -> we must wipe it
@@ -50,13 +66,26 @@ public class DrawPile extends Pile {
         return copy;
     }
 
+    /**
+     * Refills this draw pile by moving all cards from a source pile into this pile,
+     * then shuffles.
+     *
+     * @param source the pile to take cards from
+     *
+     */
     public void refillFrom(Pile source) {
         while (!source.isEmpty()) {
             addCardOnTop(source.drawTopCard());
         }
         shuffle(); }
 
-    /** Removes and returns the top card, or null if empty. */
+
+
+    /**
+     * Removes and returns the top card of this draw pile.
+     *
+     * @return the top card
+     */
     public Card takeTopCard() {
         return drawTopCard();
     }

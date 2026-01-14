@@ -11,35 +11,72 @@ import java.util.Objects;
 public abstract class Pile {
     protected final ArrayList<Card> pile;
 
+    /**
+     * Constructs an empty pile.
+     */
     public Pile() {
         this.pile = new ArrayList<>();
     }
 
+
+    /**
+     * Copy constructor that performs a shallow element copy of the underlying card list.
+     *
+     * @param other the pile to copy
+     * @throws NullPointerException if other is null
+     */
     protected Pile(Pile other) {
         Objects.requireNonNull(other, "other");
         this.pile = new ArrayList<>(other.pile);
     }
 
+
+    /**
+     * Convenience method that draws cards from this pile into a hand-like list until it has 5 cards.
+     *
+     * @param handDeck the target list representing a player's hand
+     * @throws NullPointerException if handDeck is null
+     */
     public void cardDrawToHand(ArrayList<Card> handDeck) {
         drawCardsToList(handDeck, 5);
     }
 
+
+
+    /**
+     * Returns a read-only view of the internal pile list.
+     *
+     * @return pile, the internal card list (top card is the last element)
+     */
     public List<Card> getPile() {
         return pile;
     }
 
+
+    /**
+     * Returns the number of cards in the pile.
+     *
+     * @return the pile size
+     */
     public int size() {
         return pile.size();
     }
 
+
+
+    /**
+     * Indicates whether this pile contains no cards.
+     *
+     * @return true if empty, false otherwise
+     */
     public boolean isEmpty() {
         return pile.isEmpty();
     }
 
     /**
-     * in order to display so players can see the top card
+     * Returns the top card without removing it.
      *
-     * @return null if cards are empty, otherwise return Last(top) card
+     * @return the top card, or null if the pile is empty
      */
     public Card peekTopCard() {
         if (pile.isEmpty()) {
@@ -48,6 +85,12 @@ public abstract class Pile {
         return pile.get(pile.size() - 1);
     }
 
+
+    /**
+     * Returns up to the last three cards of the pile, starting from the top.
+     *
+     * @return result, a list containing 0–3 cards from the top of the pile
+     */
     public ArrayList<Card> peekLastCards() {
         ArrayList<Card> result = new ArrayList<>();
         for (int i = pile.size() - 1; i >= 0 && result.size() < 3; i--) {
@@ -56,14 +99,20 @@ public abstract class Pile {
         return result;
     }
 
+
+    /**
+     * Adds the given card to the top of this pile.
+     *
+     * @param card the card to place on top
+     */
     public void addCardOnTop(Card card) {
         pile.add(card);
     }
 
     /**
-     * removes and returns top card
+     * Removes and returns the top card of this pile.
      *
-     * @return
+     * @return the removed top card, or null if the pile is empty
      */
     protected Card drawTopCard() {
         if (pile.isEmpty()) {
@@ -72,12 +121,22 @@ public abstract class Pile {
         return pile.remove(pile.size() - 1);
     }
 
+
+    /**
+     * Randomly shuffles the cards in the pile.
+     */
     protected void shuffle() {
         Collections.shuffle(pile);
     }
 
+
     /**
-     * Draw up to count cards into target. Returns number drawn.
+     * Draws up to count cards from this pile into the target list.
+     *
+     * @param target the list to receive drawn cards
+     * @param count  the maximum number of cards to draw (must be >= 0)
+     * @throws NullPointerException if target is null
+     * @throws NegativeCountOfCardsException if count < 0
      */
     public void drawCardsToList(List<Card> target, int count) {
         Objects.requireNonNull(target, "target");
@@ -90,7 +149,12 @@ public abstract class Pile {
         }
     }
 
-    /** Moves all cards from this pile to the target pile, top to top. */
+    /**
+     * Moves all cards from this pile into another pile, transferring from top to top.
+     *
+     * @param target the pile receiving the cards
+     * @throws NullPointerException if target is null
+     */
     public void moveAllTo(Pile target) {
         Objects.requireNonNull(target, "target");
         while (!pile.isEmpty()) {
@@ -98,9 +162,17 @@ public abstract class Pile {
         }
     }
 
+    /**
+     * Removes all cards from this pile.
+     */
     public void clear() {
         pile.clear();
     }
 
+    /**
+     * Adds a card into this pile according to the pile's rules.
+     *
+     * @param card the card to add
+     */
     public abstract void draw(Card card);
 }
