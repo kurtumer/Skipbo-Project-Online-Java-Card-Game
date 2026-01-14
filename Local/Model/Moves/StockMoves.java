@@ -5,24 +5,46 @@ package Local.Model.Moves;
  * Build pile index is 0-based.
  */
 public class StockMoves implements Moves {
-    //moveStockToBuild(card, index){}
-
     private char action;
     private int buildIndex;
+
+    /**
+     * Constructs a new StockMoves instance.
+     *
+     * @param action a character identifying the stock action
+     * @param buildIndex the target build pile index (0-based)
+     */
     public StockMoves(char action, int buildIndex){
         this.action = action;
         this.buildIndex = buildIndex;
     }
+
+
+    /**
+     * Returns the encoded stock action.
+     *
+     * @return action, the stock action character
+     */
     public char getAction() {
         return action;
     }
 
 
-    //
+    /**
+     * Returns the target build pile index.
+     *
+     * @return buildIndex, the build pile index (0-based)
+     */
     public int getBuildIndex() {
         return buildIndex;
     }
 
+
+    /**
+     * Indicates whether this move ends the current player's turn.
+     *
+     * @return false always
+     */
     @Override
     public boolean endTurn(){
         return false;
