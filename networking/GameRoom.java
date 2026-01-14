@@ -6,8 +6,8 @@ import Local.Model.Moves.CardMoves;
 import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
 import Local.Model.Players.ComputerPlayer;
-import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
+import Local.Model.Players.SmartStrategy;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
@@ -59,7 +59,7 @@ public class GameRoom {
         }
         for (int i = 1; i <= botCount; i++) {
             String name = uniqueBotName(i);
-            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());
+            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new SmartStrategy());
             players.add(bot);
             playersByName.put(name, bot);
             botPlayers.put(name, bot);

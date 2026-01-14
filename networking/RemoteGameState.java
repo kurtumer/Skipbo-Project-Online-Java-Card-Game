@@ -13,8 +13,10 @@ import protocol.server.Turn;
 import protocol.server.Welcome;
 import protocol.server.Winner;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -151,7 +153,11 @@ public class RemoteGameState {
         if (state == null) {
             return null;
         }
-        return new PlayerView(state.name, state.stockTop, state.stockCount, state.discardTops, state.score);
+        String[] discardTops = new String[DISCARD_PILES];
+        for (int i = 0; i < DISCARD_PILES; i++) {
+            discardTops[i] = peekDiscard(state, i);
+        }
+        return new PlayerView(state.name, state.stockTop, state.stockCount, discardTops, state.score);
     }
 
     public synchronized List<String> getHand() {
@@ -264,8 +270,8 @@ public class RemoteGameState {
             return;
         }
 
-        PlayerState player = playerStates.get(playerName);
-        if (player == null) {
+        PlayerState state = playerStates.get(playerName);
+        if (state == null) {
             return;
         }
 
@@ -273,19 +279,18 @@ public class RemoteGameState {
         if (from.kind == Kind.HAND) {
             cardToken = from.card;
         } else if (from.kind == Kind.DISCARD) {
-            cardToken = player.discardTops[from.index];
-            player.discardTops[from.index] = null;
+            cardToken = popDiscard(state, from.index);
         } else if (from.kind == Kind.STOCK) {
-            cardToken = player.stockTop;
-            if (player.stockCount != null && player.stockCount > 0) {
-                player.stockCount = player.stockCount - 1;
+            cardToken = state.stockTop;
+            if (state.stockCount != null && state.stockCount > 0) {
+                state.stockCount = state.stockCount - 1;
             }
-            player.stockTop = null;
+            state.stockTop = null;
         }
 
         if (to.kind == Kind.DISCARD) {
             if (cardToken != null && !cardToken.equals("X")) {
-                player.discardTops[to.index] = cardToken;
+                pushDiscard(state, to.index, cardToken);
             }
         }
 
@@ -314,11 +319,7 @@ public class RemoteGameState {
                 continue;
             }
             String name = fields[0].trim();
-            PlayerState state = playerStates.get(name);
-            if (state == null) {
-                state = new PlayerState(name);
-                playerStates.put(name, state);
-            }
+            PlayerState state = playerStates.computeIfAbsent(name, PlayerState::new);
             boolean hasStock = fields.length >= 2 + DISCARD_PILES;
             int discardStart = hasStock ? 2 : 1;
             if (hasStock) {
@@ -329,13 +330,16 @@ public class RemoteGameState {
                     state.stockTop = stock;
                 }
             }
+            resetDiscards(state);
             for (int i = 0; i < DISCARD_PILES; i++) {
                 int fieldIndex = discardStart + i;
                 if (fieldIndex >= fields.length) {
                     break;
                 }
                 String discard = fields[fieldIndex].trim().toUpperCase(Locale.ROOT);
-                state.discardTops[i] = discard.equals("X") ? null : discard;
+                if (!discard.equals("X")) {
+                    pushDiscard(state, i, discard);
+                }
             }
         }
     }
@@ -527,10 +531,14 @@ public class RemoteGameState {
         private Integer stockCount;
         private String stockTop;
         private Integer score;
-        private final String[] discardTops = new String[DISCARD_PILES];
+        @SuppressWarnings("unchecked")
+        private final Deque<String>[] discardStacks = new Deque[DISCARD_PILES];
 
         private PlayerState(String name) {
             this.name = name;
+            for (int i = 0; i < DISCARD_PILES; i++) {
+                discardStacks[i] = new ArrayDeque<>();
+            }
         }
     }
 
@@ -583,6 +591,44 @@ public class RemoteGameState {
                 }
             }
             return null;
+        }
+    }
+
+    private void pushDiscard(PlayerState state, int index, String token) {
+        if (state == null || index < 0 || index >= DISCARD_PILES) {
+            return;
+        }
+        if (token == null || token.equals("X")) {
+            return;
+        }
+        state.discardStacks[index].push(token.toUpperCase(Locale.ROOT));
+    }
+
+    private String popDiscard(PlayerState state, int index) {
+        if (state == null || index < 0 || index >= DISCARD_PILES) {
+            return null;
+        }
+        Deque<String> stack = state.discardStacks[index];
+        if (stack.isEmpty()) {
+            return null;
+        }
+        return stack.pop();
+    }
+
+    private String peekDiscard(PlayerState state, int index) {
+        if (state == null || index < 0 || index >= DISCARD_PILES) {
+            return null;
+        }
+        Deque<String> stack = state.discardStacks[index];
+        return stack.isEmpty() ? null : stack.peek();
+    }
+
+    private void resetDiscards(PlayerState state) {
+        if (state == null) {
+            return;
+        }
+        for (Deque<String> stack : state.discardStacks) {
+            stack.clear();
         }
     }
 }
