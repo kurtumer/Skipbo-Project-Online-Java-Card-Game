@@ -16,25 +16,56 @@ public class Main {
         //Player human = new HumanPlayer("You", new Hand(), new StockPile());
         Player cpu1 = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new SmartStrategy());
         Player cpu2 = new ComputerPlayer("CPU 2", new Hand(), new StockPile(), new NaiveStrategy());
-        Player cpu3 = new ComputerPlayer("CPU 3", new Hand(), new StockPile(), new NaiveStrategy());
-        Player cpu4 = new ComputerPlayer("CPU 4", new Hand(), new StockPile(), new NaiveStrategy());
-        Player cpu5 = new ComputerPlayer("CPU 5", new Hand(), new StockPile(), new NaiveStrategy());
-        Player cpu6 = new ComputerPlayer("CPU 6", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu3 = new ComputerPlayer("CPU 3", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu4 = new ComputerPlayer("CPU 4", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu5 = new ComputerPlayer("CPU 5", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu6 = new ComputerPlayer("CPU 6", new Hand(), new StockPile(), new NaiveStrategy());
 
-        Game game = new Game(List.of(cpu1, cpu2, cpu3, cpu4, cpu5, cpu6));
+        Game game = new Game(List.of(cpu1, cpu2));
+        long lastRenderedProgress = -1L;
+        long lastRenderAt = 0L;
+        long minRenderNanos = 20_000_000L;
+        int noProgressTurns = 0;
+        int maxNoProgressTurns = Math.max(100, game.getPlayers().size() * 20);
+        Game.RoundResult forcedResult = null;
 
         while (!game.isMatchOver()) {
             while (!game.gameOver()) {
-                TuiView.printBoard(System.out, game);
+                long progressVersion = game.getProgressVersion();
+                boolean shouldRender = progressVersion != lastRenderedProgress
+                        || game.getCurrentPlayer() instanceof HumanPlayer;
+                long now = System.nanoTime();
+                if (shouldRender && now - lastRenderAt >= minRenderNanos) {
+                    TuiView.printBoard(System.out, game);
+                    lastRenderedProgress = progressVersion;
+                    lastRenderAt = now;
+                }
+                long progressBefore = game.getProgressVersion();
                 game.playOneTurn();
+                long progressAfter = game.getProgressVersion();
+                if (progressAfter == progressBefore) {
+                    noProgressTurns++;
+                    if (noProgressTurns >= maxNoProgressTurns) {
+                        TuiView.printBoard(System.out, game);
+                        System.out.println("\nStalemate detected for " + maxNoProgressTurns
+                                + " turns. Ending round.");
+                        forcedResult = game.resolveStalemate();
+                        break;
+                    }
+                } else {
+                    noProgressTurns = 0;
+                }
             }
 
-            Game.RoundResult result = game.finishRound();
+            Game.RoundResult result = forcedResult != null ? forcedResult : game.finishRound();
             System.out.println("\nRound over! Winner: " + result.getWinner().getName()
                     + " (+" + result.getPointsAwarded() + ", total " + result.getTotalScore() + ")");
 
             if (!game.isMatchOver()) {
                 game.startNewRound(result.getWinner());
+                lastRenderedProgress = -1L;
+                noProgressTurns = 0;
+                forcedResult = null;
             }
         }
 

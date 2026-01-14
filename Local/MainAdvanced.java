@@ -2,6 +2,7 @@ package Local;
 
 import Local.Model.Game;
 import Local.Model.Players.ComputerPlayer;
+import Local.Model.Players.HumanPlayer;
 import Local.Model.Players.HumanPlayerAdvanced;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
@@ -49,19 +50,50 @@ public class MainAdvanced {
         }
 
         Game game = new Game(allPlayers);
+        long lastRenderedProgress = -1L;
+        long lastRenderAt = 0L;
+        long minRenderNanos = 20_000_000L;
+        int noProgressTurns = 0;
+        int maxNoProgressTurns = Math.max(100, game.getPlayers().size() * 20);
+        Game.RoundResult forcedResult = null;
 
         while (!game.isMatchOver()) {
             while (!game.gameOver()) {
-                TuiViewAdvanced2.printBoard(System.out, game);
+                long progressVersion = game.getProgressVersion();
+                boolean shouldRender = progressVersion != lastRenderedProgress
+                        || game.getCurrentPlayer() instanceof HumanPlayer;
+                long now = System.nanoTime();
+                if (shouldRender && now - lastRenderAt >= minRenderNanos) {
+                    TuiViewAdvanced2.printBoard(System.out, game);
+                    lastRenderedProgress = progressVersion;
+                    lastRenderAt = now;
+                }
+                long progressBefore = game.getProgressVersion();
                 game.playOneTurn();
+                long progressAfter = game.getProgressVersion();
+                if (progressAfter == progressBefore) {
+                    noProgressTurns++;
+                    if (noProgressTurns >= maxNoProgressTurns) {
+                        TuiViewAdvanced2.printBoard(System.out, game);
+                        System.out.println("\nStalemate detected for " + maxNoProgressTurns
+                                + " turns. Ending round.");
+                        forcedResult = game.resolveStalemate();
+                        break;
+                    }
+                } else {
+                    noProgressTurns = 0;
+                }
             }
 
-            Game.RoundResult result = game.finishRound();
+            Game.RoundResult result = forcedResult != null ? forcedResult : game.finishRound();
             System.out.println("\nRound over! Winner: " + result.getWinner().getName()
                     + " (+" + result.getPointsAwarded() + ", total " + result.getTotalScore() + ")");
 
             if (!game.isMatchOver()) {
                 game.startNewRound(result.getWinner());
+                lastRenderedProgress = -1L;
+                noProgressTurns = 0;
+                forcedResult = null;
             }
         }
 

@@ -13,15 +13,14 @@ import Local.Model.piles.Hand;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.DoubleAdder;
 import java.util.concurrent.atomic.LongAdder;
@@ -34,25 +33,25 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 3000L);
+            readLongProperty("skipbo.rollout.ms", 1800L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 2500);
+            readIntProperty("skipbo.rollout.max", 4000);
     private static final int ROLLOUT_PLIES =
-            readIntProperty("skipbo.rollout.plies", 40);
-    private static final double ROLLOUT_SCORE_WEIGHT = 0.2;
-    private static final double UCB_EXPLORATION = 1.4;
+            readIntProperty("skipbo.rollout.plies", 48);
+    private static final double ROLLOUT_SCORE_WEIGHT = 0.28;
+    private static final double UCB_EXPLORATION = 1.7;
     private static final Strategy ROLLOUT_STRATEGY = new HeuristicRolloutStrategy();
     private static final int ROLLOUT_THREADS = Math.max(1, readIntProperty(
             "skipbo.rollout.threads",
-            Math.max(1, Runtime.getRuntime().availableProcessors())
+            Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors()))
     ));
+    private static final boolean ROLLOUT_BENCH = Boolean.getBoolean("skipbo.rollout.bench");
     private static final ExecutorService ROLLOUT_POOL = Executors.newFixedThreadPool(
             ROLLOUT_THREADS, new DaemonThreadFactory("smart-rollout"));
 
-    private final Set<Card> seenCards = new HashSet<>();
     private final int[] seenNumbers = new int[MAX_NUMBER + 1];
+    private int seenTotal;
     private int seenWild;
-    private Board lastObservedBoard;
 
     @Override
     public String getName() {
@@ -61,7 +60,10 @@ public class SmartStrategy implements Strategy {
 
     @Override
     public Moves determineMove(Game game, Player player) {
-        observeVisibleCards(game, player);
+        VisibleTally tally = tallyVisible(game, player);
+        System.arraycopy(tally.numbers, 0, seenNumbers, 0, seenNumbers.length);
+        seenWild = tally.wild;
+        seenTotal = tally.total;
 
         List<MoveCandidate> candidates = new ArrayList<>();
         Board board = game.getBoard();
@@ -72,6 +74,7 @@ public class SmartStrategy implements Strategy {
 
         if (!candidates.isEmpty()) {
             List<MoveCandidate> decisionCandidates = preferStockCandidates(candidates);
+            decisionCandidates = topCandidates(decisionCandidates, 8);
             Moves monteCarlo = pickMonteCarloMove(game, player, decisionCandidates);
             return monteCarlo != null ? monteCarlo : pickBestCandidate(decisionCandidates);
         }
@@ -102,6 +105,7 @@ public class SmartStrategy implements Strategy {
         AtomicInteger totalRollouts = new AtomicInteger();
         int threads = Math.max(1, Math.min(ROLLOUT_THREADS, config.maxRollouts));
         List<Future<?>> futures = new ArrayList<>(threads);
+        long benchStart = ROLLOUT_BENCH ? System.nanoTime() : 0L;
         for (int i = 0; i < threads; i++) {
             futures.add(ROLLOUT_POOL.submit(() ->
                     runRolloutLoop(game, selfIndex, candidates, totals, visits, totalRollouts, deadline, config)));
@@ -115,6 +119,16 @@ public class SmartStrategy implements Strategy {
             } catch (ExecutionException ignored) {
                 // Ignore rollout failures; fall back to heuristic scoring.
             }
+        }
+        if (ROLLOUT_BENCH) {
+            long elapsed = System.nanoTime() - benchStart;
+            long done = 0L;
+            for (LongAdder visit : visits) {
+                done += visit.sum();
+            }
+            double rps = elapsed > 0 ? (done * 1_000_000_000.0) / elapsed : 0.0;
+            System.out.printf("SmartStrategy rollouts: %d in %.2f ms (%.0f/sec)%n",
+                    done, elapsed / 1_000_000.0, rps);
         }
 
         if (totalRollouts.get() == 0) {
@@ -142,33 +156,44 @@ public class SmartStrategy implements Strategy {
     private void runRolloutLoop(Game game, int selfIndex, List<MoveCandidate> candidates,
                                 DoubleAdder[] totals, LongAdder[] visits, AtomicInteger totalRollouts,
                                 long deadline, RolloutConfig config) {
-        Random rng = new Random(System.nanoTime() ^ Thread.currentThread().getId());
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        int spins = 0;
         while (System.nanoTime() < deadline) {
+            if (Thread.currentThread().isInterrupted()) {
+                break;
+            }
             int attempt = totalRollouts.getAndIncrement();
             if (attempt >= config.maxRollouts) {
                 break;
             }
-            int candidateIndex = selectCandidateIndex(totals, visits, attempt, rng);
+            int candidateIndex = selectCandidateIndex(totals, visits, rng);
             double value = rolloutCandidate(game, selfIndex, candidates.get(candidateIndex).move, rng, config.plies);
             totals[candidateIndex].add(value);
             visits[candidateIndex].increment();
+            if ((++spins & 0xFF) == 0) {
+                Thread.yield();
+            }
         }
     }
 
-    private int selectCandidateIndex(DoubleAdder[] totals, LongAdder[] visits, int totalVisits, Random rng) {
+    int selectCandidateIndex(DoubleAdder[] totals, LongAdder[] visits, Random rng) {
         int n = visits.length;
+        long total = sumVisits(visits);
         for (int i = 0; i < n; i++) {
             if (visits[i].sum() == 0L) {
                 return i;
             }
         }
-        double logTotal = Math.log(totalVisits + 1.0);
+        if (total <= 0) {
+            return rng.nextInt(n);
+        }
+        double logTotal = Math.log(total);
         double best = Double.NEGATIVE_INFINITY;
         int bestIndex = rng.nextInt(n);
         for (int i = 0; i < n; i++) {
             long count = visits[i].sum();
             if (count <= 0) {
-                return i;
+                continue;
             }
             double avg = totals[i].sum() / count;
             double ucb = avg + UCB_EXPLORATION * Math.sqrt(logTotal / count);
@@ -180,12 +205,30 @@ public class SmartStrategy implements Strategy {
         return bestIndex;
     }
 
+    private long sumVisits(LongAdder[] visits) {
+        long total = 0L;
+        for (LongAdder visit : visits) {
+            total += visit.sum();
+        }
+        return total;
+    }
+
+    private List<MoveCandidate> topCandidates(List<MoveCandidate> candidates, int limit) {
+        if (candidates.size() <= limit) {
+            return candidates;
+        }
+        List<MoveCandidate> copy = new ArrayList<>(candidates);
+        copy.sort((a, b) -> Double.compare(b.score, a.score));
+        return copy.subList(0, Math.max(1, Math.min(limit, copy.size())));
+    }
+
     private double rolloutCandidate(Game game, int selfIndex, Moves firstMove, Random rng, int maxPlies) {
         Game sim = determinizeGame(game, selfIndex, rng);
         if (sim == null) {
-            return Double.NEGATIVE_INFINITY;
+            return -1.0;
         }
         Player simSelf = sim.getPlayers().get(selfIndex);
+        double illegalPenalty = 0.0;
 
         Game.MoveResult result = sim.applyMove(firstMove, simSelf);
         if (!result.isApplied()) {
@@ -193,11 +236,11 @@ public class SmartStrategy implements Strategy {
                 sim.refillHand(simSelf);
                 sim.advanceTurn();
             } else {
-                return Double.NEGATIVE_INFINITY;
+                return -1.0;
             }
         } else {
             if (sim.gameOver()) {
-                return evaluateState(sim, simSelf);
+                return evaluateStateNormalized(sim, simSelf);
             }
             if (result.isEndTurn()) {
                 sim.refillHand(simSelf);
@@ -207,18 +250,19 @@ public class SmartStrategy implements Strategy {
             }
         }
 
+        simulateGreedySelfTurn(sim, simSelf);
         int plies = 0;
-        while (plies < maxPlies && !sim.gameOver()) {
+        while (plies < Math.max(1, maxPlies / 2) && !sim.gameOver()) {
             Player current = sim.getCurrentPlayer();
             Moves move = ROLLOUT_STRATEGY.determineMove(sim, current);
             Game.MoveResult res = sim.applyMove(move, current);
             if (!res.isApplied()) {
                 if (res.isEndTurn()) {
                     sim.refillHand(current);
-                    sim.advanceTurn();
                 } else {
-                    sim.advanceTurn();
+                    illegalPenalty -= 0.1;
                 }
+                sim.advanceTurn();
                 plies++;
                 continue;
             }
@@ -235,7 +279,194 @@ public class SmartStrategy implements Strategy {
             plies++;
         }
 
-        return evaluateState(sim, simSelf);
+        double value = evaluateStateNormalized(sim, simSelf) + illegalPenalty;
+        return clamp(value, -1.0, 1.0);
+    }
+
+    /** Greedyly plays out the rest of simSelf's turn using engine semantics (only discard ends turn). */
+    void simulateGreedySelfTurn(Game sim, Player simSelf) {
+        while (!sim.gameOver()) {
+            Moves best = pickGreedyTurnMove(sim, simSelf);
+            if (best == null) {
+                // No legal build plays; discard to end turn.
+                Moves discard = chooseDiscardMove(sim, simSelf);
+                if (discard == null) {
+                    // Nothing to do.
+                    sim.advanceTurn();
+                    return;
+                }
+                Game.MoveResult res = sim.applyMove(discard, simSelf);
+                sim.refillHand(simSelf);
+                sim.advanceTurn();
+                return;
+            }
+            Game.MoveResult res = sim.applyMove(best, simSelf);
+            if (!res.isApplied()) {
+                sim.advanceTurn();
+                return;
+            }
+            if (sim.gameOver()) {
+                return;
+            }
+            if (res.isEndTurn()) {
+                sim.refillHand(simSelf);
+                sim.advanceTurn();
+                return;
+            }
+            if (simSelf.getHand().isEmpty()) {
+                sim.refillHand(simSelf);
+            }
+        }
+    }
+
+    private Moves pickGreedyTurnMove(Game game, Player player) {
+        int[] expected = expectedNextValues(game.getBoard());
+        // Prefer stock if possible.
+        Card stockTop = player.getStockPile().peekTopCard();
+        if (canPlaceOnAnyBuild(stockTop, expected)) {
+            int b = bestBuildIndex(game, player, stockTop, -1, -1);
+            if (b >= 0) {
+                return new StockMoves('s', b);
+            }
+        }
+        // Discard -> build
+        double bestScore = Double.NEGATIVE_INFINITY;
+        Moves best = null;
+        for (int d = 1; d <= player.SIZE; d++) {
+            DiscardPile dp = player.getDiscardPile(d);
+            Card top = dp.peekTopCard();
+            if (top == null) continue;
+            int b = bestBuildIndex(game, player, top, -1, d);
+            if (b >= 0) {
+                double score = continuationHeuristic(game, player, top, b, true);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new CardMoves('d', d, 'b', b);
+                }
+            }
+        }
+        // Hand -> build
+        Hand hand = player.getHand();
+        for (int h = 1; h <= hand.size(); h++) {
+            Card card = hand.getCard(h);
+            int b = bestBuildIndex(game, player, card, h, -1);
+            if (b >= 0) {
+                double score = continuationHeuristic(game, player, card, b, false);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new CardMoves('h', h, 'b', b);
+                }
+            }
+        }
+        return best;
+    }
+
+    private int bestBuildIndex(Game game, Player player, Card card, int handIndex, int discardIndex) {
+        int[] expected = expectedNextValues(game.getBoard());
+        int best = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
+            BuildPile bp = game.getBuildPile(b);
+            if (!bp.canPlaceCard(card)) {
+                continue;
+            }
+            double score = continuationHeuristic(game, player, card, b, handIndex == -1);
+            score += pileCompletionBonus(bp, card);
+            score += nextResourceBonus(game, player, b, expected, handIndex, discardIndex);
+            if (card.isWild() && player.getStockPile().peekTopCard() == card) {
+                score -= 30.0;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = b;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Estimate how much playing this card to build pile b helps continue the turn.
+     * Prefers stock (if flagged), piles that reset soon, and enabling follow-up plays.
+     */
+    private double continuationHeuristic(Game game, Player player, Card card, int buildIndex, boolean fromStockOrDiscard) {
+        int[] expected = expectedNextValues(game.getBoard());
+        int nextVal = nextExpected(expected[buildIndex]);
+        double score = 0.0;
+        if (fromStockOrDiscard) {
+            score += 600.0; // bias to clear stock/discard first
+            if (player.getStockPile().size() <= 2) {
+                score += 300.0; // push to finish stock
+            }
+        }
+        if (card.isWild()) {
+            score -= 5.0; // conserve wilds slightly
+        }
+        // Reward if this play makes stock immediately playable
+        Card stockTop = player.getStockPile().peekTopCard();
+        if (matchesValue(stockTop, nextVal)) {
+            score += 600.0;
+        }
+        if (matchesValue(stockTop, card != null && !card.isWild() ? card.getCardNumber() : -1)) {
+            score += 400.0;
+        }
+        // Reward if hand/discard tops align with nextVal
+        score += followUpPotential(player, nextVal);
+        // Small bonus for leaving pile near reset (encourages cycle)
+        if (expected[buildIndex] >= 10) {
+            score += 40.0;
+        }
+        return score;
+    }
+
+    private double followUpPotential(Player player, int nextVal) {
+        double score = 0.0;
+        Hand hand = player.getHand();
+        for (int h = 1; h <= hand.size(); h++) {
+            if (matchesValue(hand.getCard(h), nextVal)) {
+                score += 90.0;
+            }
+        }
+        for (int d = 1; d <= player.SIZE; d++) {
+            if (matchesValue(player.getDiscardPile(d).peekTopCard(), nextVal)) {
+                score += 80.0;
+            }
+        }
+        return score;
+    }
+
+    private double pileCompletionBonus(BuildPile bp, Card card) {
+        if (bp.size() == 11) {
+            return 260.0; // completes pile, resets to 1 and frees more plays
+        }
+        if (card.isWild() && bp.expectedNextValue() == 12) {
+            return 150.0;
+        }
+        return 0.0;
+    }
+
+    private double nextResourceBonus(Game game, Player player, int buildIndex, int[] expected, int handIndex, int discardIndex) {
+        int nextVal = nextExpected(expected[buildIndex]);
+        double score = 0.0;
+        // Hand follow-ups
+        Hand hand = player.getHand();
+        for (int h = 1; h <= hand.size(); h++) {
+            if (h == handIndex) continue;
+            if (matchesValue(hand.getCard(h), nextVal)) {
+                score += 60.0;
+            }
+        }
+        // Discard follow-ups
+        for (int d = 1; d <= player.SIZE; d++) {
+            if (d == discardIndex) continue;
+            if (matchesValue(player.getDiscardPile(d).peekTopCard(), nextVal)) {
+                score += 50.0;
+            }
+        }
+        // Stock follow-up
+        if (matchesValue(player.getStockPile().peekTopCard(), nextVal)) {
+            score += 100.0;
+        }
+        return score;
     }
 
     private Game determinizeGame(Game game, int selfIndex, Random rng) {
@@ -277,12 +508,15 @@ public class SmartStrategy implements Strategy {
         Arrays.fill(remainingNumbers, COPIES_PER_NUMBER);
         int remainingWild = TOTAL_WILDS;
 
-        Board board = game.getBoard();
-        for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
-            for (Card card : board.getBuildPile(i).getPile()) {
-                remainingWild = decrementRemaining(card, remainingNumbers, remainingWild);
-            }
+        VisibleTally visible = tallyVisible(game, game.getPlayers().get(selfIndex));
+        for (int value = 1; value <= MAX_NUMBER; value++) {
+            remainingNumbers[value] = Math.max(0, remainingNumbers[value] - visible.numbers[value]);
         }
+        remainingWild = Math.max(0, remainingWild - visible.wild);
+
+        // Completed pile cards are already recorded while they were visible on build piles; keep them out of the pool
+        // to avoid double-counting because they remain in the completed pile for recycling.
+        Board board = game.getBoard();
         for (Card card : board.getCompletedPile()) {
             remainingWild = decrementRemaining(card, remainingNumbers, remainingWild);
         }
@@ -290,32 +524,10 @@ public class SmartStrategy implements Strategy {
         List<Player> players = game.getPlayers();
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
-            for (int d = 1; d <= p.SIZE; d++) {
-                for (Card card : p.getDiscardPile(d).getPile()) {
-                    remainingWild = decrementRemaining(card, remainingNumbers, remainingWild);
-                }
-            }
-            Card stockTop = p.getStockPile().peekTopCard();
-            remainingWild = decrementRemaining(stockTop, remainingNumbers, remainingWild);
-            if (i == selfIndex) {
-                for (Card card : p.getHand().getPile()) {
-                    remainingWild = decrementRemaining(card, remainingNumbers, remainingWild);
-                }
-            }
+            // Hidden stock (except the visible top) remains unknown.
         }
 
-        List<Card> pool = new ArrayList<>();
-        for (int value = 1; value <= MAX_NUMBER; value++) {
-            int count = remainingNumbers[value];
-            for (int i = 0; i < count; i++) {
-                pool.add(new Card(value, Card.CardColor.RED));
-            }
-        }
-        for (int i = 0; i < remainingWild; i++) {
-            pool.add(new Card(-1, Card.CardColor.WILD));
-        }
-        Collections.shuffle(pool, rng);
-        return pool;
+        return buildPoolFromCounts(remainingNumbers, remainingWild, rng);
     }
 
     private int decrementRemaining(Card card, int[] remainingNumbers, int remainingWild) {
@@ -330,6 +542,36 @@ public class SmartStrategy implements Strategy {
             remainingNumbers[number]--;
         }
         return remainingWild;
+    }
+
+    private static final Card[] SHARED_NUMBERS = buildSharedNumbers();
+    private static final Card SHARED_WILD = new Card(-1, Card.CardColor.WILD);
+
+    private static Card[] buildSharedNumbers() {
+        Card[] cards = new Card[MAX_NUMBER + 1];
+        for (int i = 1; i <= MAX_NUMBER; i++) {
+            cards[i] = new Card(i, Card.CardColor.RED);
+        }
+        return cards;
+    }
+
+    private List<Card> buildPoolFromCounts(int[] remainingNumbers, int remainingWild, Random rng) {
+        int total = remainingWild;
+        for (int i = 1; i <= MAX_NUMBER; i++) {
+            total += remainingNumbers[i];
+        }
+        List<Card> pool = new ArrayList<>(total);
+        for (int value = 1; value <= MAX_NUMBER; value++) {
+            int count = remainingNumbers[value];
+            for (int i = 0; i < count; i++) {
+                pool.add(SHARED_NUMBERS[value]);
+            }
+        }
+        for (int i = 0; i < remainingWild; i++) {
+            pool.add(SHARED_WILD);
+        }
+        Collections.shuffle(pool, rng);
+        return pool;
     }
 
     private void copyPile(DiscardPile source, DiscardPile target) {
@@ -437,6 +679,12 @@ public class SmartStrategy implements Strategy {
                 - opponentPlayableStock * 180.0
                 - opponentLowStockPressure * 45.0;
         return clamp(value, -TERMINAL_SCORE, TERMINAL_SCORE);
+    }
+
+    private double evaluateStateNormalized(Game game, Player self) {
+        double raw = evaluateState(game, self);
+        double normalized = raw / TERMINAL_SCORE;
+        return clamp(normalized, -1.0, 1.0);
     }
 
     private static double clamp(double value, double min, double max) {
@@ -611,9 +859,11 @@ public class SmartStrategy implements Strategy {
         double bestScore = Double.NEGATIVE_INFINITY;
         int bestHandIndex = 1;
         int bestDiscardIndex = 1;
+        boolean hasNonWild = hand.getPile().stream().anyMatch(c -> !c.isWild());
 
         for (int h = 1; h <= hand.size(); h++) {
             Card card = hand.getCard(h);
+            boolean isWild = card.isWild();
             double usefulness = usefulnessScore(card, expected);
 
             for (int d = 1; d <= player.SIZE; d++) {
@@ -621,8 +871,10 @@ public class SmartStrategy implements Strategy {
                 Card top = dp.peekTopCard();
                 double topUsefulness = top == null ? -1000.0 : usefulnessScore(top, expected);
 
-                double penalty = Math.max(0.0, topUsefulness - usefulness) * 2.0;
-                double score = -usefulness - penalty - dp.size();
+                double coverPenalty = Math.max(0.0, topUsefulness - usefulness);
+                double runBonus = top == null ? 0.0 : -cyclicDistance(top, card) * 2.0;
+                double wildPenalty = (isWild && hasNonWild) ? 150.0 : 0.0;
+                double score = -usefulness - coverPenalty - dp.size() + runBonus - wildPenalty;
 
                 if (score > bestScore) {
                     bestScore = score;
@@ -721,6 +973,19 @@ public class SmartStrategy implements Strategy {
             score -= 20.0 * countOpponentsNeeding(game, self, expectedAfter);
         }
         return score;
+    }
+
+    private static int cyclicDistance(Card top, Card incoming) {
+        if (top == null || incoming == null || top.isWild() || incoming.isWild()) {
+            return 6;
+        }
+        int t = top.getCardNumber();
+        int v = incoming.getCardNumber();
+        int diff = v - t;
+        if (diff < 0) {
+            diff += MAX_NUMBER + 1;
+        }
+        return diff;
     }
 
     private static double countOpponentsNeeding(Game game, Player self, int value) {
@@ -827,83 +1092,34 @@ public class SmartStrategy implements Strategy {
     }
 
     private int remainingUnknownCards() {
-        int remaining = TOTAL_CARDS - seenCards.size();
+        int remaining = TOTAL_CARDS - seenTotal;
         return Math.max(0, remaining);
     }
 
-    private void observeVisibleCards(Game game, Player self) {
+    VisibleTally tallyVisible(Game game, Player self) {
+        VisibleTally tally = new VisibleTally();
         Board board = game.getBoard();
-        if (board != lastObservedBoard || isFreshRound(game, board)) {
-            resetSeenState(board);
-        }
+
         for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
             for (Card card : board.getBuildPile(i).getPile()) {
-                recordCard(card);
+                tally.record(card);
             }
         }
 
         for (Player player : game.getPlayers()) {
             for (int d = 1; d <= player.SIZE; d++) {
                 for (Card card : player.getDiscardPile(d).getPile()) {
-                    recordCard(card);
+                    tally.record(card);
                 }
             }
-            recordCard(player.getStockPile().peekTopCard());
+            tally.record(player.getStockPile().peekTopCard());
         }
 
         for (Card card : self.getHand().getPile()) {
-            recordCard(card);
+            tally.record(card);
         }
-    }
 
-    private void resetSeenState(Board board) {
-        seenCards.clear();
-        Arrays.fill(seenNumbers, 0);
-        seenWild = 0;
-        lastObservedBoard = board;
-    }
-
-    private boolean isFreshRound(Game game, Board board) {
-        int initialStock = initialStockSize(game);
-        if (board.getCompletedPileSize() != 0) {
-            return false;
-        }
-        for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
-            if (board.getBuildPile(i).size() != 0) {
-                return false;
-            }
-        }
-        for (Player player : game.getPlayers()) {
-            if (player.getStockPile().size() != initialStock) {
-                return false;
-            }
-            for (int d = 1; d <= player.SIZE; d++) {
-                if (player.getDiscardPile(d).size() != 0) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private int initialStockSize(Game game) {
-        return game.getPlayers().size() <= 4 ? 30 : 20;
-    }
-
-    private void recordCard(Card card) {
-        if (card == null) {
-            return;
-        }
-        if (seenCards.add(card)) {
-            if (card.isWild()) {
-                seenWild++;
-            } else {
-                int number = card.getCardNumber();
-                if (number >= 1 && number <= MAX_NUMBER) {
-                    seenNumbers[number]++;
-                }
-            }
-        }
+        return tally;
     }
 
     private static class MoveCandidate {
@@ -913,6 +1129,28 @@ public class SmartStrategy implements Strategy {
         private MoveCandidate(Moves move, double score) {
             this.move = move;
             this.score = score;
+        }
+    }
+
+    /** Deterministic counting of visible cards; avoids relying on Card identity. */
+    static final class VisibleTally {
+        final int[] numbers = new int[MAX_NUMBER + 1];
+        int wild;
+        int total;
+
+        void record(Card card) {
+            if (card == null) {
+                return;
+            }
+            total++;
+            if (card.isWild()) {
+                wild++;
+                return;
+            }
+            int number = card.getCardNumber();
+            if (number >= 1 && number <= MAX_NUMBER) {
+                numbers[number]++;
+            }
         }
     }
 

@@ -18,7 +18,7 @@ import java.util.HashMap;
 
 
 public class Game {
-    public static final int WINNING_SCORE = 900;
+    public static final int WINNING_SCORE = 500;
     private static final int ROUND_WIN_POINTS = 25;
     private static final int STOCK_CARD_POINTS = 5;
 
@@ -29,6 +29,8 @@ public class Game {
     private RoundResult lastRoundResult;
 
     private Board board;
+    private long stateVersion;
+    private long progressVersion;
 
     public Game(List<Player> players) {
         if (players == null || players.size() < 2 || players.size() > 6) {
@@ -117,6 +119,7 @@ public class Game {
                 if (!board.putCard(b, c)) {
                     throw new IllegalMoveException("Move rejected by build pile.");
                 }
+                markProgress();
                 return MoveResult.applied(false);
             }
 
@@ -132,6 +135,7 @@ public class Game {
                             validateDiscardIndex(p, cm.getToIndex());
                             Card c = p.getHand().takeCard(cm.getFromIndex());
                             p.getDiscardPile(cm.getToIndex()).discard(c);
+                            markProgress();
                             return MoveResult.applied(true);
                         }
 
@@ -148,6 +152,7 @@ public class Game {
                             if (!board.putCard(buildIndex, c)) {
                                 throw new IllegalMoveException("Move rejected by build pile.");
                             }
+                            markProgress();
                             return MoveResult.applied(false);
                         }
 
@@ -172,6 +177,7 @@ public class Game {
                         if (!board.putCard(buildIndex, c)) {
                             throw new IllegalMoveException("Move rejected by build pile.");
                         }
+                        markProgress();
                         return MoveResult.applied(false);
                     }
                     default:
@@ -204,6 +210,7 @@ public class Game {
             return;
         }
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        markStateChange();
     }
 
     public void startNewRound(Player startingPlayer) {
@@ -222,6 +229,7 @@ public class Game {
 
         roundScored = false;
         lastRoundResult = null;
+        markProgress();
     }
 
     /** Executes a single player's turn. */
@@ -232,7 +240,7 @@ public class Game {
         Player currentPlayer = getCurrentPlayer();
         currentPlayer.makeMove(this);
         if (!gameOver()) {
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            advanceTurn();
         }
     }
 
@@ -270,6 +278,18 @@ public class Game {
         return lastRoundResult;
     }
 
+    public RoundResult resolveStalemate() {
+        if (roundScored && lastRoundResult != null) {
+            return lastRoundResult;
+        }
+        Player winner = pickStalemateWinner();
+        int points = calculateRoundScore(winner);
+        addScore(winner, points);
+        roundScored = true;
+        lastRoundResult = new RoundResult(winner, points, getScore(winner));
+        return lastRoundResult;
+    }
+
     public boolean isMatchOver() {
         return getMatchWinner() != null;
     }
@@ -295,6 +315,14 @@ public class Game {
         return Collections.unmodifiableMap(scores);
     }
 
+    public long getStateVersion() {
+        return stateVersion;
+    }
+
+    public long getProgressVersion() {
+        return progressVersion;
+    }
+
     private Card drawCardOrThrow() {
         Card card = board.draw();
         if (card == null) {
@@ -304,12 +332,17 @@ public class Game {
     }
 
     public void refillHand(Player player) {
+        int drawnCount = 0;
         while (player.getHand().size() < 5) {
             Card drawn = board.draw();
             if (drawn == null) {
                 break;
             }
             player.getHand().draw(drawn);
+            drawnCount++;
+        }
+        if (drawnCount > 0) {
+            markProgress();
         }
     }
 
@@ -336,8 +369,33 @@ public class Game {
         return points;
     }
 
+    private Player pickStalemateWinner() {
+        Player best = null;
+        int bestStock = Integer.MAX_VALUE;
+        for (Player player : players) {
+            int stockSize = player.getStockPile().size();
+            if (stockSize < bestStock) {
+                bestStock = stockSize;
+                best = player;
+            }
+        }
+        if (best == null && !players.isEmpty()) {
+            return players.get(0);
+        }
+        return best;
+    }
+
     private void addScore(Player player, int points) {
         scores.put(player, getScore(player) + points);
+    }
+
+    private void markProgress() {
+        progressVersion++;
+        stateVersion++;
+    }
+
+    private void markStateChange() {
+        stateVersion++;
     }
 
     private BuildPile getBuildPileChecked(int index) {
