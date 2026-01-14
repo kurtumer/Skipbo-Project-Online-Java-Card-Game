@@ -59,7 +59,7 @@ public class Board {
      * @return
      */
     public List<Card> getDrawPile() {
-        return drawPile.getPile();
+        return Collections.unmodifiableList(drawPile.getPile());
     }
 
     /**
@@ -67,7 +67,22 @@ public class Board {
      * @return
      */
     public List<Card> getCompletedPile() {
-        return completedPile.getPile();
+        return Collections.unmodifiableList(completedPile.getPile());
+    }
+
+    /** Clears the draw pile (primarily for tests). */
+    public void clearDrawPile() {
+        drawPile.clear();
+    }
+
+    /** Replaces the draw pile contents with the provided cards in order. */
+    public void replaceDrawPile(List<Card> cards) {
+        Objects.requireNonNull(cards, "cards");
+        drawPile.clear();
+        List<Card> snapshot = new ArrayList<>(cards);
+        for (Card card : snapshot) {
+            drawPile.draw(card);
+        }
     }
 
     /** @return true if placed, false if illegal */

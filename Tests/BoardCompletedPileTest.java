@@ -14,7 +14,7 @@ public class BoardCompletedPileTest {
     @BeforeEach
     void setUp() {
         board = new Board(new DrawPile());
-        board.getDrawPile().clear();
+        board.clearDrawPile();
     }
 
     @Test

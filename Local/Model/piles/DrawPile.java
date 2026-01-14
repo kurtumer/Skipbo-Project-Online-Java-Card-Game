@@ -6,9 +6,15 @@ import java.util.Collections;
 
 public class DrawPile extends Pile {
     public DrawPile() {
+        this(true);
+    }
+
+    private DrawPile(boolean initDeck) {
         super();
-        createMainDeck();
-        shuffle();
+        if (initDeck) {
+            createMainDeck();
+            shuffle();
+        }
     }
 
     @Override
@@ -44,8 +50,7 @@ public class DrawPile extends Pile {
      * @return
      */
     public DrawPile deepCopy() {
-        DrawPile copy = new DrawPile();  // will create main deck -> we must wipe it
-        copy.pile.clear();               // IMPORTANT: remove the freshly created deck
+        DrawPile copy = new DrawPile(false);
         copy.pile.addAll(this.pile);     // copy current state (order preserved)
         return copy;
     }

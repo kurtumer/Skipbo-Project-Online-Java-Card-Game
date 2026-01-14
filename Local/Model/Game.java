@@ -48,6 +48,10 @@ public class Game {
     }
 
     private Game(List<Player> players, Board board, int currentPlayerIndex) {
+        this(players, board, currentPlayerIndex, null);
+    }
+
+    private Game(List<Player> players, Board board, int currentPlayerIndex, Map<String, Integer> scoreByName) {
         if (players == null || players.size() < 2 || players.size() > 6) {
             throw new IllegalNumberOfPlayersException("Game needs 2–6 players");
         }
@@ -56,7 +60,11 @@ public class Game {
         this.currentPlayerIndex = Math.max(0, Math.min(currentPlayerIndex, this.players.size() - 1));
         this.scores = new HashMap<>();
         for (Player player : this.players) {
-            this.scores.put(player, 0);
+            int score = 0;
+            if (scoreByName != null) {
+                score = scoreByName.getOrDefault(player.getName(), 0);
+            }
+            this.scores.put(player, score);
         }
         this.roundScored = false;
         this.lastRoundResult = null;
@@ -64,6 +72,11 @@ public class Game {
 
     public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex) {
         return new Game(players, board, currentPlayerIndex);
+    }
+
+    public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex,
+                                        Map<String, Integer> scoreByName) {
+        return new Game(players, board, currentPlayerIndex, scoreByName);
     }
 
     public BuildPile getBuildPile(int index) {
@@ -115,10 +128,10 @@ public class Game {
                     throw new IllegalMoveException("Cannot place stock card on build pile " + (b + 1) + ".");
                 }
 
-                Card c = p.getStockPile().playCard();
-                if (!board.putCard(b, c)) {
+                if (!board.putCard(b, top)) {
                     throw new IllegalMoveException("Move rejected by build pile.");
                 }
+                p.getStockPile().playCard();
                 markProgress();
                 return MoveResult.applied(false);
             }
@@ -148,10 +161,10 @@ public class Game {
                                 throw new IllegalMoveException("Cannot place that card on build pile " + (buildIndex + 1) + ".");
                             }
 
-                            Card c = p.getHand().takeCard(cm.getFromIndex());
-                            if (!board.putCard(buildIndex, c)) {
+                            if (!board.putCard(buildIndex, peek)) {
                                 throw new IllegalMoveException("Move rejected by build pile.");
                             }
+                            p.getHand().takeCard(cm.getFromIndex());
                             markProgress();
                             return MoveResult.applied(false);
                         }
@@ -161,6 +174,9 @@ public class Game {
                     case 'd': {
                         validateDiscardIndex(p, cm.getFromIndex());
                         DiscardPile dp = p.getDiscardPile(cm.getFromIndex());
+                        if (to != 'b') {
+                            throw new InvalidMoveException("Unknown target pile: " + to);
+                        }
                         int buildIndex = cm.getToIndex();
                         BuildPile buildPile = getBuildPileChecked(buildIndex);
 
@@ -173,10 +189,10 @@ public class Game {
                             throw new IllegalMoveException("Cannot place discard card on build pile " + (buildIndex + 1) + ".");
                         }
 
-                        Card c = dp.takeTop();
-                        if (!board.putCard(buildIndex, c)) {
+                        if (!board.putCard(buildIndex, top)) {
                             throw new IllegalMoveException("Move rejected by build pile.");
                         }
+                        dp.takeTop();
                         markProgress();
                         return MoveResult.applied(false);
                     }
