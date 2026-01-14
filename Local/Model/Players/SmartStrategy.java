@@ -33,17 +33,17 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 10000L);
+            readLongProperty("skipbo.rollout.ms", 12000L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 20000);
+            readIntProperty("skipbo.rollout.max", 22000);
     private static final int ROLLOUT_PLIES =
-            readIntProperty("skipbo.rollout.plies", 48);
+            readIntProperty("skipbo.rollout.plies", 56);
     private static final double ROLLOUT_SCORE_WEIGHT = 0.28;
     private static final double UCB_EXPLORATION = 1.7;
     private static final Strategy ROLLOUT_STRATEGY = new HeuristicRolloutStrategy();
     private static final int ROLLOUT_THREADS = Math.max(1, readIntProperty(
             "skipbo.rollout.threads",
-            Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors()))
+            Math.max(1, Runtime.getRuntime().availableProcessors())
     ));
     private static final boolean ROLLOUT_BENCH = Boolean.getBoolean("skipbo.rollout.bench");
     private static final ExecutorService ROLLOUT_POOL = Executors.newFixedThreadPool(
@@ -967,12 +967,18 @@ public class SmartStrategy implements Strategy {
     private static double blockOpponentScore(Game game, Player self, int expectedBefore, int expectedAfter) {
         double score = 0.0;
         if (expectedBefore >= 1 && expectedBefore <= MAX_NUMBER) {
-            // Strongly prefer moves that consume a number opponents are waiting on (esp. small stocks).
-            score += 120.0 * countOpponentsNeeding(game, self, expectedBefore);
+            // Prefer moves that consume a number opponents need on their stock top.
+            score += 70.0 * countOpponentsNeeding(game, self, expectedBefore);
         }
         if (expectedAfter >= 1 && expectedAfter <= MAX_NUMBER) {
-            // Heavily penalize leaving a number opponents can immediately use.
-            score -= 80.0 * countOpponentsNeeding(game, self, expectedAfter);
+            // Penalize leaving a number opponents can immediately use.
+            score -= 50.0 * countOpponentsNeeding(game, self, expectedAfter);
+        }
+        if (score > 300.0) {
+            return 300.0;
+        }
+        if (score < -300.0) {
+            return -300.0;
         }
         return score;
     }
@@ -998,17 +1004,11 @@ public class SmartStrategy implements Strategy {
             }
             int stockSize = p.getStockPile().size();
             // Smaller stock piles are more urgent to block.
-            double pressure = 1.0 + Math.max(0, 6 - stockSize) * 0.6;
+            double pressure = 1.0 + Math.max(0, 6 - stockSize) * 0.5;
             Card stockTop = p.getStockPile().peekTopCard();
             if (matchesValue(stockTop, value)) {
-                double stockBias = stockSize <= 3 ? 2.5 : 1.5;
+                double stockBias = stockSize <= 3 ? 2.0 : 1.3;
                 count += stockBias * pressure;
-            }
-            for (int d = 1; d <= p.SIZE; d++) {
-                Card top = p.getDiscardPile(d).peekTopCard();
-                if (matchesValue(top, value)) {
-                    count += 1.2 * pressure;
-                }
             }
         }
         return count;

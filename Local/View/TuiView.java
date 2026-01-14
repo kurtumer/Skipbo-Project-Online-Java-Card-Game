@@ -13,7 +13,20 @@ import java.io.PrintStream;
 
 public class TuiView {
     public static void printBoard(PrintStream out, Game game) {
+        printBoard(out, game, null);
+    }
+
+    public static void printBoard(PrintStream out, Game game, String handFocusName) {
         Player currentPlayer = game.getPlayers().get(game.getCurrentPlayerIndex());
+        boolean focusEnabled = false;
+        if (handFocusName != null) {
+            for (Player player : game.getPlayers()) {
+                if (handFocusName.equals(player.getName())) {
+                    focusEnabled = true;
+                    break;
+                }
+            }
+        }
 
         out.println();
         out.println("===== Skip-Bo =====");
@@ -54,7 +67,10 @@ public class TuiView {
             }
             out.println();
 
-            if (isCurrent) {
+            boolean showHand = focusEnabled
+                    ? handFocusName.equals(player.getName())
+                    : isCurrent;
+            if (showHand) {
                 printHand(out, player.getHand());
             }
         }
