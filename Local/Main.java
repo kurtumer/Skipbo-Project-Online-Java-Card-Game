@@ -6,7 +6,10 @@ import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 import Local.View.TuiView;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public class Main {
     public static void main(String[] args){
@@ -36,5 +39,20 @@ public class Main {
         }
 
         System.out.println("\nMatch over! Winner: " + game.getMatchWinner().getName());
+        printFinalStandings(game);
+    }
+
+    private static void printFinalStandings(Game game) {
+        List<Map.Entry<Player, Integer>> entries = new ArrayList<>(game.getScores().entrySet());
+        entries.sort(Comparator.<Map.Entry<Player, Integer>>comparingInt(Map.Entry::getValue)
+                .reversed()
+                .thenComparing(entry -> entry.getKey().getName()));
+
+        System.out.println("\nFinal standings:");
+        int place = 1;
+        for (Map.Entry<Player, Integer> entry : entries) {
+            System.out.println(place + ") " + entry.getKey().getName() + " - " + entry.getValue());
+            place++;
+        }
     }
 }

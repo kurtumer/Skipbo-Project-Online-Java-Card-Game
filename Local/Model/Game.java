@@ -18,7 +18,7 @@ import java.util.HashMap;
 
 
 public class Game {
-    public static final int WINNING_SCORE = 500;
+    public static final int WINNING_SCORE = 900;
     private static final int ROUND_WIN_POINTS = 25;
     private static final int STOCK_CARD_POINTS = 5;
 
