@@ -33,9 +33,9 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 1800L);
+            readLongProperty("skipbo.rollout.ms", 10000L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 4000);
+            readIntProperty("skipbo.rollout.max", 20000);
     private static final int ROLLOUT_PLIES =
             readIntProperty("skipbo.rollout.plies", 48);
     private static final double ROLLOUT_SCORE_WEIGHT = 0.28;
@@ -967,10 +967,12 @@ public class SmartStrategy implements Strategy {
     private static double blockOpponentScore(Game game, Player self, int expectedBefore, int expectedAfter) {
         double score = 0.0;
         if (expectedBefore >= 1 && expectedBefore <= MAX_NUMBER) {
-            score += 40.0 * countOpponentsNeeding(game, self, expectedBefore);
+            // Strongly prefer moves that consume a number opponents are waiting on (esp. small stocks).
+            score += 120.0 * countOpponentsNeeding(game, self, expectedBefore);
         }
         if (expectedAfter >= 1 && expectedAfter <= MAX_NUMBER) {
-            score -= 20.0 * countOpponentsNeeding(game, self, expectedAfter);
+            // Heavily penalize leaving a number opponents can immediately use.
+            score -= 80.0 * countOpponentsNeeding(game, self, expectedAfter);
         }
         return score;
     }
@@ -995,15 +997,17 @@ public class SmartStrategy implements Strategy {
                 continue;
             }
             int stockSize = p.getStockPile().size();
-            double pressure = 1.0 + Math.max(0, 6 - stockSize) * 0.35;
+            // Smaller stock piles are more urgent to block.
+            double pressure = 1.0 + Math.max(0, 6 - stockSize) * 0.6;
             Card stockTop = p.getStockPile().peekTopCard();
             if (matchesValue(stockTop, value)) {
-                count += 1.5 * pressure;
+                double stockBias = stockSize <= 3 ? 2.5 : 1.5;
+                count += stockBias * pressure;
             }
             for (int d = 1; d <= p.SIZE; d++) {
                 Card top = p.getDiscardPile(d).peekTopCard();
                 if (matchesValue(top, value)) {
-                    count += pressure;
+                    count += 1.2 * pressure;
                 }
             }
         }
