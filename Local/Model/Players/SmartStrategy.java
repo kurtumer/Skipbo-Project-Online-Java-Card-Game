@@ -54,11 +54,25 @@ public class SmartStrategy implements Strategy {
     private int seenWild;
     private Board lastObservedBoard;
 
+
+    /**
+     * Returns the strategy name.
+     *
+     * @return NAME the strategy name
+     */
     @Override
     public String getName() {
         return NAME;
     }
 
+
+    /**
+     * Determines the next move for a player in the current game state.
+     *
+     * @param game   the current game state
+     * @param player the player making the decision
+     * @return the chosen move, or null if no move can be produced
+     */
     @Override
     public Moves determineMove(Game game, Player player) {
         observeVisibleCards(game, player);
@@ -79,6 +93,15 @@ public class SmartStrategy implements Strategy {
         return chooseDiscardMove(game, player);
     }
 
+
+    /**
+     * Attempts to select a move using Monte Carlo rollouts.
+     *
+     * @param game       current game state
+     * @param player     the decision maker
+     * @param candidates pre-scored candidate moves
+     * @return the chosen move from rollouts, or null if rollouts are not used/available
+     */
     private Moves pickMonteCarloMove(Game game, Player player, List<MoveCandidate> candidates) {
         if (candidates.size() <= 1) {
             return null;
@@ -139,6 +162,19 @@ public class SmartStrategy implements Strategy {
         return candidates.get(bestIndex).move;
     }
 
+
+    /**
+     * Worker loop that performs Monte Carlo rollouts until the time budget or rollout limit is reached.
+     *
+     * @param game          the real game state (used as a template for determinization)
+     * @param selfIndex     the index of the "self" player within game.getPlayers()
+     * @param candidates    candidate moves being evaluated
+     * @param totals        per-candidate accumulated rollout values
+     * @param visits        per-candidate visit counts
+     * @param totalRollouts global rollout counter across all threads
+     * @param deadline      absolute deadline (in System.nanoTime() units)
+     * @param config        rollout configuration (budget, max rollouts, plies, weighting)
+     */
     private void runRolloutLoop(Game game, int selfIndex, List<MoveCandidate> candidates,
                                 DoubleAdder[] totals, LongAdder[] visits, AtomicInteger totalRollouts,
                                 long deadline, RolloutConfig config) {
@@ -154,6 +190,17 @@ public class SmartStrategy implements Strategy {
             visits[candidateIndex].increment();
         }
     }
+
+
+    /**
+     * Selects which candidate move to evaluate next during rollouts.
+     *
+     * @param totals      per-candidate accumulated rollout values
+     * @param visits      per-candidate visit counters
+     * @param totalVisits total number of rollout attempts so far
+     * @param rng         random source used to break ties / choose a default index
+     * @return the selected candidate index in the range [0, candidates.size())
+     */
 
     private int selectCandidateIndex(DoubleAdder[] totals, LongAdder[] visits, int totalVisits, Random rng) {
         int n = visits.length;
@@ -179,6 +226,19 @@ public class SmartStrategy implements Strategy {
         }
         return bestIndex;
     }
+
+
+    /**
+     * Performs a single rollout simulation starting with a specific first move.
+     *
+     * @param game      the real game state (used only as a template for determinization)
+     * @param selfIndex index of the simulated "self" player
+     * @param firstMove the candidate move being evaluated
+     * @param rng       randomness used for determinization and rollout variation
+     * @param maxPlies  maximum number of plies to simulate after the first move
+     * @return a numeric value where higher is better for self;
+     *         returns NEGATIVE_INFINITY if the rollout cannot be constructed or starts illegally
+     */
 
     private double rolloutCandidate(Game game, int selfIndex, Moves firstMove, Random rng, int maxPlies) {
         Game sim = determinizeGame(game, selfIndex, rng);
@@ -238,6 +298,16 @@ public class SmartStrategy implements Strategy {
         return evaluateState(sim, simSelf);
     }
 
+
+    /**
+     * Creates a determinized simulation game for imperfect-information rollouts.
+     *
+     * @param game      the real game state
+     * @param selfIndex index of the "self" player in game.getPlayers()
+     * @param rng       random source used to shuffle/assign unknown cards
+     * @return a new Game instance suitable for rollouts, or null if determinization fails
+     */
+
     private Game determinizeGame(Game game, int selfIndex, Random rng) {
         Board boardCopy = game.getBoard().deepCopy();
         List<Player> originalPlayers = game.getPlayers();
@@ -271,6 +341,16 @@ public class SmartStrategy implements Strategy {
 
         return Game.createSimulation(simPlayers, boardCopy, game.getCurrentPlayerIndex());
     }
+
+
+    /**
+     * Builds the pool of cards that are unknown from the perspective of selfIndex.
+     *
+     * @param game      the real game state
+     * @param selfIndex index of the player whose hand is treated as known information
+     * @param rng       randomness for shuffling the resulting pool
+     * @return a shuffled list of unknown cards available for determinization
+     */
 
     private List<Card> buildUnknownPool(Game game, int selfIndex, Random rng) {
         int[] remainingNumbers = new int[MAX_NUMBER + 1];
@@ -318,6 +398,15 @@ public class SmartStrategy implements Strategy {
         return pool;
     }
 
+    /**
+     * Updates the remaining-deck counters by removing one occurrence of the given card (if possible).
+     *
+     * @param card             the card to account for (may be null)
+     * @param remainingNumbers remaining counts for numbered cards 1..12
+     * @param remainingWild    remaining wild card count
+     * @return the updated remaining wild count
+     */
+
     private int decrementRemaining(Card card, int[] remainingNumbers, int remainingWild) {
         if (card == null) {
             return remainingWild;
@@ -332,6 +421,14 @@ public class SmartStrategy implements Strategy {
         return remainingWild;
     }
 
+
+    /**
+     * Copies all cards from source into target, keeping order.
+     *
+     * @param source the source discard pile
+     * @param target the target discard pile (cleared before copying)
+     */
+
     private void copyPile(DiscardPile source, DiscardPile target) {
         target.clear();
         for (Card card : source.getPile()) {
@@ -339,12 +436,29 @@ public class SmartStrategy implements Strategy {
         }
     }
 
+
+    /**
+     * Copies all cards from source into target, keeping order.
+     *
+     * @param source the source hand
+     * @param target the target hand (cleared before copying)
+     */
+
     private void copyPile(Hand source, Hand target) {
         target.clear();
         for (Card card : source.getPile()) {
             target.draw(copyCard(card));
         }
     }
+
+
+    /**
+     * Fills a hand with up to count cards drawn from the unknown pool.
+     *
+     * @param target the hand to fill (cleared first)
+     * @param pool   the pool of unknown cards (cards are removed from the end)
+     * @param count  number of cards to attempt to draw
+     */
 
     private void fillFromPool(Hand target, List<Card> pool, int count) {
         target.clear();
@@ -356,6 +470,15 @@ public class SmartStrategy implements Strategy {
             target.draw(card);
         }
     }
+
+
+    /**
+     * Fills a simulated stock pile using the unknown pool while preserving the real stock top card.
+     *
+     * @param target simulated stock pile (cleared first)
+     * @param source real stock pile used for sizing and visible top card
+     * @param pool   unknown-card pool used to fill hidden stock cards
+     */
 
     private void fillStockFromPool(Local.Model.piles.StockPile target, Local.Model.piles.StockPile source,
                                    List<Card> pool) {
@@ -378,6 +501,14 @@ public class SmartStrategy implements Strategy {
         }
     }
 
+
+    /**
+     * Draws one card from the unknown pool.
+     *
+     * @param pool unknown-card pool
+     * @return the drawn card, or null if the pool is empty
+     */
+
     private Card drawFromPool(List<Card> pool) {
         if (!pool.isEmpty()) {
             return pool.remove(pool.size() - 1);
@@ -385,12 +516,29 @@ public class SmartStrategy implements Strategy {
         return null;
     }
 
+
+    /**
+     * Creates a defensive copy of a card for simulation purposes.
+     *
+     * @param card original card (may be null)
+     * @return a new Card instance with the same value/color, or null if input is null
+     */
+
     private Card copyCard(Card card) {
         if (card == null) {
             return null;
         }
         return new Card(card.getCardNumber(), card.getCardColor());
     }
+
+
+    /**
+     * Evaluation of a game state from the perspective of self.
+     *
+     * @param game the game to evaluate
+     * @param self the player for whom the value is computed
+     * @return a score clamped to the range [-TERMINAL_SCORE, +TERMINAL_SCORE]
+     */
 
     private double evaluateState(Game game, Player self) {
         if (game.gameOver()) {
@@ -439,6 +587,16 @@ public class SmartStrategy implements Strategy {
         return clamp(value, -TERMINAL_SCORE, TERMINAL_SCORE);
     }
 
+
+    /**
+     * Clamps a numeric value to the inclusive range [min, max].
+     *
+     * @param value the value to clamp
+     * @param min   lower bound (inclusive)
+     * @param max   upper bound (inclusive)
+     * @return min if value < min, max if value > max, otherwise value
+     */
+
     private static double clamp(double value, double min, double max) {
         if (value < min) {
             return min;
@@ -448,6 +606,15 @@ public class SmartStrategy implements Strategy {
         }
         return value;
     }
+
+
+    /**
+     * Counts how many immediately playable cards the player currently has access to.
+     *
+     * @param player the player to analyze
+     * @param board  the current board state
+     * @return count of cards that can be placed on any build pile right now
+     */
 
     private int countPlayableCards(Player player, Board board) {
         int[] expected = expectedNextValues(board);
@@ -470,6 +637,14 @@ public class SmartStrategy implements Strategy {
         return count;
     }
 
+
+    /**
+     * Counts the number of wild cards currently in the given hand.
+     *
+     * @param hand the hand to inspect
+     * @return count  number of wild cards in hand
+     */
+
     private int countWilds(Hand hand) {
         int count = 0;
         for (Card card : hand.getPile()) {
@@ -479,6 +654,15 @@ public class SmartStrategy implements Strategy {
         }
         return count;
     }
+
+
+    /**
+     * Estimates how likely it is that a rollout can continue a build pile after playing a card.
+     *
+     * @param counts        counts of remaining cards (draw pile + completed pile in simulation)
+     * @param expectedValue the next expected number on a build pile (1..12)
+     * @return a continuation score; 0 if expectedValue is out of range or no cards remain
+     */
 
     private static double rolloutContinuationScore(RolloutCounts counts, int expectedValue) {
         if (expectedValue < 1 || expectedValue > MAX_NUMBER) {
@@ -490,6 +674,16 @@ public class SmartStrategy implements Strategy {
         }
         return (100.0 * remaining) / counts.total;
     }
+
+
+    /**
+     * Computes a rollout-only usefulness score for a card relative to current build expectations.
+     *
+     * @param card     the card to evaluate (may be null)
+     * @param expected expected next values for each build pile
+     * @param counts   remaining-card counts used for scarcity penalty
+     * @return score  usefulness score; returns a large negative value for null
+     */
 
     private static double rolloutUsefulnessScore(Card card, int[] expected, RolloutCounts counts) {
         if (card == null) {
@@ -520,6 +714,16 @@ public class SmartStrategy implements Strategy {
         return score;
     }
 
+
+    /**
+     * Adds all legal STOCK -> BUILD moves to the candidate list with examining scores.
+     *
+     * @param game       current game state
+     * @param player     player for whom candidates are generated
+     * @param board      board containing build piles
+     * @param candidates output list that receives scored move candidates
+     */
+
     private void addStockMoves(Game game, Player player, Board board, List<MoveCandidate> candidates) {
         Card stockTop = player.getStockPile().peekTopCard();
         if (stockTop == null) {
@@ -547,6 +751,16 @@ public class SmartStrategy implements Strategy {
         }
     }
 
+
+    /**
+     * Adds all legal DISCARD -> BUILD moves to the candidate list with examining scores.
+     *
+     * @param game       current game state
+     * @param player     player for whom candidates are generated
+     * @param board      board containing build piles
+     * @param candidates output list that receives scored move candidates
+     */
+
     private void addDiscardMoves(Game game, Player player, Board board, List<MoveCandidate> candidates) {
         int[] expected = expectedNextValues(board);
         for (int d = 1; d <= player.SIZE; d++) {
@@ -570,6 +784,16 @@ public class SmartStrategy implements Strategy {
             }
         }
     }
+
+
+    /**
+     * Adds all legal HAND -> BUILD moves to the candidate list with examining scores.
+     *
+     * @param game       current game state
+     * @param player     player for whom candidates are generated
+     * @param board      board containing build piles
+     * @param candidates output list that receives scored move candidates
+     */
 
     private void addHandMoves(Game game, Player player, Board board, List<MoveCandidate> candidates) {
         Hand hand = player.getHand();
@@ -600,6 +824,15 @@ public class SmartStrategy implements Strategy {
             }
         }
     }
+
+
+    /**
+     * Chooses a discard move when no immediate build move is available.
+     *
+     * @param game   current game state (used for expected build values)
+     * @param player player who must discard
+     * @return a discard move, or null if the hand is empty
+     */
 
     private Moves chooseDiscardMove(Game game, Player player) {
         Hand hand = player.getHand();
@@ -635,6 +868,14 @@ public class SmartStrategy implements Strategy {
         return new CardMoves('h', bestHandIndex, 'd', bestDiscardIndex);
     }
 
+
+    /**
+     * Selects the candidate move with the highest examining score.
+     *
+     * @param candidates list of scored candidates
+     * @return the move associated with the highest-scoring candidate
+     */
+
     private Moves pickBestCandidate(List<MoveCandidate> candidates) {
         MoveCandidate best = candidates.get(0);
         for (int i = 1; i < candidates.size(); i++) {
@@ -645,6 +886,19 @@ public class SmartStrategy implements Strategy {
         }
         return best.move;
     }
+
+
+    /**
+     * Estimates how many immediate follow-up plays the player may have after performing a move.
+     *
+     * @param game            current game state
+     * @param player          player being evaluated
+     * @param buildIndexPlayed build pile index that was played onto (0-based), or -1 for none
+     * @param usedStock       whether the used card came from stock
+     * @param usedHandIndex   1-based hand index of the used card, or -1 if not from hand
+     * @param usedDiscardIndex 1-based discard pile index of the used card, or -1 if not from discard
+     * @return count  estimated count of immediately playable follow-up cards
+     */
 
     private static int estimateNextMoveCount(Game game, Player player, int buildIndexPlayed, boolean usedStock,
                                              int usedHandIndex, int usedDiscardIndex) {
@@ -684,6 +938,15 @@ public class SmartStrategy implements Strategy {
         return count;
     }
 
+
+    /**
+     * Checks whether a card can be placed on at least one build pile given expected values.
+     *
+     * @param card     the card to test (may be null)
+     * @param expected expected next values for each build pile
+     * @return true if the card could be placed on any build pile, otherwise false
+     */
+
     private static boolean canPlaceOnAnyBuild(Card card, int[] expected) {
         if (card == null) {
             return false;
@@ -700,6 +963,14 @@ public class SmartStrategy implements Strategy {
         return false;
     }
 
+
+    /**
+     * Estimates continuation potential for a specific next expected build value using observed-card tracking.
+     *
+     * @param expectedValue the next expected value on a build pile (1..12)
+     * @return continuation score; 0 if out of range or no unknown cards remain
+     */
+
     private double continuationScore(int expectedValue) {
         if (expectedValue < 1 || expectedValue > MAX_NUMBER) {
             return 0.0;
@@ -712,6 +983,17 @@ public class SmartStrategy implements Strategy {
         return (100.0 * remaining) / remainingUnknown;
     }
 
+
+    /**
+     * Computes a bonus/penalty for how a move affects opponents.
+     *
+     * @param game          current game state
+     * @param self          the player making the move
+     * @param expectedBefore value that was expected on the chosen build pile before the move
+     * @param expectedAfter  value that will be expected after the move
+     * @return score  a net opponent-blocking score (positive is better for self)
+     */
+
     private static double blockOpponentScore(Game game, Player self, int expectedBefore, int expectedAfter) {
         double score = 0.0;
         if (expectedBefore >= 1 && expectedBefore <= MAX_NUMBER) {
@@ -722,6 +1004,16 @@ public class SmartStrategy implements Strategy {
         }
         return score;
     }
+
+
+    /**
+     * Estimates how many opponents are "waiting for" a specific value, weighted by their pressure.
+     *
+     * @param game  current game state
+     * @param self  the player making the evaluation (excluded from counting)
+     * @param value the card number (1..12) to check
+     * @return weighted count representing how many opponents benefit from this value being available
+     */
 
     private static double countOpponentsNeeding(Game game, Player self, int value) {
         double count = 0.0;
@@ -745,9 +1037,25 @@ public class SmartStrategy implements Strategy {
         return count;
     }
 
+    /**
+     * Checks whether a card is a non-wild card with the given number.
+     *
+     * @param card  card to test
+     * @param value target number
+     * @return true if card is non-null, non-wild, and has number value
+     */
     private static boolean matchesValue(Card card, int value) {
         return card != null && !card.isWild() && card.getCardNumber() == value;
     }
+
+
+    /**
+     * Computes a usefulness score for a card relative to the current expected values of build piles.
+     *
+     * @param card     the card to evaluate (may be null)
+     * @param expected expected next values for each build pile
+     * @return usefulness score (large negative for null)
+     */
 
     private double usefulnessScore(Card card, int[] expected) {
         if (card == null) {
@@ -780,6 +1088,14 @@ public class SmartStrategy implements Strategy {
         return score;
     }
 
+
+    /**
+     * Computes the expected next value for each build pile.
+     *
+     * @param board current board
+     * @return array of length Board.BUILD_PILE_COUNT containing expected values per build pile
+     */
+
     private static int[] expectedNextValues(Board board) {
         int[] expected = new int[Board.BUILD_PILE_COUNT];
         for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
@@ -791,10 +1107,26 @@ public class SmartStrategy implements Strategy {
         return expected;
     }
 
+
+    /**
+     * Advances an expected build value by one, wrapping from 12 back to 1.
+     *
+     * @param currentExpected current expected value (typically 1..12)
+     * @return next  expected value with wrap-around
+     */
+
     private static int nextExpected(int currentExpected) {
         int next = currentExpected + 1;
         return next > MAX_NUMBER ? 1 : next;
     }
+
+
+    /**
+     * Filters candidates to prefer stock moves when at least one stock move exists.
+     *
+     * @param candidates scored move candidates
+     * @return either the original list (if no stock moves exist) or only the stock candidates
+     */
 
     private List<MoveCandidate> preferStockCandidates(List<MoveCandidate> candidates) {
         boolean hasStock = false;
@@ -816,20 +1148,50 @@ public class SmartStrategy implements Strategy {
         return filtered;
     }
 
+
+    /**
+     * Returns an estimate of how many copies of the given numbered card remain unknown.
+     *
+     * @param value card number (1..12)
+     * @return estimated remaining copies
+     */
+
     private int remainingOf(int value) {
         int remaining = COPIES_PER_NUMBER - seenNumbers[value];
         return Math.max(0, remaining);
     }
+
+
+    /**
+     * Returns an estimate of how many wild cards remain unknown.
+     *
+     * @return estimated remaining wild count
+     */
 
     private int remainingWild() {
         int remaining = TOTAL_WILDS - seenWild;
         return Math.max(0, remaining);
     }
 
+
+    /**
+     * Returns an estimate of how many cards remain unknown overall.
+     *
+     * @return estimated remaining unknown card count
+     */
+
     private int remainingUnknownCards() {
         int remaining = TOTAL_CARDS - seenCards.size();
         return Math.max(0, remaining);
     }
+
+
+    /**
+     * Records all currently visible cards into the "seen" counters.
+     *
+     * @param game the current game
+     * @param self the player using this strategy (whose hand is visible/known)
+     */
 
     private void observeVisibleCards(Game game, Player self) {
         Board board = game.getBoard();
@@ -856,12 +1218,28 @@ public class SmartStrategy implements Strategy {
         }
     }
 
+
+    /**
+     * Resets all observed-card tracking state.
+     *
+     * @param board the current board reference to remember as last observed
+     */
+
     private void resetSeenState(Board board) {
         seenCards.clear();
         Arrays.fill(seenNumbers, 0);
         seenWild = 0;
         lastObservedBoard = board;
     }
+
+
+    /**
+     * Detects whether the current game appears to be at the start of a new round.
+     *
+     * @param game  current game
+     * @param board current board
+     * @return true if this looks like a fresh round state, otherwise false
+     */
 
     private boolean isFreshRound(Game game, Board board) {
         int initialStock = initialStockSize(game);
@@ -886,9 +1264,23 @@ public class SmartStrategy implements Strategy {
         return true;
     }
 
+    /**
+     * Returns the initial stock size based on player count.
+     *
+     * @param game current game
+     * @return 30 for up to 4 players, otherwise 20
+     */
+
     private int initialStockSize(Game game) {
         return game.getPlayers().size() <= 4 ? 30 : 20;
     }
+
+
+    /**
+     * Records a visible card into the observed counters if it has not been recorded before.
+     *
+     * @param card the card to record (ignored if null)
+     */
 
     private void recordCard(Card card) {
         if (card == null) {

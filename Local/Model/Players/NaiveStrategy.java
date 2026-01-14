@@ -13,11 +13,25 @@ import Local.Model.piles.Hand;
 public class NaiveStrategy implements Strategy{
 
     private static final String NAME = "Naive";
+
+    /**
+     * Returns the strategy name.
+     *
+     * @return NAME the name of this strategy
+     */
     @Override
     public String getName() {
         return NAME;
     }
 
+
+    /**
+     * Determines the next move for the given player in the current game state.
+     *
+     * @param game   the current game state
+     * @param player the player for whom a move is being selected
+     * @return the selected Moves, or null if no move could be selected
+     */
     @Override
     public Moves determineMove(Game game, Player player) {
         Board board = game.getBoard();
@@ -80,8 +94,10 @@ public class NaiveStrategy implements Strategy{
     }
 
     /**
-     * Naive rule: discard the highest NON-wild card.
-     * If all are wild, discard the first card.
+     * Selects which hand card to discard when no build move is available.
+     *
+     * @param hand the player's hand
+     * @return the 1-based index of the chosen card
      */
     private int pickDiscardCardIndex(Hand hand) {
         int bestIdx = 1;
@@ -101,8 +117,10 @@ public class NaiveStrategy implements Strategy{
     }
 
     /**
-     * Naive rule: discard onto the smallest discard pile (spreads cards out).
+     * Selects which discard pile should receive a discarded card.
      *
+     * @param player the player who owns the discard piles
+     * @return the 1-based discard pile index (1..SIZE)
      */
     private int pickDiscardPileIndex(Player player) {
         int bestPile = 1;

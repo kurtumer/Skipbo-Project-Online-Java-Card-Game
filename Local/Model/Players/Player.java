@@ -17,6 +17,14 @@ public abstract class Player {
     private List<DiscardPile> discardPiles = new ArrayList<>();
     private StockPile stockPile;
 
+
+    /**
+     * Constructs a new Player with a hand and stock pile.
+     *
+     * @param name      the player's name
+     * @param hand      the player's hand
+     * @param stockPile the player's stock pile
+     */
     public Player(String name, Hand hand, StockPile stockPile) {
         this.name = name;
         this.hand = hand;
@@ -25,18 +33,50 @@ public abstract class Player {
     }
 
 
+    /**
+     * Returns the player's name.
+     *
+     * @return the name
+     */
     public String getName(){
         return name;
     }
 
+    /**
+     * Returns the player's hand.
+     *
+     * @return the hand
+     */
     public Hand getHand(){
         return hand;
     }
 
+    /**
+     * Returns the player's discard pile at the given index (1-based).
+     *
+     * @param index the discard pile index (1..SIZE)
+     * @return the requested discard pile
+     *
+     */
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
     }
+
+
+    /**
+     * Determines the next move for this player.
+     *
+     * @param game the current game state
+     * @return the next move to attempt
+     */
     public abstract Moves determineMove(Game game);
+
+
+    /**
+     * Executes this player's move.
+     *
+     * @param game the current game state
+     */
     public void makeMove(Game game){
         boolean turnOver = false;
         while (!turnOver){
@@ -93,14 +133,33 @@ public abstract class Player {
         }
     }
 
+
+    /**
+     * Returns the discard pile at the given index (1-based).
+     *
+     * @param index the discard pile index (1..SIZE)
+     * @return the requested discard pile
+     *
+     */
     public DiscardPile getDiscardPile(int index) {
         return discardPiles.get(index-1);
     }
 
+
+    /**
+     * Returns the player's stock pile.
+     *
+     * @return stockPile the stock pile
+     */
     public StockPile getStockPile() {
         return stockPile;
     }
 
+
+    /**
+     * Clears this player's piles in preparation for a new round.
+     *
+     */
     public void resetForNewRound() {
         hand.clear();
         stockPile.clear();
@@ -109,6 +168,11 @@ public abstract class Player {
         }
     }
 
+    /**
+     * Renders the game state for this player.
+     *
+     * @param game the current game state
+     */
     protected void renderBoard(Game game) {
         TuiView.printBoard(System.out, game);
     }

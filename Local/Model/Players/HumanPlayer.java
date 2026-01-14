@@ -15,10 +15,24 @@ public class HumanPlayer extends Player{
 
     private static final Scanner INPUT = new Scanner(System.in);
 
+    /**
+     * Constructs a new HumanPlayer.
+     *
+     * @param name      the player's name
+     * @param hand      the player's hand
+     * @param stockPile the player's stock pile
+     */
     public HumanPlayer(String name, Hand hand, StockPile stockPile) {
         super(name, hand, stockPile);
     }
 
+
+    /**
+     * Prompts the user for input until a valid move command is entered.
+     *
+     * @param game the current game state
+     * @return a parsed Moves object, or null if input is closed
+     */
     @Override
     public Moves determineMove(Game game) {
         while (true) {
@@ -48,12 +62,25 @@ public class HumanPlayer extends Player{
     /// * @return true for HumanPlayer
 
 
+    /**
+     * Indicates that this player is controlled by a human.
+     *
+     * @return true always
+     */
     public boolean isHuman(){
         return true;
     }
 
     /// @return the player's name
 
+
+    /**
+     * Parses a user command into a Moves object.
+     *
+     * @param line  the raw user command line
+     * @param board the game board
+     * @return a Moves instance if parsing succeeded, otherwise null
+     */
     private Moves parseMove(String line, Board board) {
         String[] parts = line.toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
@@ -107,6 +134,15 @@ public class HumanPlayer extends Player{
         return null;
     }
 
+
+    /**
+     * Parses and validates an integer index token within bounds.
+     *
+     * @param token the user input token to parse
+     * @param min   the minimum allowed value (inclusive)
+     * @param max   the maximum allowed value (inclusive)
+     * @return the parsed index if valid; -1 otherwise
+     */
     private int parseIndex(String token, int min, int max) {
         try {
             int value = Integer.parseInt(token);
@@ -121,6 +157,10 @@ public class HumanPlayer extends Player{
         }
     }
 
+
+    /**
+     * Prints available commands for the user.
+     */
     private void printHelp() {
         System.out.println("Commands:");
         System.out.println("  s <build#>      - play stock top to build pile (1-4)");
