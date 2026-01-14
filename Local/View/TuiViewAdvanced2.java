@@ -607,7 +607,9 @@ public class TuiViewAdvanced2 {
         int maxLines = 3;
         for (int line = 0; line < maxLines; line++) {
             for (String[] cardLines : cardArrays) {
-                if (line < cardLines.length) {
+                if (cardLines == null) {
+                    out.print("     ");
+                } else if (line < cardLines.length) {
                     out.print(cardLines[line] + " ");
                 } else {
                     out.print("     "); // 5 spaces for empty line

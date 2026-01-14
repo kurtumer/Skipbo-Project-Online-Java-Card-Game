@@ -13,15 +13,15 @@ import java.util.Map;
 
 public class Main {
     public static void main(String[] args){
-        //Player human = new HumanPlayer("You", new Hand(), new StockPile());
+        Player human = new HumanPlayer("You", new Hand(), new StockPile());
         Player cpu1 = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new SmartStrategy());
-        Player cpu2 = new ComputerPlayer("CPU 2", new Hand(), new StockPile(), new NaiveStrategy());
-        Player cpu3 = new ComputerPlayer("CPU 3", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu2 = new ComputerPlayer("CPU 2", new Hand(), new StockPile(), new NaiveStrategy());
+        //Player cpu3 = new ComputerPlayer("CPU 3", new Hand(), new StockPile(), new NaiveStrategy());
         //Player cpu4 = new ComputerPlayer("CPU 4", new Hand(), new StockPile(), new NaiveStrategy());
         //Player cpu5 = new ComputerPlayer("CPU 5", new Hand(), new StockPile(), new NaiveStrategy());
         //Player cpu6 = new ComputerPlayer("CPU 6", new Hand(), new StockPile(), new NaiveStrategy());
 
-        Game game = new Game(List.of(cpu1, cpu2, cpu3));
+        Game game = new Game(List.of(human, cpu1));
         String handFocusName = cpu1.getName();
         long lastRenderedProgress = -1L;
         long lastRenderAt = 0L;

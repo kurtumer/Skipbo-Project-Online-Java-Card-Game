@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class Pile {
     protected final ArrayList<Card> pile;
@@ -73,7 +74,7 @@ public abstract class Pile {
     }
 
     protected void shuffle() {
-        Collections.shuffle(pile);
+        Collections.shuffle(pile, ThreadLocalRandom.current());
     }
 
     /**

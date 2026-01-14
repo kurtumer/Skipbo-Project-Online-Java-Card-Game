@@ -815,6 +815,9 @@ public class SmartStrategy implements Strategy {
             if (player.getStockPile().size() == 1) {
                 score += 10000.0;
             }
+            if (player.getStockPile().size() <= 3) {
+                score += 1500.0;
+            }
 
             score += continuationScore(expectedAfter);
             score += blockOpponentScore(game, player, expected[b], expectedAfter);
@@ -844,6 +847,7 @@ public class SmartStrategy implements Strategy {
                 score += continuationScore(expectedAfter);
                 score += blockOpponentScore(game, player, expected[b], expectedAfter);
                 score += leaderStockBlockScore(game, player, leader, expected, b);
+                score += selfStockEnableScore(player, expected, b);
                 score += 15.0 * estimateNextMoveCount(game, player, b, false, -1, d);
 
                 candidates.add(new MoveCandidate(new CardMoves('d', d, 'b', b), score));
@@ -872,6 +876,7 @@ public class SmartStrategy implements Strategy {
                 score += continuationScore(expectedAfter);
                 score += blockOpponentScore(game, player, expected[b], expectedAfter);
                 score += leaderStockBlockScore(game, player, leader, expected, b);
+                score += selfStockEnableScore(player, expected, b);
                 score += 12.0 * estimateNextMoveCount(game, player, b, false, h, -1);
 
                 if (card.isWild()) {
@@ -1041,6 +1046,32 @@ public class SmartStrategy implements Strategy {
         return after ? -120.0 * threat : 180.0 * threat;
     }
 
+    private double selfStockEnableScore(Player player, int[] expected, int buildIndex) {
+        if (expected == null || buildIndex < 0 || buildIndex >= expected.length) {
+            return 0.0;
+        }
+        Card stockTop = player.getStockPile().peekTopCard();
+        if (stockTop == null || stockTop.isWild()) {
+            return 0.0;
+        }
+        int stockVal = stockTop.getCardNumber();
+        boolean playableBefore = canPlaceOnAnyBuild(stockTop, expected);
+        int[] expectedAfter = expected.clone();
+        expectedAfter[buildIndex] = nextExpected(expectedAfter[buildIndex]);
+        boolean playableAfter = canPlaceOnAnyBuild(stockTop, expectedAfter);
+        if (!playableBefore && playableAfter) {
+            return 800.0;
+        }
+        if (playableBefore && !playableAfter) {
+            return -400.0;
+        }
+        if (!playableBefore) {
+            int distance = cyclicDistanceValue(expectedAfter[buildIndex], stockVal);
+            return Math.max(0.0, 200.0 - distance * 30.0);
+        }
+        return 0.0;
+    }
+
     private static int cyclicDistance(Card top, Card incoming) {
         if (top == null || incoming == null || top.isWild() || incoming.isWild()) {
             return 6;
@@ -1048,6 +1079,14 @@ public class SmartStrategy implements Strategy {
         int t = top.getCardNumber();
         int v = incoming.getCardNumber();
         int diff = v - t;
+        if (diff < 0) {
+            diff += MAX_NUMBER;
+        }
+        return diff;
+    }
+
+    private static int cyclicDistanceValue(int from, int to) {
+        int diff = to - from;
         if (diff < 0) {
             diff += MAX_NUMBER;
         }

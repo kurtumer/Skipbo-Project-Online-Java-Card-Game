@@ -2,8 +2,6 @@ package Local.Model.piles;
 
 import Local.Model.Card;
 
-import java.util.Collections;
-
 public class DrawPile extends Pile {
     public DrawPile() {
         this(true);
@@ -13,7 +11,6 @@ public class DrawPile extends Pile {
         super();
         if (initDeck) {
             createMainDeck();
-            shuffle();
         }
     }
 
@@ -42,7 +39,7 @@ public class DrawPile extends Pile {
             pile.add(new Card(-1, Card.CardColor.WILD));
         }
 
-        Collections.shuffle(pile);
+        shuffle();
     }
 
     /**
