@@ -8,6 +8,7 @@ import Local.Model.exceptions.*;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.DrawPile;
+import Local.Model.piles.Pile;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -311,6 +312,35 @@ public class Game {
             }
             player.getHand().draw(drawn);
         }
+    }
+
+    /**
+     * Removes all cards from a player and returns them to the draw pile.
+     * Used when a player disconnects.
+     */
+    public void reclaimPlayerCards(Player player) {
+        Objects.requireNonNull(player, "player");
+        List<Card> returned = new ArrayList<>();
+        drainPile(player.getHand(), returned);
+        drainPile(player.getStockPile(), returned);
+        for (int i = 1; i <= player.SIZE; i++) {
+            drainPile(player.getDiscardPile(i), returned);
+        }
+        if (!returned.isEmpty()) {
+            board.returnToDrawPile(returned);
+        }
+    }
+
+    private void drainPile(Pile pile, List<Card> target) {
+        if (pile == null) {
+            return;
+        }
+        for (Card card : new ArrayList<>(pile.getPile())) {
+            if (card != null) {
+                target.add(card);
+            }
+        }
+        pile.clear();
     }
 
     private void dealInitialCards() {

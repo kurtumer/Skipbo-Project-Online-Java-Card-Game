@@ -56,6 +56,19 @@ public class DrawPile extends Pile {
         }
         shuffle(); }
 
+    /** Adds cards to the draw pile and shuffles. */
+    public void addCardsAndShuffle(Iterable<Card> cards) {
+        if (cards == null) {
+            return;
+        }
+        for (Card card : cards) {
+            if (card != null) {
+                addCardOnTop(card);
+            }
+        }
+        shuffle();
+    }
+
     /** Removes and returns the top card, or null if empty. */
     public Card takeTopCard() {
         return drawTopCard();

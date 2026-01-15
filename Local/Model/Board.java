@@ -62,6 +62,11 @@ public class Board {
         return drawPile.getPile();
     }
 
+    /** Returns cards to the draw pile and shuffles. */
+    public void returnToDrawPile(Iterable<Card> cards) {
+        drawPile.addCardsAndShuffle(cards);
+    }
+
     /**
      * getter for CompletedPile in the board
      * @return

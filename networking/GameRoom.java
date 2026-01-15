@@ -109,6 +109,13 @@ public class GameRoom {
 
         broadcastError(ErrorCode.PLAYER_DISCONNECTED);
 
+        Player player = playersByName.get(name);
+        if (player != null) {
+            game.reclaimPlayerCards(player);
+            broadcastStock(name);
+            broadcast(buildTableMessage());
+        }
+
         if (handlersByName.isEmpty() || activePlayers.size() < 2) {
             roomEnded = true;
             state.endRoom();
