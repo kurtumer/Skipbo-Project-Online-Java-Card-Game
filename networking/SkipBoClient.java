@@ -21,6 +21,9 @@ import java.util.Locale;
 import java.util.Scanner;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * CLI client for network play.
+ */
 public class SkipBoClient {
     public static void main(String[] args) {
         if (args.length < 3) {
@@ -47,12 +50,13 @@ public class SkipBoClient {
             RemoteGameState state = new RemoteGameState(name);
             AtomicBoolean running = new AtomicBoolean(true);
 
-            Feature[] features = parseFeatures("");
+            Feature[] features = new Feature[]{Feature.CHAT};
             connection.send(hello(name, features));
             if (players != null) {
                 connection.send(game(players));
             }
 
+            // Read server updates on a background thread to keep input responsive.
             Thread reader = new Thread(() -> {
                 try {
                     String line;
@@ -95,6 +99,15 @@ public class SkipBoClient {
                 }
                 if (lower.equals("help")) {
                     printHelp();
+                    continue;
+                }
+                if (lower.startsWith("chat ") || lower.startsWith("say ")) {
+                    String message = line.substring(line.indexOf(' ') + 1).trim();
+                    if (message.isEmpty()) {
+                        System.out.println("Usage: chat <message>");
+                        continue;
+                    }
+                    connection.send(chat(message));
                     continue;
                 }
                 if (lower.equals("table")) {
@@ -289,6 +302,7 @@ public class SkipBoClient {
         System.out.println("  d <idx> b <#>   - play top of discard pile to build");
         System.out.println("  table           - request table state from server");
         System.out.println("  hand            - refresh your hand");
+        System.out.println("  chat <message>  - send a chat message");
         System.out.println("  game <players>  - request a game (2-6 players)");
         System.out.println("  help            - show this help");
         System.out.println("  quit            - exit client");
@@ -318,21 +332,8 @@ public class SkipBoClient {
         return new Hand().transformToProtocolString();
     }
 
-    private static Feature[] parseFeatures(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return new Feature[0];
-        }
-        java.util.Set<Feature> features = new java.util.HashSet<>();
-        for (char c : raw.toUpperCase(Locale.ROOT).toCharArray()) {
-            if (c == Feature.CHAT.getLetter()) {
-                features.add(Feature.CHAT);
-            } else if (c == Feature.LOBBY.getLetter()) {
-                features.add(Feature.LOBBY);
-            } else if (c == Feature.MASTER.getLetter()) {
-                features.add(Feature.MASTER);
-            }
-        }
-        return features.toArray(new Feature[0]);
+    private static String chat(String message) {
+        return new protocol.client.Chat(message).transformToProtocolString();
     }
 
     private static Card parseCardToken(String token) {

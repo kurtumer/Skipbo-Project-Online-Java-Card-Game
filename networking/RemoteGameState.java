@@ -12,6 +12,7 @@ import protocol.server.Table;
 import protocol.server.Turn;
 import protocol.server.Welcome;
 import protocol.server.Winner;
+import protocol.server.Chat;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,6 +24,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Client-side cache of server state for rendering the TUI.
+ */
 public class RemoteGameState {
     public static final int BUILD_PILES = 4;
     public static final int DISCARD_PILES = 4;
@@ -37,7 +41,8 @@ public class RemoteGameState {
     private String currentTurn;
     private String lastMove;
     private String lastEvent;
-    private boolean initializing;
+    // Initial sync gates rendering until we have hand/stock/turn.
+    private boolean initialSyncInProgress;
     private int initialStockExpected;
     private final Set<String> initialStockReceived = new HashSet<>();
     private boolean initialHandReceived;
@@ -97,6 +102,10 @@ public class RemoteGameState {
                 changed = true;
                 notice = "Game finished.";
                 break;
+            case Chat.COMMAND:
+                lastEvent = formatChat(parts);
+                notice = lastEvent;
+                return buildUpdate(false, notice);
             case Queue.COMMAND:
                 queued = true;
                 lastEvent = "Waiting for more players.";
@@ -175,7 +184,7 @@ public class RemoteGameState {
         queued = false;
         lastMove = null;
         lastEvent = null;
-        initializing = true;
+        initialSyncInProgress = true;
         initialStockReceived.clear();
         initialHandReceived = false;
         initialTurnReceived = false;
@@ -210,7 +219,7 @@ public class RemoteGameState {
                 hand.add(card.trim().toUpperCase(Locale.ROOT));
             }
         }
-        if (initializing) {
+        if (initialSyncInProgress) {
             initialHandReceived = true;
         }
     }
@@ -232,7 +241,7 @@ public class RemoteGameState {
         } else {
             state.stockTop = top;
         }
-        if (initializing) {
+        if (initialSyncInProgress) {
             initialStockReceived.add(name);
         }
     }
@@ -247,7 +256,7 @@ public class RemoteGameState {
         } else {
             lastEvent = "Waiting for " + currentTurn + ".";
         }
-        if (initializing) {
+        if (initialSyncInProgress) {
             initialTurnReceived = true;
         }
     }
@@ -380,6 +389,7 @@ public class RemoteGameState {
             return;
         }
         int newSize = pile.size + 1;
+        // Build piles reset after reaching 12.
         if (newSize >= 12) {
             pile.size = 0;
             pile.topToken = null;
@@ -457,23 +467,49 @@ public class RemoteGameState {
         return "Server error " + parts[1].trim();
     }
 
+    private String formatChat(String[] parts) {
+        if (parts.length < 3) {
+            return "Chat message received.";
+        }
+        String player = parts[1].trim();
+        String message = joinParts(parts, 2).trim();
+        if (message.isEmpty()) {
+            return player + ":";
+        }
+        return player + ": " + message;
+    }
+
     private Update buildUpdate(boolean changed, String notice) {
-        boolean shouldRender = changed && !initializing;
-        if (initializing && isInitialSyncReady()) {
-            initializing = false;
+        boolean shouldRender = changed && !initialSyncInProgress;
+        if (initialSyncInProgress && isInitialSyncReady()) {
+            initialSyncInProgress = false;
             shouldRender = true;
         }
         return new Update(shouldRender, notice);
     }
 
     private boolean isInitialSyncReady() {
-        if (!initializing) {
+        if (!initialSyncInProgress) {
             return false;
         }
         if (!initialHandReceived || !initialTurnReceived) {
             return false;
         }
         return initialStockReceived.size() >= initialStockExpected;
+    }
+
+    private String joinParts(String[] parts, int startIndex) {
+        if (parts == null || startIndex >= parts.length) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = startIndex; i < parts.length; i++) {
+            if (i > startIndex) {
+                sb.append(Command.SEPERATOR);
+            }
+            sb.append(parts[i]);
+        }
+        return sb.toString();
     }
 
     public static final class Update {
@@ -513,6 +549,7 @@ public class RemoteGameState {
     }
 
     private static final class BuildPileState {
+        // size == -1 means unknown; topToken still carries visible info.
         private int size;
         private String topToken;
 

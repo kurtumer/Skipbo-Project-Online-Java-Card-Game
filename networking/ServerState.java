@@ -1,7 +1,9 @@
 package networking;
 
+import protocol.Command;
 import protocol.common.ErrorCode;
 import protocol.common.Feature;
+import protocol.server.Chat;
 import protocol.server.Queue;
 import protocol.server.Welcome;
 
@@ -13,8 +15,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Tracks connected clients and starts a GameRoom when enough players join.
+ */
 public class ServerState {
     private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,30}$");
+    private static final int MAX_CHAT_LENGTH = 200;
 
     private final Map<String, ClientHandler> clientsByName = new HashMap<>();
     private final Map<ClientHandler, String> namesByHandler = new HashMap<>();
@@ -109,6 +115,21 @@ public class ServerState {
         }
     }
 
+    public void handleChat(ClientHandler handler, String[] parts) {
+        String playerName = handler.getPlayerName();
+        if (playerName == null) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+        String raw = joinParts(parts, 1);
+        String message = sanitizeChatMessage(raw);
+        if (message.isEmpty()) {
+            handler.sendError(ErrorCode.INVALID_COMMAND);
+            return;
+        }
+        broadcast(new Chat(playerName, message).transformToProtocolString());
+    }
+
     public synchronized GameRoom getGameRoom() {
         return gameRoom;
     }
@@ -152,6 +173,7 @@ public class ServerState {
         synchronized (this) {
             if (gameRoom == null && expectedPlayers != null) {
                 int requiredHumans = Math.max(0, expectedPlayers - botCount);
+                // Start once we have enough human players to fill remaining slots.
                 if (clientsByName.size() >= requiredHumans) {
                     List<ClientHandler> handlers = new ArrayList<>(joinOrder.subList(0, requiredHumans));
                     roomToStart = new GameRoom(this, handlers, botCount);
@@ -183,5 +205,31 @@ public class ServerState {
             }
         }
         return features.toArray(new Feature[0]);
+    }
+
+    private String sanitizeChatMessage(String message) {
+        if (message == null) {
+            return "";
+        }
+        String cleaned = message.replace(Command.SEPERATOR, " ");
+        cleaned = cleaned.replace("\r", " ").replace("\n", " ").trim();
+        if (cleaned.length() > MAX_CHAT_LENGTH) {
+            cleaned = cleaned.substring(0, MAX_CHAT_LENGTH).trim();
+        }
+        return cleaned;
+    }
+
+    private String joinParts(String[] parts, int startIndex) {
+        if (parts == null || startIndex >= parts.length) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = startIndex; i < parts.length; i++) {
+            if (i > startIndex) {
+                sb.append(Command.SEPERATOR);
+            }
+            sb.append(parts[i]);
+        }
+        return sb.toString();
     }
 }

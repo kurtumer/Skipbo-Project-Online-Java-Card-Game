@@ -31,6 +31,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Runs a single match and translates network commands into game moves.
+ */
 public class GameRoom {
     private final ServerState state;
     private final Map<String, ClientHandler> handlersByName = new HashMap<>();
@@ -41,8 +44,9 @@ public class GameRoom {
     private final Set<String> activePlayers = new HashSet<>();
     private final Game game;
 
-    private boolean awaitingEnd;
-    private String awaitingEndPlayer;
+    // When a discard ends a turn, the client must send END to advance.
+    private boolean awaitingEndCommand;
+    private String awaitingEndPlayerName;
     private boolean roomEnded;
 
     public GameRoom(ServerState state, List<ClientHandler> handlers, int botCount) {
@@ -87,6 +91,7 @@ public class GameRoom {
             return;
         }
 
+        // Dispatch supported commands for active players in this room.
         switch (command.toUpperCase(Locale.ROOT)) {
             case protocol.client.Play.COMMAND -> handlePlay(handler, parts);
             case protocol.client.End.COMMAND -> handleEnd(handler);
@@ -111,8 +116,8 @@ public class GameRoom {
         }
 
         if (name.equals(getCurrentPlayerName())) {
-            awaitingEnd = false;
-            awaitingEndPlayer = null;
+            awaitingEndCommand = false;
+            awaitingEndPlayerName = null;
             advanceToNextActive();
             broadcastTurn();
             playBotsIfNeeded();
@@ -131,11 +136,12 @@ public class GameRoom {
             return;
         }
 
-        if (awaitingEnd) {
+        if (awaitingEndCommand) {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
 
+        // Translate protocol tokens into an internal move plus protocol positions.
         PositionSpec from = PositionSpec.parse(parts[1]);
         PositionSpec to = PositionSpec.parse(parts[2]);
         if (from == null || to == null) {
@@ -210,8 +216,8 @@ public class GameRoom {
         }
 
         if (result.isEndTurn()) {
-            awaitingEnd = true;
-            awaitingEndPlayer = playerName;
+            awaitingEndCommand = true;
+            awaitingEndPlayerName = playerName;
         }
 
         if (game.gameOver()) {
@@ -233,7 +239,8 @@ public class GameRoom {
             return;
         }
 
-        if (!awaitingEnd || !playerName.equals(awaitingEndPlayer)) {
+        // End commands are only valid after a discard that ended the turn.
+        if (!awaitingEndCommand || !playerName.equals(awaitingEndPlayerName)) {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
@@ -241,8 +248,8 @@ public class GameRoom {
         Player player = playersByName.get(playerName);
         game.refillHand(player);
         sendHandTo(playerName);
-        awaitingEnd = false;
-        awaitingEndPlayer = null;
+        awaitingEndCommand = false;
+        awaitingEndPlayerName = null;
 
         advanceToNextActive();
         broadcastTurn();
@@ -269,12 +276,13 @@ public class GameRoom {
         }
 
         game.startNewRound(result.getWinner());
-        awaitingEnd = false;
-        awaitingEndPlayer = null;
+        awaitingEndCommand = false;
+        awaitingEndPlayerName = null;
         broadcastStartState();
     }
 
     private synchronized void broadcastStartState() {
+        // Full round snapshot for all clients.
         broadcast(new Start(playerOrder.toArray(new String[0])).transformToProtocolString());
         for (String name : playerOrder) {
             sendHandTo(name);
@@ -318,6 +326,7 @@ public class GameRoom {
     }
 
     private String buildPlayMessage(String playerName, String fromToken, String toToken) {
+        // protocol.server.Play expects javax.swing.text.Position; we only need token text.
         javax.swing.text.Position fromPos = new SwingPositionAdapter(fromToken);
         javax.swing.text.Position toPos = new SwingPositionAdapter(toToken);
         return new protocol.server.Play(fromPos, toPos, playerName).transformToProtocolString();
@@ -581,6 +590,7 @@ public class GameRoom {
     }
 
     private static final class ClientPlayer extends Player {
+        // Placeholder player for network clients; moves come from protocol commands.
         private ClientPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }

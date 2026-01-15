@@ -5,8 +5,6 @@ import Local.Model.Moves.Moves;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiView;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,6 +35,9 @@ public abstract class Player {
         return discardPiles.get(index - 1);
     }
     public abstract Moves determineMove(Game game);
+    /**
+     * Executes a full turn for AI/simulated players. Network games apply moves via GameRoom.
+     */
     public void makeMove(Game game){
         boolean turnOver = false;
         while (!turnOver){
@@ -46,22 +47,7 @@ public abstract class Player {
             if (!result.isApplied()) {
                 if (result.isEndTurn()) {
                     game.refillHand(this);
-                    turnOver = true;
-                    if (this instanceof HumanPlayer) {
-                        renderBoard(game);
-                    }
-                    break;
                 }
-                if (this instanceof HumanPlayer) {
-                    String message = result.getMessage();
-                    if (message != null && !message.isBlank()) {
-                        System.out.println(message);
-                    } else {
-                        System.out.println("Illegal move. Try again.");
-                    }
-                    continue;
-                }
-                // If AI produces an illegal move, stop to avoid infinite loops.
                 turnOver = true;
                 break;
             }
@@ -69,26 +55,16 @@ public abstract class Player {
             if (result.isEndTurn()) {
                 game.refillHand(this);
                 turnOver = true;
-                if (this instanceof HumanPlayer) {
-                    renderBoard(game);
-                }
                 break;
             }
 
             if (game.gameOver()) {
                 turnOver = true;
-                if (this instanceof HumanPlayer) {
-                    renderBoard(game);
-                }
                 break;
             }
 
             if (getHand().isEmpty()) {
                 game.refillHand(this);
-            }
-
-            if (this instanceof HumanPlayer) {
-                renderBoard(game);
             }
         }
     }
@@ -107,10 +83,6 @@ public abstract class Player {
         for (DiscardPile pile : discardPiles) {
             pile.clear();
         }
-    }
-
-    protected void renderBoard(Game game) {
-        TuiView.printBoard(System.out, game);
     }
 
 }

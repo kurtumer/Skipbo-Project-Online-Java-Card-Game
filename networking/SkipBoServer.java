@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 
+/**
+ * TCP server entrypoint for network play.
+ */
 public class SkipBoServer {
     public static void main(String[] args) {
         if (args.length < 1) {

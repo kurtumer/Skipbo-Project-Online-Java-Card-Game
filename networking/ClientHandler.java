@@ -1,6 +1,7 @@
 package networking;
 
 import protocol.Command;
+import protocol.client.Chat;
 import protocol.client.Game;
 import protocol.client.Hello;
 import protocol.common.ErrorCode;
@@ -15,6 +16,9 @@ import java.net.Socket;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+/**
+ * Handles a single client socket and dispatches protocol commands.
+ */
 public class ClientHandler implements Runnable {
     private final Socket socket;
     private final ServerState state;
@@ -91,6 +95,7 @@ public class ClientHandler implements Runnable {
         String command = parts[0].trim().toUpperCase(Locale.ROOT);
 
         if (playerName == null) {
+            // The first command must be HELLO to register the player name.
             if (!Hello.COMMAND.equals(command)) {
                 sendError(ErrorCode.COMMAND_NOT_ALLOWED);
                 close();
@@ -105,6 +110,10 @@ public class ClientHandler implements Runnable {
 
         if (Game.COMMAND.equals(command)) {
             state.handleGameRequest(this, parts);
+            return;
+        }
+        if (Chat.COMMAND.equals(command)) {
+            state.handleChat(this, parts);
             return;
         }
 

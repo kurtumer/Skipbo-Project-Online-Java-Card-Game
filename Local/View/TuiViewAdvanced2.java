@@ -1,48 +1,14 @@
 package Local.View;
 
-import Local.Model.Game;
-import Local.Model.Players.Player;
-import Local.Model.Board;
-import Local.Model.Card;
-import Local.Model.piles.BuildPile;
-import Local.Model.piles.DiscardPile;
-import Local.Model.piles.Hand;
-import Local.Model.piles.StockPile;
-
 import networking.RemoteGameState;
 
 import java.io.PrintStream;
 
+/**
+ * Console renderer for the network client.
+ */
 public class TuiViewAdvanced2 {
     private static final int DIVIDER_WIDTH = 80;
-
-    public static void printBoard(PrintStream out, Game game) {
-        // Clear screen (optional, can be removed if not desired)
-        clearScreen(out);
-
-        Player currentPlayer = game.getPlayers().get(game.getCurrentPlayerIndex());
-
-        // Print title
-        out.println(AnsiColors.BOLD_WHITE + "SKIP-BO MULTIPLAYER" + AnsiColors.RESET);
-        out.println();
-
-        // Section 1: Other Players
-        printOtherPlayers(out, game, currentPlayer);
-
-        // Divider
-        out.println(AnsiColors.divider(DIVIDER_WIDTH));
-
-        // Section 2: Building Piles and Draw Pile
-        printBuildingPiles(out, game);
-
-        // Divider
-        out.println(AnsiColors.divider(DIVIDER_WIDTH));
-
-        // Section 3: Current Player
-        printCurrentPlayer(out, currentPlayer);
-
-        out.println();
-    }
 
     public static void printBoard(PrintStream out, RemoteGameState state, String localPlayer) {
         clearScreen(out);
@@ -93,174 +59,6 @@ public class TuiViewAdvanced2 {
         // ANSI escape code to clear screen and move cursor to top
         out.print("\033[2J\033[H");
         out.flush();
-    }
-
-    private static void printOtherPlayers(PrintStream out, Game game, Player currentPlayer) {
-        for (Player player : game.getPlayers()) {
-            if (player == currentPlayer) {
-                continue; // Skip current player, they'll be shown in their own section
-            }
-
-            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + ")" + AnsiColors.RESET);
-            out.println();
-
-            // Stock Pile - always show with green borderA
-
-            StockPile stock = player.getStockPile();
-            Card stockTop = stock.peekTopCard();
-            String prefix = "  Stock Pile: ";
-            out.print(prefix);
-
-            String[] cardLines = (stockTop != null) ? renderStockCardLines(stockTop) : renderEmptyCardLines();
-
-            out.println(cardLines[0]);
-
-            indent(out, prefix);
-            out.print(cardLines[1]);
-            out.println(" Stock: " + stock.size());
-
-            indent(out, prefix);
-            out.println(cardLines[2]);
-
-
-            // Discard Piles
-
-            String[][] discardCardLines = new String[player.SIZE][];
-            for (int d = 1; d <= player.SIZE; d++) {
-                DiscardPile dp = player.getDiscardPile(d);
-                Card top = dp.peekTopCard();
-                if (top != null) {
-                    discardCardLines[d - 1] = renderCardLines(top);
-                } else {
-                    discardCardLines[d - 1] = renderEmptyCardLines();
-                }
-                String idx = String.valueOf(d);
-                discardCardLines[d - 1][0] = discardCardLines[d - 1][0].replace("┌───┐", "┌─" + idx + "─┐");
-            }
-            // Print discard piles side by side
-            out.println("  Discard Piles:");
-            for (int line = 0; line < 3; line++) {
-                out.print("                 ");
-                for (int d = 0; d < player.SIZE; d++) {
-                    out.print(discardCardLines[d][line] + " ");
-                }
-                out.println();
-            }
-            out.println();
-        }
-    }
-
-    private static void printBuildingPiles(PrintStream out, Game game) {
-        out.println(AnsiColors.BOLD_WHITE + "BUILDING PILES" + AnsiColors.RESET);
-        out.println();
-
-        // Draw Pile
-        int drawPileSize = game.getBoard().getDrawPile().size();
-        String prefix = "Draw: ";
-        out.print(prefix);
-
-        String[] drawLines = (drawPileSize > 0) ? renderDrawPileLines() : renderEmptyCardLines();
-
-        out.println(drawLines[0]);                 // first line right after "Draw: "
-        out.println(" ".repeat(prefix.length()) + drawLines[1]); // indent second line
-        out.println(" ".repeat(prefix.length()) + drawLines[2]); // indent third line
-        out.println();
-
-        // Building Piles - labels
-        out.print("     ");
-        for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
-            out.print((i + 1) + "       "); // Align with card width (5 chars + 3 spaces)
-        }
-        out.println();
-
-        // Building Piles - cards (multi-line)
-        String[][] buildCardLines = new String[Board.BUILD_PILE_COUNT][];
-        for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
-            BuildPile pile = game.getBuildPile(i);
-            Card top = pile.peekTopCard();
-            if (top != null) {
-                buildCardLines[i] = renderCardLines(top);
-            } else {
-                buildCardLines[i] = renderEmptyCardLines();
-            }
-        }
-        // Print with spacing
-        for (int line = 0; line < 3; line++) {
-            out.print("     ");
-            for (int i = 0; i < Board.BUILD_PILE_COUNT; i++) {
-                out.print(buildCardLines[i][line] + "   ");
-            }
-            out.println();
-        }
-    }
-
-    private static void printCurrentPlayer(PrintStream out, Player currentPlayer) {
-        out.print(AnsiColors.BOLD_WHITE + "You (" + currentPlayer.getName() + ")" + AnsiColors.RESET);
-        out.println();
-
-        // Stock Pile - always show with green border
-        StockPile stock = currentPlayer.getStockPile();
-        Card stockTop = stock.peekTopCard();
-
-        String prefix = "  Stock Pile: ";
-        out.print(prefix);
-
-        String[] cardLines = (stockTop != null) ? renderStockCardLines(stockTop) : renderEmptyCardLines();
-
-        out.println(cardLines[0]);
-
-        indent(out, prefix);
-        out.print(cardLines[1]);
-        out.println(" Stock: " + stock.size());
-
-        indent(out, prefix);
-        out.println(cardLines[2]);
-
-
-        // Discard Piles
-
-        String[][] discardCardLines = new String[currentPlayer.SIZE][];
-        for (int d = 1; d <= currentPlayer.SIZE; d++) {
-            DiscardPile dp = currentPlayer.getDiscardPile(d);
-            Card top = dp.peekTopCard();
-            if (top != null) {
-                discardCardLines[d - 1] = renderCardLines(top);
-            } else {
-                discardCardLines[d - 1] = renderEmptyCardLines();
-            }
-            String idx = String.valueOf(d);
-            discardCardLines[d - 1][0] = discardCardLines[d - 1][0].replace("┌───┐", "┌─" + idx + "─┐");
-        }
-        // Print discard piles side by side
-        out.println("  Discard Piles:");
-        for (int line = 0; line < 3; line++) {
-            out.print("                 ");
-            for (int d = 0; d < currentPlayer.SIZE; d++) {
-                out.print(discardCardLines[d][line] + " ");
-            }
-            out.println();
-        }
-
-        // Hand
-        out.println();
-        out.println(AnsiColors.BOLD_WHITE + "Your Hand:" + AnsiColors.RESET);
-        Hand hand = currentPlayer.getHand();
-        if (hand.isEmpty()) {
-            out.println("  (empty)");
-        } else {
-            // Print cards using multi-line rendering + put index into the top border line
-            String[][] cardLinesss = new String[hand.size()][];
-
-            for (int i = 1; i <= hand.size(); i++) {
-                Card card = hand.getCard(i);
-                cardLinesss[i - 1] = renderCardLines(card);
-
-                String idx = String.valueOf(i);
-                cardLinesss[i - 1][0] = cardLinesss[i - 1][0].replace("┌───┐", "┌─" + idx + "─┐");
-            }
-
-            printCardsSideBySide(out, cardLinesss);
-        }
     }
 
     private static void printOtherPlayers(PrintStream out, RemoteGameState state, String localPlayer) {
@@ -417,36 +215,6 @@ public class TuiViewAdvanced2 {
         out.println(sb.toString());
     }
 
-    /**
-     * Render a stock card with green border (for stock piles)
-     * Returns array of 3 lines for proper multi-line display
-     */
-    private static String[] renderStockCardLines(Card card) {
-        if (card == null) {
-            return renderEmptyCardLines();
-        }
-
-        String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
-        return renderCardLines(cardValue, AnsiColors.GREEN);
-    }
-
-    /**
-     * Render a card as a colored box with the card value inside
-     * Returns array of 3 lines for proper multi-line display
-     */
-    private static String[] renderCardLines(Card card) {
-        if (card == null) {
-            return renderEmptyCardLines();
-        }
-
-        String colorCode = card.isWild()
-                ? AnsiColors.MAGENTA
-                : AnsiColors.getCardColor(card.getCardColor());
-
-        String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
-        return renderCardLines(cardValue, colorCode);
-    }
-
     private static String[] renderCardLines(String value, String colorCode) {
         if (value == null) {
             return renderEmptyCardLines();
@@ -511,26 +279,10 @@ public class TuiViewAdvanced2 {
 
     private static String colorForToken(String token) {
         String value = token.trim().toUpperCase();
-        if (value.equals("??")) {
-            return AnsiColors.WHITE;
-        }
         if (value.startsWith("SB")) {
             return AnsiColors.MAGENTA;
         }
-        try {
-            int number = Integer.parseInt(value);
-            if (number <= 3) {
-                return AnsiColors.RED;
-            } else if (number <= 6) {
-                return AnsiColors.GREEN;
-            } else if (number <= 9) {
-                return AnsiColors.BLUE;
-            } else {
-                return AnsiColors.YELLOW;
-            }
-        } catch (NumberFormatException e) {
-            return AnsiColors.WHITE;
-        }
+        return AnsiColors.WHITE;
     }
 
     private static String statusForTurn(String currentTurn) {
@@ -538,33 +290,6 @@ public class TuiViewAdvanced2 {
             return "Waiting for turn.";
         }
         return "Waiting for " + currentTurn + ".";
-    }
-
-    /**
-     * Render a card inline (compact single-line for simple cases)
-     */
-    private static String renderCard(Card card) {
-        if (card == null) {
-            return renderEmptyCard();
-        }
-
-        String colorCode = card.isWild()
-                ? AnsiColors.MAGENTA
-                : AnsiColors.getCardColor(card.getCardColor());
-
-        String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
-
-        // Compact single-line: [SB] or [ 5] with colored brackets
-        return colorCode + "[" +
-                String.format("%-2s", cardValue) +
-                "]" + AnsiColors.RESET;
-    }
-
-    /**
-     * Render an empty card slot (single line)
-     */
-    private static String renderEmptyCard() {
-        return AnsiColors.WHITE + "[ ]" + AnsiColors.RESET;
     }
 
     /**
@@ -594,31 +319,20 @@ public class TuiViewAdvanced2 {
     }
 
     /**
-     * Render the draw pile (single line version)
-     */
-    private static String renderDrawPile() {
-        return AnsiColors.WHITE + "[#]" + AnsiColors.RESET;
-    }
-
-    /**
      * Print multiple cards side by side using their line arrays
      */
     private static void printCardsSideBySide(PrintStream out, String[][] cardArrays) {
         int maxLines = 3;
         for (int line = 0; line < maxLines; line++) {
             for (String[] cardLines : cardArrays) {
-                if (line < cardLines.length) {
-                    out.print(cardLines[line] + " ");
-                } else {
+                if (cardLines == null || line >= cardLines.length) {
                     out.print("     "); // 5 spaces for empty line
+                } else {
+                    out.print(cardLines[line] + " ");
                 }
             }
             out.println();
         }
-    }
-    private static String indentToAfter(String prefix) {
-        // +1 because you usually print a space after the label
-        return " ".repeat(prefix.length());
     }
 
     private static void indent(PrintStream out, String prefix) {
@@ -628,6 +342,5 @@ public class TuiViewAdvanced2 {
     private static String formatCount(Integer count) {
         return count == null ? "?" : count.toString();
     }
-    //commit issue
 
 }
