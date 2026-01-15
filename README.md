@@ -38,7 +38,6 @@ h <idx> d <#>   - discard hand card to a discard pile (1-4) and end turn
 d <idx> b <#>   - play top of discard pile to build
 table          - request table state from server
 hand           - refresh your hand
-end            - confirm end of turn after a discard
 chat <message> - send a chat message
 help           - show help
 quit           - exit client

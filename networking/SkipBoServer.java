@@ -14,8 +14,6 @@ public class SkipBoServer {
             return;
         }
 
-
-
         int port;
         Integer players = null;
         int bots = 0;
@@ -43,14 +41,15 @@ public class SkipBoServer {
             return;
         }
 
-        ServerState state = new ServerState(players, bots);
+        ServerState state = new ServerState(players, bots);// tipo game
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             System.out.println("Skip-Bo server listening on port " + port + ".");
             while (true) {
                 Socket socket = serverSocket.accept();
-                socket.setTcpNoDelay(true);
-                ClientHandler handler = new ClientHandler(socket, state);
-                new Thread(handler, "client-" + socket.getPort()).start();
+                socket.setTcpNoDelay(true);// kak-to razobrat'sa mb i ne nado
+                ClientHandler handler = new ClientHandler(socket, state); // pass new socket + game state with list of
+                // players and bots
+                new Thread(handler, "client-" + socket.getPort()).start();// creation of new thread for the client
             }
         } catch (IOException e) {
             System.out.println("Server error: " + e.getMessage());

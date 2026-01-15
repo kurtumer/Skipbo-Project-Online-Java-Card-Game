@@ -44,9 +44,6 @@ public class GameRoom {
     private final Set<String> activePlayers = new HashSet<>();
     private final Game game;
 
-    // When a discard ends a turn, the client must send END to advance.
-    private boolean awaitingEndCommand;
-    private String awaitingEndPlayerName;
     private boolean roomEnded;
 
     public GameRoom(ServerState state, List<ClientHandler> handlers, int botCount) {
@@ -94,7 +91,7 @@ public class GameRoom {
         // Dispatch supported commands for active players in this room.
         switch (command.toUpperCase(Locale.ROOT)) {
             case protocol.client.Play.COMMAND -> handlePlay(handler, parts);
-            case protocol.client.End.COMMAND -> handleEnd(handler);
+            case protocol.client.End.COMMAND -> handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             case protocol.client.Hand.COMMAND -> sendHandTo(playerName);
             case protocol.client.Table.COMMAND -> sendTableTo(playerName);
             default -> handler.sendError(ErrorCode.INVALID_COMMAND);
@@ -123,8 +120,6 @@ public class GameRoom {
         }
 
         if (name.equals(getCurrentPlayerName())) {
-            awaitingEndCommand = false;
-            awaitingEndPlayerName = null;
             advanceToNextActive();
             broadcastTurn();
             playBotsIfNeeded();
@@ -139,11 +134,6 @@ public class GameRoom {
 
         String playerName = handler.getPlayerName();
         if (!playerName.equals(getCurrentPlayerName())) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-            return;
-        }
-
-        if (awaitingEndCommand) {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
@@ -222,13 +212,17 @@ public class GameRoom {
             sendHandTo(playerName);
         }
 
-        if (result.isEndTurn()) {
-            awaitingEndCommand = true;
-            awaitingEndPlayerName = playerName;
-        }
-
         if (game.gameOver()) {
             handleRoundEnd();
+            playBotsIfNeeded();
+            return;
+        }
+
+        if (result.isEndTurn()) {
+            game.refillHand(player);
+            sendHandTo(playerName);
+            advanceToNextActive();
+            broadcastTurn();
             playBotsIfNeeded();
             return;
         }
@@ -237,30 +231,6 @@ public class GameRoom {
             game.refillHand(player);
             sendHandTo(playerName);
         }
-    }
-
-    private void handleEnd(ClientHandler handler) {
-        String playerName = handler.getPlayerName();
-        if (!playerName.equals(getCurrentPlayerName())) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-            return;
-        }
-
-        // End commands are only valid after a discard that ended the turn.
-        if (!awaitingEndCommand || !playerName.equals(awaitingEndPlayerName)) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-            return;
-        }
-
-        Player player = playersByName.get(playerName);
-        game.refillHand(player);
-        sendHandTo(playerName);
-        awaitingEndCommand = false;
-        awaitingEndPlayerName = null;
-
-        advanceToNextActive();
-        broadcastTurn();
-        playBotsIfNeeded();
     }
 
     private synchronized void handleRoundEnd() {
@@ -283,8 +253,6 @@ public class GameRoom {
         }
 
         game.startNewRound(result.getWinner());
-        awaitingEndCommand = false;
-        awaitingEndPlayerName = null;
         broadcastStartState();
     }
 

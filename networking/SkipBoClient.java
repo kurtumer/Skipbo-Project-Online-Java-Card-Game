@@ -2,7 +2,6 @@ package networking;
 
 import Local.View.TuiViewAdvanced2;
 
-import protocol.client.End;
 import protocol.client.Game;
 import protocol.client.Hand;
 import protocol.client.Hello;
@@ -118,14 +117,6 @@ public class SkipBoClient {
                     connection.send(hand());
                     continue;
                 }
-                if (lower.equals("end")) {
-                    connection.send(end());
-                    state.setLocalEvent("Turn ended. Waiting for next player.");
-                    if (state.isStarted()) {
-                        TuiViewAdvanced2.printBoard(System.out, state, name);
-                    }
-                    continue;
-                }
                 if (lower.startsWith("game")) {
                     Integer count = parseGameCount(lower);
                     if (count != null) {
@@ -207,27 +198,22 @@ public class SkipBoClient {
                 return true;
             }
 
-            if (parts[2].equals("d") || parts[2].equals("discard")) {
-                if (parts.length < 4) {
-                    return false;
+                if (parts[2].equals("d") || parts[2].equals("discard")) {
+                    if (parts.length < 4) {
+                        return false;
+                    }
+                    Integer discardIdx = parseIndex(parts[3], 1, RemoteGameState.DISCARD_PILES);
+                    if (discardIdx == null) {
+                        return false;
+                    }
+                    NumberedPilePosition to = new NumberedPilePosition(
+                            NumberedPilePosition.Pile.DISCARD_PILE,
+                            discardIdx - 1
+                    );
+                    connection.send(play(from, to));
+                    return true;
                 }
-                Integer discardIdx = parseIndex(parts[3], 1, RemoteGameState.DISCARD_PILES);
-                if (discardIdx == null) {
-                    return false;
-                }
-                NumberedPilePosition to = new NumberedPilePosition(
-                        NumberedPilePosition.Pile.DISCARD_PILE,
-                        discardIdx - 1
-                );
-                connection.send(play(from, to));
-                connection.send(end());
-                state.setLocalEvent("Turn ended. Waiting for next player.");
-                if (state.isStarted()) {
-                    TuiViewAdvanced2.printBoard(System.out, state, localName);
-                }
-                return true;
             }
-        }
 
         if (parts[0].equals("d") || parts[0].equals("discard")) {
             if (parts.length < 3) {
@@ -318,10 +304,6 @@ public class SkipBoClient {
 
     private static String play(protocol.common.position.Position from, protocol.common.position.Position to) {
         return new Play(from, to).transformToProtocolString();
-    }
-
-    private static String end() {
-        return new End().transformToProtocolString();
     }
 
     private static String table() {
