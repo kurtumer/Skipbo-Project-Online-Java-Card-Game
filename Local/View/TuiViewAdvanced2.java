@@ -24,6 +24,9 @@ public class TuiViewAdvanced2 {
             String label = currentTurn.equals(localPlayer) ? "You" : currentTurn;
             out.println("Turn: " + label);
         }
+        if (state.isYourTurn()) {
+            out.println(AnsiColors.BOLD_YELLOW + ">>> YOUR TURN <<<" + AnsiColors.RESET);
+        }
         String statusLine = state.isYourTurn() ? "Your turn." : statusForTurn(currentTurn);
         if (statusLine != null) {
             out.println("State: " + statusLine);
@@ -62,6 +65,17 @@ public class TuiViewAdvanced2 {
     }
 
     private static void printOtherPlayers(PrintStream out, RemoteGameState state, String localPlayer) {
+        int nameWidth = 0;
+        for (String name : state.getPlayers()) {
+            if (!name.equals(localPlayer)) {
+                nameWidth = Math.max(nameWidth, name.length());
+            }
+        }
+        if (nameWidth == 0) {
+            return;
+        }
+
+        out.println(AnsiColors.BOLD_WHITE + "Other Players" + AnsiColors.RESET);
         for (String name : state.getPlayers()) {
             if (name.equals(localPlayer)) {
                 continue;
@@ -71,36 +85,15 @@ public class TuiViewAdvanced2 {
                 continue;
             }
 
-            out.print(AnsiColors.BOLD_WHITE + "Player (" + view.name + ")" + AnsiColors.RESET);
-            out.println();
-
-            String prefix = "  Stock Pile: ";
-            out.print(prefix);
-
-            String[] cardLines = renderRemoteStockLines(view);
-            out.println(cardLines[0]);
-            indent(out, prefix);
-            out.print(cardLines[1]);
-            out.println(" Stock: " + formatCount(view.stockCount));
-            indent(out, prefix);
-            out.println(cardLines[2]);
-
-            String[][] discardCardLines = new String[RemoteGameState.DISCARD_PILES][];
-            for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
-                discardCardLines[d] = renderTokenLines(view.discardTops[d], null);
-                String idx = String.valueOf(d + 1);
-                discardCardLines[d][0] = discardCardLines[d][0].replace("┌───┐", "┌─" + idx + "─┐");
-            }
-            out.println("  Discard Piles:");
-            for (int line = 0; line < 3; line++) {
-                out.print("                 ");
-                for (int d = 0; d < RemoteGameState.DISCARD_PILES; d++) {
-                    out.print(discardCardLines[d][line] + " ");
-                }
-                out.println();
-            }
-            out.println();
+            String paddedName = String.format("%-" + nameWidth + "s", view.name);
+            String stockToken = formatRemoteStockToken(view);
+            String stockCount = formatCount(view.stockCount);
+            String discards = formatDiscardRow(view.discardTops);
+            out.println("  " + paddedName
+                    + "  Stock: " + stockToken + " (" + stockCount + ")"
+                    + "  Discards: " + discards);
         }
+        out.println();
     }
 
     private static void printBuildingPiles(PrintStream out, RemoteGameState state) {
@@ -263,6 +256,33 @@ public class TuiViewAdvanced2 {
             return renderCardLines("??", AnsiColors.GREEN);
         }
         return renderTokenLines(token, AnsiColors.GREEN);
+    }
+
+    private static String formatRemoteStockToken(RemoteGameState.PlayerView view) {
+        String token = view.stockTop;
+        if ((token == null || token.equals("X")) && view.stockCount != null && view.stockCount > 0) {
+            return "??";
+        }
+        return formatPileToken(token);
+    }
+
+    private static String formatDiscardRow(String[] discardTops) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < RemoteGameState.DISCARD_PILES; i++) {
+            if (i > 0) {
+                sb.append(' ');
+            }
+            String token = discardTops != null && i < discardTops.length ? discardTops[i] : null;
+            sb.append('[').append(i + 1).append(':').append(formatPileToken(token)).append(']');
+        }
+        return sb.toString();
+    }
+
+    private static String formatPileToken(String token) {
+        if (token == null || token.equals("X")) {
+            return "--";
+        }
+        return displayToken(token);
     }
 
     private static String displayToken(String token) {
