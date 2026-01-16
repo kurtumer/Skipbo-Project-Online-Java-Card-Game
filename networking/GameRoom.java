@@ -212,6 +212,10 @@ public class GameRoom {
             sendHandTo(playerName);
         }
 
+        if (from.kind == PositionKind.DISCARD) {
+            broadcast(buildTableMessage());
+        }
+
         if (game.gameOver()) {
             handleRoundEnd();
             playBotsIfNeeded();
