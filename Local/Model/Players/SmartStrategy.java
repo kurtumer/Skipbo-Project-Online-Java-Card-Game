@@ -35,12 +35,12 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 24000L);
+            readLongProperty("skipbo.rollout.ms", 30000L);
     private static final int MAX_ROLLOUTS =
             readIntProperty("skipbo.rollout.max", 48000);
     private static final int ROLLOUT_PLIES =
             readIntProperty("skipbo.rollout.plies", 72);
-    private static final double ROLLOUT_SCORE_WEIGHT = 0.28;
+    private static final double ROLLOUT_SCORE_WEIGHT = 0.32;
     private static final double UCB_EXPLORATION = 1.7;
     private static final Strategy ROLLOUT_STRATEGY = new HeuristicRolloutStrategy();
     private static final int ROLLOUT_THREADS = Math.max(1, readIntProperty(
@@ -75,7 +75,7 @@ public class SmartStrategy implements Strategy {
         addHandMoves(game, player, board, candidates);
 
         if (!candidates.isEmpty()) {
-            List<MoveCandidate> decisionCandidates = preferStockCandidates(candidates);
+            List<MoveCandidate> decisionCandidates = preferStockCandidates(candidates, game);
             decisionCandidates = topCandidates(decisionCandidates, 8);
             Moves monteCarlo = pickMonteCarloMove(game, player, decisionCandidates);
             return monteCarlo != null ? monteCarlo : pickBestCandidate(decisionCandidates);
@@ -388,6 +388,7 @@ public class SmartStrategy implements Strategy {
         int[] expected = expectedNextValues(game.getBoard());
         int best = -1;
         double bestScore = Double.NEGATIVE_INFINITY;
+        boolean aggressiveWilds = shouldSpendWilds(game, player);
         for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
             BuildPile bp = game.getBuildPile(b);
             if (!bp.canPlaceCard(card)) {
@@ -397,7 +398,7 @@ public class SmartStrategy implements Strategy {
             score += pileCompletionBonus(bp, card);
             score += nextResourceBonus(game, player, b, expected, handIndex, discardIndex);
             if (card.isWild() && player.getStockPile().peekTopCard() == card) {
-                score -= 30.0;
+                score -= aggressiveWilds ? 10.0 : 30.0;
             }
             if (score > bestScore) {
                 bestScore = score;
@@ -415,6 +416,7 @@ public class SmartStrategy implements Strategy {
         int[] expected = expectedNextValues(game.getBoard());
         int nextVal = nextExpected(expected[buildIndex]);
         double score = 0.0;
+        boolean aggressiveWilds = shouldSpendWilds(game, player);
         if (fromStockOrDiscard) {
             score += 600.0; // bias to clear stock/discard first
             if (player.getStockPile().size() <= 2) {
@@ -422,7 +424,7 @@ public class SmartStrategy implements Strategy {
             }
         }
         if (card.isWild()) {
-            score -= 5.0; // conserve wilds slightly
+            score += aggressiveWilds ? 12.0 : -5.0; // conserve or spend wilds based on urgency
         }
         // Reward if this play makes stock immediately playable
         Card stockTop = player.getStockPile().peekTopCard();
@@ -698,13 +700,24 @@ public class SmartStrategy implements Strategy {
         int wilds = countWilds(self.getHand());
         double buildWeight = opponentCount <= 1 ? 2.0 : (opponentCount == 2 ? 1.0 : 0.5);
         double scoreLeadPenalty = Math.max(0, leaderScore - selfScore) * 0.7;
+        double multiThreat = multiThreatScale(game);
+        int closingOpponents = 0;
+        for (Player player : game.getPlayers()) {
+            if (player == self) {
+                continue;
+            }
+            if (player.getStockPile().size() <= 3) {
+                closingOpponents++;
+            }
+        }
         double value = (minOpponentStock - selfStock) * 140.0
                 + (avgOpponentStock - selfStock) * 30.0
                 + buildProgress * buildWeight
                 + playable * 22.0
                 + wilds * 15.0
-                - opponentPlayableStock * 180.0
-                - opponentLowStockPressure * 45.0
+                - opponentPlayableStock * 180.0 * multiThreat
+                - opponentLowStockPressure * 45.0 * multiThreat
+                - closingOpponents * 260.0 * multiThreat
                 - scoreLeadPenalty;
         return clamp(value, -TERMINAL_SCORE, TERMINAL_SCORE);
     }
@@ -804,19 +817,24 @@ public class SmartStrategy implements Strategy {
 
         int[] expected = expectedNextValues(board);
         Player leader = findScoreLeader(game, player);
+        int playerCount = Math.max(2, game.getPlayers().size());
+        double threatScale = multiThreatScale(game);
         for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
             BuildPile bp = board.getBuildPile(b);
             if (!bp.canPlaceCard(stockTop)) {
                 continue;
             }
             int expectedAfter = nextExpected(expected[b]);
-            double score = 1000.0;
+            double score = 1000.0 + 180.0 * (playerCount - 2);
 
             if (player.getStockPile().size() == 1) {
                 score += 10000.0;
             }
             if (player.getStockPile().size() <= 3) {
                 score += 1500.0;
+            }
+            if (playerCount >= 3 && player.getStockPile().size() <= 5) {
+                score += 1200.0 * threatScale;
             }
 
             score += continuationScore(expectedAfter);
@@ -863,6 +881,7 @@ public class SmartStrategy implements Strategy {
 
         int[] expected = expectedNextValues(board);
         Player leader = findScoreLeader(game, player);
+        boolean aggressiveWilds = shouldSpendWilds(game, player);
         for (int h = 1; h <= hand.size(); h++) {
             Card card = hand.getCard(h);
             for (int b = 0; b < Board.BUILD_PILE_COUNT; b++) {
@@ -880,7 +899,7 @@ public class SmartStrategy implements Strategy {
                 score += 12.0 * estimateNextMoveCount(game, player, b, false, h, -1);
 
                 if (card.isWild()) {
-                    score -= 50.0;
+                    score -= aggressiveWilds ? 10.0 : 50.0;
                 }
 
                 candidates.add(new MoveCandidate(new CardMoves('h', h, 'b', b), score));
@@ -1004,6 +1023,7 @@ public class SmartStrategy implements Strategy {
     }
 
     private static double blockOpponentScore(Game game, Player self, int expectedBefore, int expectedAfter) {
+        double scale = 1.0 + Math.max(0, game.getPlayers().size() - 2) * 0.35;
         double score = 0.0;
         if (expectedBefore >= 1 && expectedBefore <= MAX_NUMBER) {
             // Prefer moves that consume a number opponents need on their stock top.
@@ -1013,11 +1033,39 @@ public class SmartStrategy implements Strategy {
             // Penalize leaving a number opponents can immediately use.
             score -= 50.0 * countOpponentsNeeding(game, self, expectedAfter);
         }
-        if (score > 300.0) {
-            return 300.0;
+        score *= scale;
+        score += immediateNextPressure(game, self, expectedBefore, expectedAfter, scale);
+        if (score > 450.0) {
+            return 450.0;
         }
-        if (score < -300.0) {
-            return -300.0;
+        if (score < -450.0) {
+            return -450.0;
+        }
+        return score;
+    }
+
+    private static double immediateNextPressure(Game game, Player self, int expectedBefore, int expectedAfter, double scale) {
+        List<Player> players = game.getPlayers();
+        if (players.isEmpty()) {
+            return 0.0;
+        }
+        Player next = players.get((game.getCurrentPlayerIndex() + 1) % players.size());
+        if (next == self) {
+            return 0.0;
+        }
+        Card top = next.getStockPile().peekTopCard();
+        if (top == null || top.isWild()) {
+            return 0.0;
+        }
+        double score = 0.0;
+        if (matchesValue(top, expectedBefore)) {
+            score += 110.0 * scale;
+            if (next.getStockPile().size() <= 5) {
+                score += 80.0 * scale;
+            }
+        }
+        if (matchesValue(top, expectedAfter)) {
+            score -= 90.0 * scale;
         }
         return score;
     }
@@ -1043,7 +1091,9 @@ public class SmartStrategy implements Strategy {
                 leader,
                 game
         );
-        return after ? -120.0 * threat : 180.0 * threat;
+        double scale = 1.0 + Math.max(0, game.getPlayers().size() - 2) * 0.35;
+        double closeout = leader.getStockPile().size() <= 5 ? 1.25 : 1.0;
+        return after ? -120.0 * threat * scale * closeout : 180.0 * threat * scale * closeout;
     }
 
     private double selfStockEnableScore(Player player, int[] expected, int buildIndex) {
@@ -1070,6 +1120,25 @@ public class SmartStrategy implements Strategy {
             return Math.max(0.0, 200.0 - distance * 30.0);
         }
         return 0.0;
+    }
+
+    private boolean shouldSpendWilds(Game game, Player player) {
+        int stock = player.getStockPile().size();
+        if (stock <= 5) {
+            return true;
+        }
+        int leaderStock = Integer.MAX_VALUE;
+        for (Player p : game.getPlayers()) {
+            if (p == player) {
+                continue;
+            }
+            leaderStock = Math.min(leaderStock, p.getStockPile().size());
+        }
+        if (leaderStock <= 4) {
+            return true;
+        }
+        int scoreGap = maxScore(game) - game.getScore(player);
+        return scoreGap >= 125;
     }
 
     private static int cyclicDistance(Card top, Card incoming) {
@@ -1201,7 +1270,12 @@ public class SmartStrategy implements Strategy {
         return next > MAX_NUMBER ? 1 : next;
     }
 
-    private List<MoveCandidate> preferStockCandidates(List<MoveCandidate> candidates) {
+    private double multiThreatScale(Game game) {
+        int extraPlayers = Math.max(0, game.getPlayers().size() - 2);
+        return 1.0 + extraPlayers * 0.35;
+    }
+
+    private List<MoveCandidate> preferStockCandidates(List<MoveCandidate> candidates, Game game) {
         boolean hasStock = false;
         for (MoveCandidate candidate : candidates) {
             if (candidate.move instanceof StockMoves) {
@@ -1212,13 +1286,45 @@ public class SmartStrategy implements Strategy {
         if (!hasStock) {
             return candidates;
         }
-        List<MoveCandidate> filtered = new ArrayList<>();
+        int playerCount = Math.max(2, game.getPlayers().size());
+        if (playerCount <= 2) {
+            List<MoveCandidate> filtered = new ArrayList<>();
+            for (MoveCandidate candidate : candidates) {
+                if (candidate.move instanceof StockMoves) {
+                    filtered.add(candidate);
+                }
+            }
+            return filtered;
+        }
+
+        List<MoveCandidate> stockMoves = new ArrayList<>();
+        List<MoveCandidate> nonStock = new ArrayList<>();
         for (MoveCandidate candidate : candidates) {
             if (candidate.move instanceof StockMoves) {
-                filtered.add(candidate);
+                stockMoves.add(candidate);
+            } else {
+                nonStock.add(candidate);
             }
         }
-        return filtered;
+
+        double bestStockScore = Double.NEGATIVE_INFINITY;
+        for (MoveCandidate candidate : stockMoves) {
+            bestStockScore = Math.max(bestStockScore, candidate.score);
+        }
+
+        nonStock.sort((a, b) -> Double.compare(b.score, a.score));
+        List<MoveCandidate> blended = new ArrayList<>(stockMoves);
+        if (!nonStock.isEmpty()) {
+            MoveCandidate bestNonStock = nonStock.get(0);
+            double margin = 450.0 - 60.0 * Math.min(4, playerCount - 2);
+            if (bestNonStock.score + margin >= bestStockScore) {
+                blended.add(bestNonStock);
+            }
+            if (nonStock.size() > 1 && nonStock.get(1).score + margin >= bestStockScore) {
+                blended.add(nonStock.get(1));
+            }
+        }
+        return blended.isEmpty() ? stockMoves : blended;
     }
 
     private int remainingOf(int value) {
@@ -1300,15 +1406,15 @@ public class SmartStrategy implements Strategy {
         }
         int playerCount = Math.max(2, game.getPlayers().size());
         int extraPlayers = Math.max(0, playerCount - 2);
-        double scale = 1.0 + (extraPlayers * 0.5);
+        double scale = 1.0 + (extraPlayers * 0.7);
         long budget = Math.round(ROLLOUT_BUDGET_MS * scale);
-        int maxRollouts = (int) Math.round(MAX_ROLLOUTS * scale);
-        int plies = ROLLOUT_PLIES + extraPlayers * 8;
-        double scoreWeight = ROLLOUT_SCORE_WEIGHT * (1.0 + extraPlayers * 0.15);
+        int maxRollouts = (int) Math.round(MAX_ROLLOUTS * Math.min(2.0, 1.0 + extraPlayers * 0.6));
+        int plies = ROLLOUT_PLIES + extraPlayers * 12;
+        double scoreWeight = ROLLOUT_SCORE_WEIGHT * (1.0 + extraPlayers * 0.2);
         budget = Math.max(1L, budget);
         maxRollouts = Math.max(1, maxRollouts);
         plies = Math.max(1, plies);
-        scoreWeight = Math.min(0.6, Math.max(0.05, scoreWeight));
+        scoreWeight = Math.min(0.75, Math.max(0.08, scoreWeight));
         return new RolloutConfig(budget, maxRollouts, plies, scoreWeight);
     }
 
