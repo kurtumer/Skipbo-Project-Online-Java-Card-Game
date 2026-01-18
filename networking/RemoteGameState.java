@@ -39,6 +39,7 @@ public class RemoteGameState {
     private String currentTurn;
     private String lastMove;
     private String lastEvent;
+    private long version;
     private boolean initializing;
     private int initialStockExpected;
     private final Set<String> initialStockReceived = new HashSet<>();
@@ -113,6 +114,9 @@ public class RemoteGameState {
             default:
                 return new Update(false, null);
         }
+        if (changed) {
+            version++;
+        }
         return buildUpdate(changed, notice);
     }
 
@@ -146,6 +150,34 @@ public class RemoteGameState {
 
     public synchronized List<String> getPlayers() {
         return new ArrayList<>(players);
+    }
+
+    public synchronized long getVersion() {
+        return version;
+    }
+
+    public synchronized Integer getScore(String name) {
+        PlayerState state = playerStates.get(name);
+        return state == null ? null : state.score;
+    }
+
+    public synchronized Integer getStockCount(String name) {
+        PlayerState state = playerStates.get(name);
+        return state == null ? null : state.stockCount;
+    }
+
+    public synchronized List<List<String>> getDiscardStacks(String name) {
+        PlayerState state = playerStates.get(name);
+        List<List<String>> stacks = new ArrayList<>();
+        if (state == null) {
+            return stacks;
+        }
+        for (int i = 0; i < DISCARD_PILES; i++) {
+            Deque<String> stack = state.discardStacks[i];
+            List<String> copy = new ArrayList<>(stack);
+            stacks.add(copy);
+        }
+        return stacks;
     }
 
     public synchronized PlayerView getPlayerView(String name) {
