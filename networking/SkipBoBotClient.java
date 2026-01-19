@@ -22,7 +22,6 @@ import protocol.common.position.StockPilePosition;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -303,7 +302,7 @@ public class SkipBoBotClient {
 
     private static void configureBotBudgets() {
         setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
-        setPropertyIfUnset("skipbo.rollout.max", "120000");
+        setPropertyIfUnset("skipbo.rollout.max", "160000");
         setPropertyIfUnset("skipbo.rollout.plies", "160");
     }
 
