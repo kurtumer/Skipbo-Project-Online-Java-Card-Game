@@ -1,22 +1,17 @@
 package networking;
 
 import protocol.common.ErrorCode;
+import protocol.ProtocolCodec;
 import protocol.common.Feature;
 import protocol.server.Queue;
 import protocol.server.Welcome;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 public class ServerState {
-    private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,30}$");
-
     private final Map<String, ClientHandler> clientsByName = new HashMap<>();
     private final Map<ClientHandler, String> namesByHandler = new HashMap<>();
     private final List<ClientHandler> joinOrder = new ArrayList<>();
@@ -36,12 +31,12 @@ public class ServerState {
         String name = parts.length > 1 ? parts[1].trim() : "";
         String featureRaw = parts.length > 2 ? parts[2].trim() : "";
 
-        if (!NAME_PATTERN.matcher(name).matches()) {
+        if (!ProtocolCodec.isValidPlayerName(name)) {
             handler.sendError(ErrorCode.INVALID_PLAYER_NAME);
             return false;
         }
 
-        Feature[] features = parseFeatures(featureRaw);
+        Feature[] features = ProtocolCodec.parseFeaturesStrict(featureRaw);
         if (features == null) {
             handler.sendError(ErrorCode.INVALID_COMMAND);
             return false;
@@ -174,26 +169,4 @@ public class ServerState {
         }
     }
 
-    private Feature[] parseFeatures(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return new Feature[0];
-        }
-        String value = raw.toUpperCase(Locale.ROOT);
-        Set<Feature> features = new HashSet<>();
-        char prev = 0;
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            Feature feature = switch (c) {
-                case 'C' -> Feature.CHAT;
-                case 'L' -> Feature.LOBBY;
-                case 'M' -> Feature.MASTER;
-                default -> null;
-            };
-            if (feature == null || c < prev || !features.add(feature)) {
-                return null;
-            }
-            prev = c;
-        }
-        return features.toArray(new Feature[0]);
-    }
 }

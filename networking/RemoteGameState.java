@@ -1,6 +1,7 @@
 package networking;
 
 import protocol.Command;
+import protocol.ProtocolCodec;
 import protocol.server.Error;
 import protocol.server.Hand;
 import protocol.server.Play;
@@ -627,37 +628,17 @@ public class RemoteGameState {
         }
 
         private static Position parse(String token) {
-            if (token == null) {
+            ProtocolCodec.PositionToken parsed = ProtocolCodec.parsePositionToken(token);
+            if (parsed == null) {
                 return null;
             }
-            String trimmed = token.trim();
-            if (trimmed.equalsIgnoreCase("S")) {
-                return new Position(Kind.STOCK, -1, null);
-            }
-            if (trimmed.length() >= 2 && trimmed.charAt(1) == '.') {
-                char prefix = Character.toUpperCase(trimmed.charAt(0));
-                String value = trimmed.substring(2).trim();
-                if (prefix == 'H') {
-                    if (value.isEmpty()) {
-                        return null;
-                    }
-                    return new Position(Kind.HAND, -1, value.toUpperCase(Locale.ROOT));
-                }
-                if (prefix == 'D' || prefix == 'B') {
-                    try {
-                        int idx = Integer.parseInt(value);
-                        int limit = prefix == 'D' ? DISCARD_PILES : BUILD_PILES;
-                        if (idx < 0 || idx >= limit) {
-                            return null;
-                        }
-                        Kind kind = prefix == 'D' ? Kind.DISCARD : Kind.BUILD;
-                        return new Position(kind, idx, null);
-                    } catch (NumberFormatException e) {
-                        return null;
-                    }
-                }
-            }
-            return null;
+            Kind kind = switch (parsed.kind) {
+                case HAND -> Kind.HAND;
+                case STOCK -> Kind.STOCK;
+                case DISCARD -> Kind.DISCARD;
+                case BUILD -> Kind.BUILD;
+            };
+            return new Position(kind, parsed.index, parsed.cardToken);
         }
     }
 

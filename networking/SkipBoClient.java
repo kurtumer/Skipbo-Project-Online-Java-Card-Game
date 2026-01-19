@@ -8,6 +8,7 @@ import protocol.client.Hand;
 import protocol.client.Hello;
 import protocol.client.Play;
 import protocol.client.Table;
+import protocol.ProtocolCodec;
 import protocol.ProtocolException;
 import protocol.common.Card;
 import protocol.common.Feature;
@@ -336,20 +337,16 @@ public class SkipBoClient {
     }
 
     private static Card parseCardToken(String token) {
-        if (token == null || token.isBlank()) {
+        ProtocolCodec.CardToken parsed = ProtocolCodec.parseCardToken(token, false);
+        if (parsed == null) {
             return null;
         }
-        String value = token.trim().toUpperCase(Locale.ROOT);
-        if (value.equals("X")) {
-            return null;
-        }
-        if (value.startsWith("SB")) {
+        if (parsed.skipBo) {
             return new Card((Integer) null);
         }
         try {
-            int number = Integer.parseInt(value);
-            return new Card(number);
-        } catch (NumberFormatException | ProtocolException e) {
+            return new Card(parsed.number.intValue());
+        } catch (ProtocolException e) {
             return null;
         }
     }

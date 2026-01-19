@@ -103,6 +103,7 @@ public class ProtocolCommandTest {
     void positionAndCardSerializeCorrectly() throws ProtocolException {
         assertEquals("H.2", new HandPosition(new Card(2)).toString());
         assertEquals("H.SB", new HandPosition(new Card((Integer) null)).toString());
+        assertEquals("SB4", new Card(Integer.valueOf(4)).toString());
         assertEquals("S", new StockPilePosition().toString());
         assertEquals("D", new DrawPilePosition().toString());
         assertEquals("B.3", new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 3).toString());

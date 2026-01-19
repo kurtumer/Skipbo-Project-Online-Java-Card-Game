@@ -168,25 +168,17 @@ public final class ProtocolGameViewBuilder {
     }
 
     private Card parseCardToken(String token) {
-        if (token == null) {
+        protocol.ProtocolCodec.CardToken parsed = protocol.ProtocolCodec.parseCardToken(token, false);
+        if (parsed == null) {
             return null;
         }
-        String trimmed = token.trim().toUpperCase(Locale.ROOT);
-        if (trimmed.isEmpty() || trimmed.equals("X")) {
-            return null;
-        }
-        if (trimmed.startsWith("SB")) {
+        if (parsed.skipBo) {
             return WILD_CARD;
         }
-        try {
-            int value = Integer.parseInt(trimmed);
-            if (value < 1 || value > MAX_NUMBER) {
-                return null;
-            }
-            return NUMBER_POOL[value];
-        } catch (NumberFormatException e) {
+        if (parsed.number == null || parsed.number < 1 || parsed.number > MAX_NUMBER) {
             return null;
         }
+        return NUMBER_POOL[parsed.number];
     }
 
     private void updateTalliesFromRemoteState(RemoteGameState state) {
@@ -238,26 +230,19 @@ public final class ProtocolGameViewBuilder {
     }
 
     private void recordToken(String token) {
-        if (token == null) {
+        protocol.ProtocolCodec.CardToken parsed = protocol.ProtocolCodec.parseCardToken(token, false);
+        if (parsed == null) {
             return;
         }
-        String trimmed = token.trim().toUpperCase(Locale.ROOT);
-        if (trimmed.isEmpty() || trimmed.equals("X")) {
-            return;
-        }
-        if (trimmed.startsWith("SB")) {
+        if (parsed.skipBo) {
             realSeenWild++;
             realSeenTotal++;
             return;
         }
-        try {
-            int value = Integer.parseInt(trimmed);
-            if (value >= 1 && value <= MAX_NUMBER) {
-                realSeenNumbers[value]++;
-                realSeenTotal++;
-            }
-        } catch (NumberFormatException ignored) {
-            // Ignore bad tokens.
+        int value = parsed.number == null ? -1 : parsed.number;
+        if (value >= 1 && value <= MAX_NUMBER) {
+            realSeenNumbers[value]++;
+            realSeenTotal++;
         }
     }
 

@@ -96,6 +96,11 @@ public class ClientHandler implements Runnable {
                 close();
                 return;
             }
+            if (parts.length != 3) {
+                sendError(ErrorCode.INVALID_COMMAND);
+                close();
+                return;
+            }
             boolean accepted = state.handleHello(this, parts);
             if (!accepted) {
                 close();
@@ -104,6 +109,10 @@ public class ClientHandler implements Runnable {
         }
 
         if (Game.COMMAND.equals(command)) {
+            if (parts.length != 2) {
+                sendError(ErrorCode.INVALID_COMMAND);
+                return;
+            }
             state.handleGameRequest(this, parts);
             return;
         }

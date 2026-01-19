@@ -12,6 +12,7 @@ import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 
+import protocol.ProtocolCodec;
 import protocol.ProtocolException;
 import protocol.common.ErrorCode;
 import protocol.common.position.HandPosition;
@@ -90,10 +91,34 @@ public class GameRoom {
         }
 
         switch (command.toUpperCase(Locale.ROOT)) {
-            case protocol.client.Play.COMMAND -> handlePlay(handler, parts);
-            case protocol.client.End.COMMAND -> handleEnd(handler);
-            case protocol.client.Hand.COMMAND -> sendHandTo(playerName);
-            case protocol.client.Table.COMMAND -> sendTableTo(playerName);
+            case protocol.client.Play.COMMAND -> {
+                if (parts.length != 3) {
+                    handler.sendError(ErrorCode.INVALID_COMMAND);
+                    return;
+                }
+                handlePlay(handler, parts);
+            }
+            case protocol.client.End.COMMAND -> {
+                if (parts.length != 1) {
+                    handler.sendError(ErrorCode.INVALID_COMMAND);
+                    return;
+                }
+                handleEnd(handler);
+            }
+            case protocol.client.Hand.COMMAND -> {
+                if (parts.length != 1) {
+                    handler.sendError(ErrorCode.INVALID_COMMAND);
+                    return;
+                }
+                sendHandTo(playerName);
+            }
+            case protocol.client.Table.COMMAND -> {
+                if (parts.length != 1) {
+                    handler.sendError(ErrorCode.INVALID_COMMAND);
+                    return;
+                }
+                sendTableTo(playerName);
+            }
             default -> handler.sendError(ErrorCode.INVALID_COMMAND);
         }
     }
@@ -122,11 +147,6 @@ public class GameRoom {
     }
 
     private void handlePlay(ClientHandler handler, String[] parts) {
-        if (parts.length < 3) {
-            handler.sendError(ErrorCode.INVALID_COMMAND);
-            return;
-        }
-
         String playerName = handler.getPlayerName();
         if (!playerName.equals(getCurrentPlayerName())) {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
@@ -138,10 +158,10 @@ public class GameRoom {
             return;
         }
 
-        PositionSpec from = PositionSpec.parse(parts[1]);
-        PositionSpec to = PositionSpec.parse(parts[2]);
+        ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(parts[1]);
+        ProtocolCodec.PositionToken to = ProtocolCodec.parsePositionToken(parts[2]);
         if (from == null || to == null) {
-            handler.sendError(ErrorCode.INVALID_MOVE);
+            handler.sendError(ErrorCode.INVALID_COMMAND);
             return;
         }
 
@@ -155,14 +175,14 @@ public class GameRoom {
         protocol.common.position.Position fromPosition = null;
         protocol.common.position.Position toPosition = null;
 
-        if (from.kind == PositionKind.STOCK && to.kind == PositionKind.BUILD) {
+        if (from.kind == ProtocolCodec.PositionKind.STOCK && to.kind == ProtocolCodec.PositionKind.BUILD) {
             move = new StockMoves('s', to.index);
             fromPosition = new StockPilePosition();
             toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
-        } else if (from.kind == PositionKind.HAND) {
-            CardSpec cardSpec = CardSpec.parse(from.cardToken);
+        } else if (from.kind == ProtocolCodec.PositionKind.HAND) {
+            ProtocolCodec.CardToken cardSpec = ProtocolCodec.parseCardToken(from.cardToken, false);
             if (cardSpec == null) {
-                handler.sendError(ErrorCode.INVALID_MOVE);
+                handler.sendError(ErrorCode.INVALID_COMMAND);
                 return;
             }
             int handIndex = findHandIndex(player.getHand(), cardSpec);
@@ -177,14 +197,14 @@ public class GameRoom {
                 return;
             }
             fromPosition = new HandPosition(protocolCard);
-            if (to.kind == PositionKind.BUILD) {
+            if (to.kind == ProtocolCodec.PositionKind.BUILD) {
                 move = new CardMoves('h', handIndex, 'b', to.index);
                 toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
-            } else if (to.kind == PositionKind.DISCARD) {
+            } else if (to.kind == ProtocolCodec.PositionKind.DISCARD) {
                 move = new CardMoves('h', handIndex, 'd', to.index + 1);
                 toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, to.index);
             }
-        } else if (from.kind == PositionKind.DISCARD && to.kind == PositionKind.BUILD) {
+        } else if (from.kind == ProtocolCodec.PositionKind.DISCARD && to.kind == ProtocolCodec.PositionKind.BUILD) {
             move = new CardMoves('d', from.index + 1, 'b', to.index);
             fromPosition = new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, from.index);
             toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
@@ -203,11 +223,11 @@ public class GameRoom {
 
         broadcast(buildPlayMessage(playerName, fromPosition, toPosition));
 
-        if (from.kind == PositionKind.STOCK) {
+        if (from.kind == ProtocolCodec.PositionKind.STOCK) {
             broadcastStock(playerName);
         }
 
-        if (from.kind == PositionKind.HAND) {
+        if (from.kind == ProtocolCodec.PositionKind.HAND) {
             sendHandTo(playerName);
         }
 
@@ -407,19 +427,23 @@ public class GameRoom {
         return String.valueOf(top.getCardNumber());
     }
 
-    private boolean isMoveShapeValid(PositionSpec from, PositionSpec to) {
+    private boolean isMoveShapeValid(ProtocolCodec.PositionToken from, ProtocolCodec.PositionToken to) {
         return switch (from.kind) {
-            case STOCK -> to.kind == PositionKind.BUILD;
-            case HAND -> to.kind == PositionKind.BUILD || to.kind == PositionKind.DISCARD;
-            case DISCARD -> to.kind == PositionKind.BUILD;
+            case STOCK -> to.kind == ProtocolCodec.PositionKind.BUILD;
+            case HAND -> to.kind == ProtocolCodec.PositionKind.BUILD
+                    || to.kind == ProtocolCodec.PositionKind.DISCARD;
+            case DISCARD -> to.kind == ProtocolCodec.PositionKind.BUILD;
             default -> false;
         };
     }
 
-    private int findHandIndex(Hand hand, CardSpec spec) {
+    private int findHandIndex(Hand hand, ProtocolCodec.CardToken spec) {
         for (int i = 1; i <= hand.size(); i++) {
             Card card = hand.getCard(i);
-            if (spec.matches(card)) {
+            if (spec.skipBo && card.isWild()) {
+                return i;
+            }
+            if (!spec.skipBo && !card.isWild() && card.getCardNumber() == spec.number) {
                 return i;
             }
         }
@@ -611,13 +635,6 @@ public class GameRoom {
         }
     }
 
-    private enum PositionKind {
-        HAND,
-        STOCK,
-        DISCARD,
-        BUILD
-    }
-
     private static final class SwingPositionAdapter implements javax.swing.text.Position {
         private final String token;
 
@@ -633,110 +650,6 @@ public class GameRoom {
         @Override
         public String toString() {
             return token;
-        }
-    }
-
-    private static final class PositionSpec {
-        private final PositionKind kind;
-        private final int index;
-        private final String cardToken;
-        private final String raw;
-
-        private PositionSpec(PositionKind kind, int index, String cardToken, String raw) {
-            this.kind = kind;
-            this.index = index;
-            this.cardToken = cardToken;
-            this.raw = raw;
-        }
-
-        private static PositionSpec parse(String token) {
-            if (token == null) {
-                return null;
-            }
-            String trimmed = token.trim();
-            if (trimmed.equalsIgnoreCase("S")) {
-                return new PositionSpec(PositionKind.STOCK, -1, null, "S");
-            }
-            if (trimmed.length() >= 2 && trimmed.charAt(1) == '.') {
-                char prefix = Character.toUpperCase(trimmed.charAt(0));
-                String value = trimmed.substring(2).trim();
-                if (prefix == 'H') {
-                    if (value.isEmpty()) {
-                        return null;
-                    }
-                    CardSpec spec = CardSpec.parse(value);
-                    if (spec == null || (spec.skipBo && spec.number != null)) {
-                        return null;
-                    }
-                    String card = value.toUpperCase(Locale.ROOT);
-                    return new PositionSpec(PositionKind.HAND, -1, card, "H." + card);
-                }
-                if (prefix == 'D' || prefix == 'B') {
-                    int idx;
-                    try {
-                        idx = Integer.parseInt(value);
-                    } catch (NumberFormatException e) {
-                        return null;
-                    }
-                    if (idx < 0 || idx > 3) {
-                        return null;
-                    }
-                    PositionKind kind = prefix == 'D' ? PositionKind.DISCARD : PositionKind.BUILD;
-                    return new PositionSpec(kind, idx, null, prefix + "." + idx);
-                }
-            }
-            return null;
-        }
-    }
-
-    private static final class CardSpec {
-        private final boolean skipBo;
-        private final Integer number;
-
-        private CardSpec(boolean skipBo, Integer number) {
-            this.skipBo = skipBo;
-            this.number = number;
-        }
-
-        private static CardSpec parse(String token) {
-            if (token == null || token.isBlank()) {
-                return null;
-            }
-            String value = token.trim().toUpperCase(Locale.ROOT);
-            if (value.startsWith("SB")) {
-                if (value.length() == 2) {
-                    return new CardSpec(true, null);
-                }
-                String digits = value.substring(2);
-                try {
-                    int number = Integer.parseInt(digits);
-                    if (number < 1 || number > 12) {
-                        return null;
-                    }
-                    return new CardSpec(true, number);
-                } catch (NumberFormatException e) {
-                    return null;
-                }
-            }
-            try {
-                int number = Integer.parseInt(value);
-                if (number < 1 || number > 12) {
-                    return null;
-                }
-                return new CardSpec(false, number);
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-
-        private boolean matches(Card card) {
-            if (card == null) {
-                return false;
-            }
-            if (skipBo) {
-                return card.isWild();
-            }
-            return !card.isWild() && card.getCardNumber() == number;
         }
     }
 

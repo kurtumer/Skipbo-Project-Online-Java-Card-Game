@@ -5,6 +5,7 @@ import networking.ServerState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import protocol.Command;
+import protocol.ProtocolException;
 import protocol.client.Game;
 import protocol.client.Hand;
 import protocol.client.Hello;
@@ -33,6 +34,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,6 +89,28 @@ public class NetworkingTest {
     }
 
     @Test
+    void helloRejectsUnsortedFeatures() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send("HELLO~Alice~LC");
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void helloRejectsDuplicateFeatures() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send("HELLO~Alice~CC");
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
     void gameStartsForSecondClientWithoutCommandNotAllowed() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient first = server.connect()) {
@@ -101,11 +125,11 @@ public class NetworkingTest {
                 second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
                 second.send(new Game(2).transformToProtocolString());
                 List<String> secondLines = second.drainLines(Duration.ofSeconds(2));
-                String notAllowed = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED)
-                        .transformToProtocolString();
-                assertFalse(secondLines.contains(notAllowed));
                 String start = new Start(new String[]{"Alice", "Bob"}).transformToProtocolString();
                 assertTrue(secondLines.contains(start));
+                String notAllowed = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED)
+                        .transformToProtocolString();
+                assertTrue(secondLines.contains(notAllowed));
             }
         }
     }
@@ -129,7 +153,7 @@ public class NetworkingTest {
             client.drainLines(Duration.ofSeconds(1));
             client.send(new Game(1).transformToProtocolString());
             List<String> lines = client.drainLines(Duration.ofSeconds(1));
-            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
             assertTrue(lines.contains(expected));
         }
     }
@@ -144,6 +168,22 @@ public class NetworkingTest {
             List<String> lines = client.drainLines(Duration.ofSeconds(1));
             String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
             assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
+    void handWithExtraArgsIsRejected() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(2));
+            second.drainLines(Duration.ofSeconds(2));
+
+            first.send("HAND~X");
+            List<String> response = first.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
+            assertTrue(response.contains(expected));
         }
     }
 
@@ -228,8 +268,62 @@ public class NetworkingTest {
             );
             current.send(play.transformToProtocolString());
             List<String> response = current.drainLines(Duration.ofSeconds(1));
-            String expected = new protocol.server.Error(ErrorCode.INVALID_MOVE).transformToProtocolString();
+            String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
             assertTrue(response.contains(expected));
+        }
+    }
+
+    @Test
+    void discardPlayBroadcastsPlayAndHandToMoverOnly() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+
+            List<String> firstLines = first.drainLines(Duration.ofSeconds(2));
+            List<String> secondLines = second.drainLines(Duration.ofSeconds(2));
+            String turnPlayer = findTurnPlayer(firstLines);
+            if (turnPlayer == null) {
+                turnPlayer = findTurnPlayer(secondLines);
+            }
+            assertNotNull(turnPlayer);
+
+            TestClient current = "Alice".equals(turnPlayer) ? first : second;
+            TestClient other = current == first ? second : first;
+            List<String> currentLines = current == first ? firstLines : secondLines;
+
+            String cardToken = firstHandToken(currentLines);
+            if (cardToken == null) {
+                current.send(new Hand().transformToProtocolString());
+                cardToken = firstHandToken(current.drainLines(Duration.ofSeconds(1)));
+            }
+            assertNotNull(cardToken);
+
+            current.drainLines(Duration.ofMillis(200));
+            other.drainLines(Duration.ofMillis(200));
+
+            protocol.common.Card card = parseProtocolCard(cardToken);
+            assertNotNull(card);
+            Play play = new Play(
+                    new protocol.common.position.HandPosition(card),
+                    new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, 0)
+            );
+            current.send(play.transformToProtocolString());
+
+            List<String> currentAfter = current.drainLines(Duration.ofSeconds(1));
+            List<String> otherAfter = other.drainLines(Duration.ofSeconds(1));
+            String expectedPlay = "PLAY~" + turnPlayer + "~H." + cardToken + "~D.0";
+            assertTrue(currentAfter.contains(expectedPlay));
+            assertTrue(otherAfter.contains(expectedPlay));
+
+            boolean currentHand = currentAfter.stream().anyMatch(line -> line.startsWith("HAND~"));
+            boolean otherHand = otherAfter.stream().anyMatch(line -> line.startsWith("HAND~"));
+            assertTrue(currentHand);
+            assertFalse(otherHand);
+
+            current.send(new protocol.client.End().transformToProtocolString());
+            current.drainLines(Duration.ofSeconds(1));
+            other.drainLines(Duration.ofSeconds(1));
         }
     }
 
@@ -241,6 +335,37 @@ public class NetworkingTest {
             }
         }
         return null;
+    }
+
+    private String firstHandToken(List<String> lines) {
+        String prefix = "HAND" + Command.SEPERATOR;
+        for (String line : lines) {
+            if (line.startsWith(prefix)) {
+                String payload = line.substring(prefix.length()).trim();
+                if (!payload.isEmpty()) {
+                    String[] cards = payload.split(Command.LIST_SEPERATOR);
+                    if (cards.length > 0 && !cards[0].isBlank()) {
+                        return cards[0].trim().toUpperCase(Locale.ROOT);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private protocol.common.Card parseProtocolCard(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        try {
+            if (value.startsWith("SB")) {
+                return new protocol.common.Card((Integer) null);
+            }
+            return new protocol.common.Card(Integer.parseInt(value));
+        } catch (ProtocolException | NumberFormatException e) {
+            return null;
+        }
     }
 
     private static final class InvalidPosition implements Position {

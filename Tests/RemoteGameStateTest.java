@@ -157,8 +157,8 @@ public class RemoteGameStateTest {
         };
         RemoteGameState.Update winner = state.applyMessage(new Winner(winners).transformToProtocolString());
         assertTrue(winner.shouldRender);
-        assertEquals("Game finished.", winner.notice);
-        assertEquals("Game finished.", state.getLastEvent());
+        assertEquals("Game finished. Winner: Alice (500)", winner.notice);
+        assertEquals("Game finished. Winner: Alice (500)", state.getLastEvent());
 
         RemoteGameState.Update error = state.applyMessage(
                 new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString()

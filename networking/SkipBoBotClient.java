@@ -6,6 +6,7 @@ import Local.Model.Moves.StockMoves;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.SmartStrategy;
 
+import protocol.ProtocolCodec;
 import protocol.ProtocolException;
 import protocol.client.End;
 import protocol.client.Game;
@@ -356,20 +357,16 @@ public class SkipBoBotClient {
     }
 
     private static Card parseCardToken(String token) {
-        if (token == null || token.isBlank()) {
+        ProtocolCodec.CardToken parsed = ProtocolCodec.parseCardToken(token, false);
+        if (parsed == null) {
             return null;
         }
-        String value = token.trim().toUpperCase(Locale.ROOT);
-        if (value.equals("X")) {
-            return null;
-        }
-        if (value.startsWith("SB")) {
+        if (parsed.skipBo) {
             return new Card((Integer) null);
         }
         try {
-            int number = Integer.parseInt(value);
-            return new Card(number);
-        } catch (NumberFormatException | ProtocolException e) {
+            return new Card(parsed.number.intValue());
+        } catch (ProtocolException e) {
             return null;
         }
     }
