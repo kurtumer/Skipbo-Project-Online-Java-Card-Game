@@ -41,6 +41,7 @@ public class RemoteGameState {
     private String lastEvent;
     private long version;
     private boolean initializing;
+    private boolean finished;
     private int initialStockExpected;
     private final Set<String> initialStockReceived = new HashSet<>();
     private boolean initialHandReceived;
@@ -97,6 +98,8 @@ public class RemoteGameState {
             case Winner.COMMAND:
                 handleScores(parts);
                 lastEvent = "Game finished.";
+                finished = true;
+                currentTurn = null;
                 changed = true;
                 notice = "Game finished.";
                 break;
@@ -124,6 +127,10 @@ public class RemoteGameState {
         return started;
     }
 
+    public synchronized boolean isFinished() {
+        return finished;
+    }
+
     public synchronized boolean isQueued() {
         return queued;
     }
@@ -145,7 +152,7 @@ public class RemoteGameState {
     }
 
     public synchronized boolean isYourTurn() {
-        return localPlayer != null && localPlayer.equals(currentTurn);
+        return !finished && localPlayer != null && localPlayer.equals(currentTurn);
     }
 
     public synchronized List<String> getPlayers() {
@@ -214,6 +221,7 @@ public class RemoteGameState {
         lastMove = null;
         lastEvent = null;
         initializing = true;
+        finished = false;
         initialStockReceived.clear();
         initialHandReceived = false;
         initialTurnReceived = false;

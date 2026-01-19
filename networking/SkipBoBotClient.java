@@ -35,6 +35,7 @@ public class SkipBoBotClient {
     private static final long TURN_SAFETY_MS = 1500L;
     private static final long MOVE_BUDGET_MS = 10000L;
     private static final long SMART_REQUIRED_MS = (MOVE_BUDGET_MS * 2) + TURN_SAFETY_MS;
+    private static final int MAX_TURN_ERRORS = 2;
 
     public static void main(String[] args) {
         if (args.length < 3) {
@@ -73,12 +74,12 @@ public class SkipBoBotClient {
             Thread reader = new Thread(() -> {
                 try {
                     String line;
-                    while ((line = connection.readLine()) != null) {
-                        RemoteGameState.Update update = state.applyMessage(line);
-                        if (update.notice != null) {
-                            System.out.println(update.notice);
-                        }
-                    }
+            while ((line = connection.readLine()) != null) {
+                RemoteGameState.Update update = state.applyMessage(line);
+                if (update.notice != null) {
+                    System.out.println(update.notice);
+                }
+            }
                 } catch (IOException ignored) {
                     // Connection closed.
                 } finally {
@@ -89,6 +90,9 @@ public class SkipBoBotClient {
             reader.start();
 
             while (running.get()) {
+                if (state.isFinished()) {
+                    break;
+                }
                 if (state.isStarted() && state.isYourTurn()) {
                     playTurn(connection, state, builder, strategy, quickStrategy);
                 }
@@ -107,19 +111,27 @@ public class SkipBoBotClient {
     private static void playTurn(ClientConnection connection, RemoteGameState state,
                                  ProtocolGameViewBuilder builder, SmartStrategy strategy,
                                  NaiveStrategy quickStrategy) {
+        if (state.isFinished()) {
+            return;
+        }
         long turnStart = System.currentTimeMillis();
-        connection.send(table());
-        connection.send(hand());
+        syncState(connection, state);
+        int errorCount = 0;
         while (state.isYourTurn()) {
             long remaining = remainingTurnMs(turnStart);
             if (remaining <= TURN_SAFETY_MS) {
                 long version = state.getVersion();
-                sendRandomDiscard(connection, state);
-                connection.send(end());
-                waitForUpdate(state, version);
+                String lastEvent = state.getLastEvent();
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
                 return;
             }
             long version = state.getVersion();
+            String lastEvent = state.getLastEvent();
             ProtocolGameViewBuilder.FairView view = builder.build(state);
             if (view.self == null) {
                 return;
@@ -128,24 +140,66 @@ public class SkipBoBotClient {
                     ? strategy.determineMove(view.game, view.self)
                     : quickStrategy.determineMove(view.game, view.self);
             if (move == null) {
-                sendRandomDiscard(connection, state);
-                connection.send(end());
-                waitForUpdate(state, version);
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
                 return;
             }
             boolean sent = sendMove(connection, state, move);
             if (!sent) {
-                sendRandomDiscard(connection, state);
-                connection.send(end());
-                waitForUpdate(state, version);
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
                 return;
             }
             if (move.endTurn()) {
+                UpdateStatus playStatus = waitForUpdate(state, version, lastEvent);
+                if (playStatus == UpdateStatus.ERROR) {
+                    errorCount++;
+                    if (errorCount >= MAX_TURN_ERRORS) {
+                        if (sendRandomDiscard(connection, state)) {
+                            connection.send(end());
+                            waitForUpdate(state, version, lastEvent);
+                        } else {
+                            syncState(connection, state);
+                        }
+                        return;
+                    }
+                    syncState(connection, state);
+                    continue;
+                }
+                if (playStatus == UpdateStatus.TIMEOUT) {
+                    syncState(connection, state);
+                    continue;
+                }
+                long endVersion = state.getVersion();
+                String endEvent = state.getLastEvent();
                 connection.send(end());
-                waitForUpdate(state, version);
+                waitForUpdate(state, endVersion, endEvent);
                 return;
             }
-            waitForUpdate(state, version);
+            UpdateStatus status = waitForUpdate(state, version, lastEvent);
+            if (status == UpdateStatus.ERROR) {
+                errorCount++;
+                if (errorCount >= MAX_TURN_ERRORS) {
+                    if (sendRandomDiscard(connection, state)) {
+                        connection.send(end());
+                        waitForUpdate(state, version, lastEvent);
+                    } else {
+                        syncState(connection, state);
+                    }
+                    return;
+                }
+                syncState(connection, state);
+            } else if (status == UpdateStatus.TIMEOUT) {
+                syncState(connection, state);
+            }
         }
     }
 
@@ -204,9 +258,13 @@ public class SkipBoBotClient {
         return false;
     }
 
-    private static void waitForUpdate(RemoteGameState state, long version) {
+    private static UpdateStatus waitForUpdate(RemoteGameState state, long version, String lastEvent) {
         long deadline = System.currentTimeMillis() + UPDATE_WAIT_MS;
         while (state.getVersion() == version && state.isYourTurn()) {
+            String event = state.getLastEvent();
+            if (event != null && !event.equals(lastEvent) && event.startsWith("Server error")) {
+                return UpdateStatus.ERROR;
+            }
             if (System.currentTimeMillis() >= deadline) {
                 break;
             }
@@ -214,9 +272,10 @@ public class SkipBoBotClient {
                 Thread.sleep(20L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                break;
+                return UpdateStatus.TIMEOUT;
             }
         }
+        return state.getVersion() == version ? UpdateStatus.TIMEOUT : UpdateStatus.UPDATED;
     }
 
     private static boolean sendRandomDiscard(ClientConnection connection, RemoteGameState state) {
@@ -289,5 +348,26 @@ public class SkipBoBotClient {
         } catch (NumberFormatException | ProtocolException e) {
             return null;
         }
+    }
+
+    private static void syncState(ClientConnection connection, RemoteGameState state) {
+        long version = state.getVersion();
+        String lastEvent = state.getLastEvent();
+        connection.send(table());
+        connection.send(hand());
+        UpdateStatus status = waitForUpdate(state, version, lastEvent);
+        if (status == UpdateStatus.TIMEOUT && state.getHand().isEmpty()) {
+            version = state.getVersion();
+            lastEvent = state.getLastEvent();
+            connection.send(table());
+            connection.send(hand());
+            waitForUpdate(state, version, lastEvent);
+        }
+    }
+
+    private enum UpdateStatus {
+        UPDATED,
+        ERROR,
+        TIMEOUT
     }
 }
