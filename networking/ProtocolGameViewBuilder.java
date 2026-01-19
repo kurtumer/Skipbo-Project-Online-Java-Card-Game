@@ -37,17 +37,20 @@ public final class ProtocolGameViewBuilder {
     }
 
     private final String localPlayer;
+    private final int[] realSeenNumbers = new int[MAX_NUMBER + 1];
+    private int realSeenWild;
+    private int realSeenTotal;
 
     public ProtocolGameViewBuilder(String localPlayer) {
         this.localPlayer = Objects.requireNonNull(localPlayer, "localPlayer");
     }
 
-    public FairView build(RemoteGameState state) {
+    public EnhancedFairView build(RemoteGameState state) {
         Board board = new Board(new DrawPile());
         populateBuildPiles(board, state.getBuildPiles());
 
-        VisibleTally tally = tallyVisible(state);
-        List<Card> unknownPool = buildUnknownPool(tally);
+        updateTalliesFromRemoteState(state);
+        List<Card> unknownPool = buildUnknownPoolFromTallies();
 
         List<String> players = state.getPlayers();
         List<Player> viewPlayers = new ArrayList<>();
@@ -75,7 +78,13 @@ public final class ProtocolGameViewBuilder {
         board.replaceDrawPile(unknownPool);
         int currentIndex = resolveCurrentIndex(state, players);
         Game viewGame = Game.createSimulation(viewPlayers, board, currentIndex, scores);
-        return new FairView(viewGame, self);
+        return new EnhancedFairView(
+                viewGame,
+                self,
+                Arrays.copyOf(realSeenNumbers, realSeenNumbers.length),
+                realSeenWild,
+                realSeenTotal
+        );
     }
 
     private int resolveCurrentIndex(RemoteGameState state, List<String> players) {
@@ -180,43 +189,87 @@ public final class ProtocolGameViewBuilder {
         }
     }
 
-    private VisibleTally tallyVisible(RemoteGameState state) {
-        VisibleTally tally = new VisibleTally();
+    private void updateTalliesFromRemoteState(RemoteGameState state) {
+        Arrays.fill(realSeenNumbers, 0);
+        realSeenWild = 0;
+        realSeenTotal = 0;
+
         RemoteGameState.BuildPileView[] piles = state.getBuildPiles();
         for (RemoteGameState.BuildPileView pile : piles) {
-            int size = Math.max(0, pile.size);
-            for (int value = 1; value <= size; value++) {
-                tally.recordNumber(value);
-            }
+            recordBuildPile(pile);
         }
 
         for (String name : state.getPlayers()) {
             RemoteGameState.PlayerView view = state.getPlayerView(name);
             if (view != null) {
-                tally.recordToken(view.stockTop);
+                recordToken(view.stockTop);
             }
             for (List<String> stack : state.getDiscardStacks(name)) {
                 for (String token : stack) {
-                    tally.recordToken(token);
+                    recordToken(token);
                 }
             }
         }
 
         for (String token : state.getHand()) {
-            tally.recordToken(token);
+            recordToken(token);
         }
-        return tally;
     }
 
-    private List<Card> buildUnknownPool(VisibleTally tally) {
+    private void recordBuildPile(RemoteGameState.BuildPileView pile) {
+        if (pile == null) {
+            return;
+        }
+        int size = Math.max(0, pile.size);
+        if (size <= 0) {
+            return;
+        }
+        boolean topWild = pile.topToken != null
+                && pile.topToken.trim().toUpperCase(Locale.ROOT).startsWith("SB");
+        if (topWild) {
+            realSeenWild++;
+            realSeenTotal++;
+            size = Math.max(0, size - 1);
+        }
+        for (int value = 1; value <= size; value++) {
+            realSeenNumbers[value]++;
+            realSeenTotal++;
+        }
+    }
+
+    private void recordToken(String token) {
+        if (token == null) {
+            return;
+        }
+        String trimmed = token.trim().toUpperCase(Locale.ROOT);
+        if (trimmed.isEmpty() || trimmed.equals("X")) {
+            return;
+        }
+        if (trimmed.startsWith("SB")) {
+            realSeenWild++;
+            realSeenTotal++;
+            return;
+        }
+        try {
+            int value = Integer.parseInt(trimmed);
+            if (value >= 1 && value <= MAX_NUMBER) {
+                realSeenNumbers[value]++;
+                realSeenTotal++;
+            }
+        } catch (NumberFormatException ignored) {
+            // Ignore bad tokens.
+        }
+    }
+
+    private List<Card> buildUnknownPoolFromTallies() {
         int[] remainingNumbers = new int[MAX_NUMBER + 1];
         Arrays.fill(remainingNumbers, COPIES_PER_NUMBER);
         int remainingWild = TOTAL_WILDS;
 
         for (int value = 1; value <= MAX_NUMBER; value++) {
-            remainingNumbers[value] = Math.max(0, remainingNumbers[value] - tally.numbers[value]);
+            remainingNumbers[value] = Math.max(0, remainingNumbers[value] - realSeenNumbers[value]);
         }
-        remainingWild = Math.max(0, remainingWild - tally.wild);
+        remainingWild = Math.max(0, remainingWild - realSeenWild);
 
         int total = remainingWild;
         for (int value = 1; value <= MAX_NUMBER; value++) {
@@ -235,13 +288,19 @@ public final class ProtocolGameViewBuilder {
         return pool;
     }
 
-    public static final class FairView {
+    public static final class EnhancedFairView {
         public final Game game;
         public final Player self;
+        public final int[] seenNumbers;
+        public final int seenWild;
+        public final int seenTotal;
 
-        private FairView(Game game, Player self) {
+        private EnhancedFairView(Game game, Player self, int[] seenNumbers, int seenWild, int seenTotal) {
             this.game = game;
             this.self = self;
+            this.seenNumbers = seenNumbers;
+            this.seenWild = seenWild;
+            this.seenTotal = seenTotal;
         }
     }
 
@@ -259,6 +318,7 @@ public final class ProtocolGameViewBuilder {
     private static final class VisibleTally {
         final int[] numbers = new int[MAX_NUMBER + 1];
         int wild;
+        int total;
 
         void recordToken(String token) {
             if (token == null) {
@@ -270,12 +330,14 @@ public final class ProtocolGameViewBuilder {
             }
             if (trimmed.startsWith("SB")) {
                 wild++;
+                total++;
                 return;
             }
             try {
                 int value = Integer.parseInt(trimmed);
                 if (value >= 1 && value <= MAX_NUMBER) {
                     numbers[value]++;
+                    total++;
                 }
             } catch (NumberFormatException ignored) {
                 // Ignore bad tokens.
@@ -285,6 +347,7 @@ public final class ProtocolGameViewBuilder {
         void recordNumber(int value) {
             if (value >= 1 && value <= MAX_NUMBER) {
                 numbers[value]++;
+                total++;
             }
         }
     }

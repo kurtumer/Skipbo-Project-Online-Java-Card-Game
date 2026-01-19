@@ -85,6 +85,16 @@ public class Board {
         }
     }
 
+    /** Replaces the completed pile contents with the provided cards in order. */
+    public void replaceCompletedPile(List<Card> cards) {
+        Objects.requireNonNull(cards, "cards");
+        completedPile.clear();
+        List<Card> snapshot = new ArrayList<>(cards);
+        for (Card card : snapshot) {
+            completedPile.draw(card);
+        }
+    }
+
     /** @return true if placed, false if illegal */
     public boolean putCard(int pileIndex, Card card) {
         Objects.requireNonNull(card, "card");

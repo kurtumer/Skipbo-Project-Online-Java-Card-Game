@@ -646,7 +646,8 @@ public class RemoteGameState {
                 if (prefix == 'D' || prefix == 'B') {
                     try {
                         int idx = Integer.parseInt(value);
-                        if (idx < 0 || idx >= DISCARD_PILES) {
+                        int limit = prefix == 'D' ? DISCARD_PILES : BUILD_PILES;
+                        if (idx < 0 || idx >= limit) {
                             return null;
                         }
                         Kind kind = prefix == 'D' ? Kind.DISCARD : Kind.BUILD;

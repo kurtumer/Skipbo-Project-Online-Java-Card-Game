@@ -31,9 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SkipBoBotClient {
     private static final long TURN_POLL_MS = 40L;
     private static final long UPDATE_WAIT_MS = 1500L;
-    private static final long TURN_BUDGET_MS = 25000L;
+    private static final long TURN_BUDGET_MS = 30000L;
     private static final long TURN_SAFETY_MS = 1500L;
-    private static final long MOVE_BUDGET_MS = 10000L;
+    private static final long MOVE_BUDGET_MS = 25000L;
     private static final long SMART_REQUIRED_MS = MOVE_BUDGET_MS + TURN_SAFETY_MS;
     private static final int MAX_TURN_ERRORS = 2;
 
@@ -67,9 +67,6 @@ public class SkipBoBotClient {
             AtomicBoolean running = new AtomicBoolean(true);
 
             connection.send(hello(name, new Feature[0]));
-            if (players != null) {
-                connection.send(game(players));
-            }
 
             Thread reader = new Thread(() -> {
                 try {
@@ -88,6 +85,10 @@ public class SkipBoBotClient {
             }, "bot-server-reader");
             reader.setDaemon(true);
             reader.start();
+
+            if (players != null) {
+                maybeRequestGame(connection, state, players);
+            }
 
             while (running.get()) {
                 if (state.isFinished()) {
@@ -132,12 +133,12 @@ public class SkipBoBotClient {
             }
             long version = state.getVersion();
             String lastEvent = state.getLastEvent();
-            ProtocolGameViewBuilder.FairView view = builder.build(state);
+            ProtocolGameViewBuilder.EnhancedFairView view = builder.build(state);
             if (view.self == null) {
                 return;
             }
             Moves move = remaining >= SMART_REQUIRED_MS
-                    ? strategy.determineMove(view.game, view.self)
+                    ? strategy.determineMoveWithSeen(view.game, view.self, view.seenNumbers, view.seenWild, view.seenTotal)
                     : quickStrategy.determineMove(view.game, view.self);
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
@@ -171,10 +172,6 @@ public class SkipBoBotClient {
                         }
                         return;
                     }
-                    syncState(connection, state);
-                    continue;
-                }
-                if (playStatus == UpdateStatus.TIMEOUT) {
                     syncState(connection, state);
                     continue;
                 }
@@ -307,6 +304,24 @@ public class SkipBoBotClient {
         setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
         setPropertyIfUnset("skipbo.rollout.max", "120000");
         setPropertyIfUnset("skipbo.rollout.plies", "160");
+    }
+
+    private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
+        long deadline = System.currentTimeMillis() + 800L;
+        while (System.currentTimeMillis() < deadline) {
+            if (state.isStarted() || state.isQueued()) {
+                return;
+            }
+            try {
+                Thread.sleep(50L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (!state.isStarted() && !state.isQueued()) {
+            connection.send(game(players));
+        }
     }
 
     private static void setPropertyIfUnset(String key, String value) {

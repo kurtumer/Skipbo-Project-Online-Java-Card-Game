@@ -42,7 +42,7 @@ public final class ProtocolFairnessBridge {
         this.botName = Objects.requireNonNull(botName, "botName");
     }
 
-    public FairView createFairView() {
+    public EnhancedFairView createFairView() {
         Board board = new Board(new DrawPile());
         populateBuildPiles(board);
 
@@ -65,6 +65,15 @@ public final class ProtocolFairnessBridge {
             }
         }
 
+        int completedSize = game.getBoard().getCompletedPileSize();
+        if (completedSize > 0) {
+            List<Card> completed = new ArrayList<>(completedSize);
+            for (int i = 0; i < completedSize; i++) {
+                completed.add(drawUnknown(unknownPool));
+            }
+            board.replaceCompletedPile(completed);
+        }
+
         board.replaceDrawPile(unknownPool);
         Game fairGame = Game.createSimulation(
                 fairPlayers,
@@ -72,7 +81,13 @@ public final class ProtocolFairnessBridge {
                 game.getCurrentPlayerIndex(),
                 scores
         );
-        return new FairView(fairGame, fairSelf);
+        return new EnhancedFairView(
+                fairGame,
+                fairSelf,
+                Arrays.copyOf(tally.numbers, tally.numbers.length),
+                tally.wild,
+                tally.total
+        );
     }
 
     private void populateBuildPiles(Board board) {
@@ -206,13 +221,19 @@ public final class ProtocolFairnessBridge {
         return pool;
     }
 
-    public static final class FairView {
+    public static final class EnhancedFairView {
         public final Game game;
         public final Player self;
+        public final int[] seenNumbers;
+        public final int seenWild;
+        public final int seenTotal;
 
-        private FairView(Game game, Player self) {
+        private EnhancedFairView(Game game, Player self, int[] seenNumbers, int seenWild, int seenTotal) {
             this.game = game;
             this.self = self;
+            this.seenNumbers = seenNumbers;
+            this.seenWild = seenWild;
+            this.seenTotal = seenTotal;
         }
     }
 
@@ -230,6 +251,7 @@ public final class ProtocolFairnessBridge {
     private static final class VisibleTally {
         final int[] numbers = new int[MAX_NUMBER + 1];
         int wild;
+        int total;
 
         void record(Card card) {
             if (card == null) {
@@ -237,11 +259,13 @@ public final class ProtocolFairnessBridge {
             }
             if (card.isWild()) {
                 wild++;
+                total++;
                 return;
             }
             int number = card.getCardNumber();
             if (number >= 1 && number <= MAX_NUMBER) {
                 numbers[number]++;
+                total++;
             }
         }
     }

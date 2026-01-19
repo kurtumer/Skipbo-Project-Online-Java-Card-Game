@@ -13,6 +13,9 @@ public class HandPosition implements Position {
     }
 
     public String toString(){
-        return REP + Command.VALUE_SEPERATOR + (card == null ? "X" : card.toString());
+        if (card == null) {
+            throw new IllegalArgumentException("Hand position requires a card");
+        }
+        return REP + Command.VALUE_SEPERATOR + card.toString();
     }
 }

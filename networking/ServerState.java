@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -41,6 +42,10 @@ public class ServerState {
         }
 
         Feature[] features = parseFeatures(featureRaw);
+        if (features == null) {
+            handler.sendError(ErrorCode.INVALID_COMMAND);
+            return false;
+        }
 
         synchronized (this) {
             if (gameRoom != null) {
@@ -64,13 +69,14 @@ public class ServerState {
             handler.setFeatures(featureRaw);
         }
 
-        broadcast(new Welcome(name, features).transformToProtocolString());
+        handler.send(new Welcome(name, features).transformToProtocolString());
         maybeStartGame();
         return true;
     }
 
     public void handleGameRequest(ClientHandler handler, String[] parts) {
         if (getGameRoom() != null) {
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
 
@@ -78,12 +84,12 @@ public class ServerState {
         try {
             requested = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : -1;
         } catch (NumberFormatException e) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            handler.sendError(ErrorCode.INVALID_COMMAND);
             return;
         }
 
         if (requested < 2 || requested > 6 || requested < botCount) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            handler.sendError(ErrorCode.INVALID_COMMAND);
             return;
         }
 
@@ -172,15 +178,21 @@ public class ServerState {
         if (raw == null || raw.isBlank()) {
             return new Feature[0];
         }
+        String value = raw.toUpperCase(Locale.ROOT);
         Set<Feature> features = new HashSet<>();
-        for (char c : raw.toUpperCase().toCharArray()) {
-            if (c == Feature.CHAT.getLetter()) {
-                features.add(Feature.CHAT);
-            } else if (c == Feature.LOBBY.getLetter()) {
-                features.add(Feature.LOBBY);
-            } else if (c == Feature.MASTER.getLetter()) {
-                features.add(Feature.MASTER);
+        char prev = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            Feature feature = switch (c) {
+                case 'C' -> Feature.CHAT;
+                case 'L' -> Feature.LOBBY;
+                case 'M' -> Feature.MASTER;
+                default -> null;
+            };
+            if (feature == null || c < prev || !features.add(feature)) {
+                return null;
             }
+            prev = c;
         }
         return features.toArray(new Feature[0]);
     }

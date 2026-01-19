@@ -32,8 +32,10 @@ public class Card {
     }
 
     public String toString(){
-        if(number == null) return "SB";
-        else return "" + number;
+        if (skipBo) {
+            return number == null ? "SB" : "SB" + number;
+        }
+        return String.valueOf(number);
     }
 
     public boolean isSkipBo() {

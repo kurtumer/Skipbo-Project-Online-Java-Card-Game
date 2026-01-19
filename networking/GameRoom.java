@@ -515,9 +515,18 @@ public class GameRoom {
 
     private Moves determineFairBotMove(ComputerPlayer bot) {
         ProtocolFairnessBridge bridge = new ProtocolFairnessBridge(game, bot.getName());
-        ProtocolFairnessBridge.FairView fair = bridge.createFairView();
+        ProtocolFairnessBridge.EnhancedFairView fair = bridge.createFairView();
         if (fair.self == null) {
             return bot.determineMove(game);
+        }
+        if (bot.getStrategy() instanceof SmartStrategy smart) {
+            return smart.determineMoveWithSeen(
+                    fair.game,
+                    fair.self,
+                    fair.seenNumbers,
+                    fair.seenWild,
+                    fair.seenTotal
+            );
         }
         return bot.getStrategy().determineMove(fair.game, fair.self);
     }
@@ -653,6 +662,10 @@ public class GameRoom {
                 String value = trimmed.substring(2).trim();
                 if (prefix == 'H') {
                     if (value.isEmpty()) {
+                        return null;
+                    }
+                    CardSpec spec = CardSpec.parse(value);
+                    if (spec == null || (spec.skipBo && spec.number != null)) {
                         return null;
                     }
                     String card = value.toUpperCase(Locale.ROOT);
