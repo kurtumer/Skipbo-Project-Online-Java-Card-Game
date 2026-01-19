@@ -97,11 +97,11 @@ public class RemoteGameState {
                 break;
             case Winner.COMMAND:
                 handleScores(parts);
-                lastEvent = "Game finished.";
                 finished = true;
                 currentTurn = null;
+                lastEvent = buildWinnerAnnouncement();
                 changed = true;
-                notice = "Game finished.";
+                notice = lastEvent;
                 break;
             case Queue.COMMAND:
                 queued = true;
@@ -499,6 +499,32 @@ public class RemoteGameState {
             return "Server error.";
         }
         return "Server error " + parts[1].trim();
+    }
+
+    private String buildWinnerAnnouncement() {
+        if (players.isEmpty()) {
+            return "Game finished.";
+        }
+        int bestScore = Integer.MIN_VALUE;
+        List<String> winners = new ArrayList<>();
+        for (String name : players) {
+            PlayerState state = playerStates.get(name);
+            int score = state != null && state.score != null ? state.score : 0;
+            if (score > bestScore) {
+                bestScore = score;
+                winners.clear();
+                winners.add(name);
+            } else if (score == bestScore) {
+                winners.add(name);
+            }
+        }
+        if (winners.isEmpty()) {
+            return "Game finished.";
+        }
+        if (winners.size() == 1) {
+            return "Game finished. Winner: " + winners.get(0) + " (" + bestScore + ")";
+        }
+        return "Game finished. Winners: " + String.join(", ", winners) + " (" + bestScore + ")";
     }
 
     private Update buildUpdate(boolean changed, String notice) {

@@ -34,7 +34,7 @@ public class SkipBoBotClient {
     private static final long TURN_BUDGET_MS = 25000L;
     private static final long TURN_SAFETY_MS = 1500L;
     private static final long MOVE_BUDGET_MS = 10000L;
-    private static final long SMART_REQUIRED_MS = (MOVE_BUDGET_MS * 2) + TURN_SAFETY_MS;
+    private static final long SMART_REQUIRED_MS = MOVE_BUDGET_MS + TURN_SAFETY_MS;
     private static final int MAX_TURN_ERRORS = 2;
 
     public static void main(String[] args) {
@@ -304,7 +304,16 @@ public class SkipBoBotClient {
     }
 
     private static void configureBotBudgets() {
-        System.setProperty("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
+        setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
+        setPropertyIfUnset("skipbo.rollout.max", "120000");
+        setPropertyIfUnset("skipbo.rollout.plies", "160");
+    }
+
+    private static void setPropertyIfUnset(String key, String value) {
+        String current = System.getProperty(key);
+        if (current == null || current.isBlank()) {
+            System.setProperty(key, value);
+        }
     }
 
     private static String hello(String name, Feature[] features) {
