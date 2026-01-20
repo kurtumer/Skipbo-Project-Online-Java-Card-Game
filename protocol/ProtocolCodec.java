@@ -18,6 +18,7 @@ public final class ProtocolCodec {
     public enum PositionKind {
         HAND,
         STOCK,
+        DRAW,
         DISCARD,
         BUILD
     }
@@ -117,7 +118,7 @@ public final class ProtocolCodec {
     }
 
     /**
-     * Parse a protocol position token (S, H.<card>, D.<0..3>, B.<0..3>).
+     * Parse a protocol position token (S, R, H.<card>, D.<0..3>, B.<0..3>).
      */
     public static PositionToken parsePositionToken(String token) {
         if (token == null) {
@@ -126,6 +127,9 @@ public final class ProtocolCodec {
         String trimmed = token.trim();
         if (trimmed.equalsIgnoreCase("S")) {
             return new PositionToken(PositionKind.STOCK, -1, null, "S");
+        }
+        if (trimmed.equalsIgnoreCase("R")) {
+            return new PositionToken(PositionKind.DRAW, -1, null, "R");
         }
         if (trimmed.length() >= 2 && trimmed.charAt(1) == '.') {
             char prefix = Character.toUpperCase(trimmed.charAt(0));

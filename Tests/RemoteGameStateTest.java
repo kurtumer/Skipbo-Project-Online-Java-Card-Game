@@ -55,8 +55,10 @@ public class RemoteGameStateTest {
 
         RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
         RemoteGameState.PlayerView bob = state.getPlayerView("Bob");
-        assertEquals(30, alice.stockCount);
-        assertEquals(30, bob.stockCount);
+        assertNull(alice.stockCount);
+        assertNull(bob.stockCount);
+        assertEquals(0, alice.score);
+        assertEquals(0, bob.score);
         assertEquals("5", alice.stockTop);
         assertEquals("SB", bob.stockTop);
         assertEquals(List.of("1", "2", "3", "4", "5"), state.getHand());
@@ -87,7 +89,7 @@ public class RemoteGameStateTest {
         assertEquals("5", buildPiles[0].topToken);
 
         RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
-        assertEquals(29, alice.stockCount);
+        assertNull(alice.stockCount);
         assertNull(alice.stockTop);
     }
 
@@ -108,8 +110,8 @@ public class RemoteGameStateTest {
     void tableMessageUpdatesBuildPilesAndDiscards() {
         RemoteGameState state = readyState();
         Table.PlayerTable[] players = {
-                new Table.PlayerTable("Alice.9", null, "1", "2", "3", "4"),
-                new Table.PlayerTable("Bob.X", null, null, null, null, null)
+                new Table.PlayerTable("Alice", "9", "1", "2", "3", "4"),
+                new Table.PlayerTable("Bob", "X", null, null, null, null)
         };
         Table table = new Table(players, "1", null, "SB3", "4");
         state.applyMessage(table.transformToProtocolString());
@@ -144,7 +146,7 @@ public class RemoteGameStateTest {
         };
         RemoteGameState.Update round = state.applyMessage(new Round(scores).transformToProtocolString());
         assertTrue(round.shouldRender);
-        assertEquals("Round finished.", round.notice);
+        assertEquals("Round ended. Scores: Alice.25 Bob.10", round.notice);
 
         RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
         RemoteGameState.PlayerView bob = state.getPlayerView("Bob");
@@ -157,42 +159,48 @@ public class RemoteGameStateTest {
         };
         RemoteGameState.Update winner = state.applyMessage(new Winner(winners).transformToProtocolString());
         assertTrue(winner.shouldRender);
-        assertEquals("Game finished. Winner: Alice (500)", winner.notice);
-        assertEquals("Game finished. Winner: Alice (500)", state.getLastEvent());
+        assertEquals("Game over. Winner: Alice (500) Scores: Alice.500 Bob.320", winner.notice);
+        assertEquals("Game over. Winner: Alice (500)", state.getLastEvent());
 
         RemoteGameState.Update error = state.applyMessage(
                 new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString()
         );
         assertFalse(error.shouldRender);
-        assertEquals("Server error 205", error.notice);
-        assertEquals("Server error 205", state.getLastEvent());
+        assertEquals("Error 205 (Command not allowed)", error.notice);
+        assertEquals("Error 205 (Command not allowed)", state.getLastEvent());
+    }
+
+    @Test
+    void scoresPersistAcrossRoundStart() {
+        RemoteGameState state = readyState();
+        Round.Score[] scores = {
+                new Round.Score("Alice", 40),
+                new Round.Score("Bob", 15)
+        };
+        state.applyMessage(new Round(scores).transformToProtocolString());
+        state.applyMessage(new Start(new String[]{"Alice", "Bob"}).transformToProtocolString());
+
+        RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
+        RemoteGameState.PlayerView bob = state.getPlayerView("Bob");
+        assertEquals(40, alice.score);
+        assertEquals(15, bob.score);
+    }
+
+    @Test
+    void disconnectErrorRemovesOtherPlayerInTwoPlayerGame() {
+        RemoteGameState state = readyState();
+        RemoteGameState.Update error = state.applyMessage(
+                new protocol.server.Error(ErrorCode.PLAYER_DISCONNECTED).transformToProtocolString()
+        );
+        assertTrue(error.shouldRender);
+        assertEquals("Error 103 (Player disconnected)", error.notice);
+        assertEquals(List.of("Alice"), state.getPlayers());
+        assertNull(state.getPlayerView("Bob"));
     }
 
     private String playMessage(String player,
                                protocol.common.position.Position from,
                                protocol.common.position.Position to) {
-        return new Play(
-                new TokenPosition(from.toString()),
-                new TokenPosition(to.toString()),
-                player
-        ).transformToProtocolString();
-    }
-
-    private static final class TokenPosition implements javax.swing.text.Position {
-        private final String token;
-
-        private TokenPosition(String token) {
-            this.token = token;
-        }
-
-        @Override
-        public int getOffset() {
-            return 0;
-        }
-
-        @Override
-        public String toString() {
-            return token;
-        }
+        return new Play(from.toString(), to.toString(), player).transformToProtocolString();
     }
 }

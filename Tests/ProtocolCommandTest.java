@@ -20,30 +20,10 @@ import protocol.server.Stock;
 import protocol.server.Turn;
 import protocol.server.Welcome;
 
-import javax.swing.text.Position;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ProtocolCommandTest {
-
-    private static final class DummyPosition implements Position {
-        private final String value;
-
-        private DummyPosition(String value) {
-            this.value = value;
-        }
-
-        @Override
-        public int getOffset() {
-            return 0;
-        }
-
-        @Override
-        public String toString() {
-            return value;
-        }
-    }
 
     @Test
     void helloAndWelcomeSortFeatures() {
@@ -86,16 +66,12 @@ public class ProtocolCommandTest {
         assertEquals("WINNER~Alice.500,Bob.320", new protocol.server.Winner(winnerScores).transformToProtocolString());
 
         protocol.server.Table.PlayerTable[] players = {
-                new protocol.server.Table.PlayerTable("Alice.SB", null, "1", "2", null, "4")
+                new protocol.server.Table.PlayerTable("Alice", "SB", "1", "2", null, "4")
         };
         protocol.server.Table table = new protocol.server.Table(players, "1", null, "SB3", "4");
         assertEquals("TABLE~1.X.SB3.4~Alice.SB.1.2.X.4", table.transformToProtocolString());
 
-        protocol.server.Play play = new protocol.server.Play(
-                new DummyPosition("H.7"),
-                new DummyPosition("B.0"),
-                "Alice"
-        );
+        protocol.server.Play play = new protocol.server.Play("H.7", "B.0", "Alice");
         assertEquals("PLAY~Alice~H.7~B.0", play.transformToProtocolString());
     }
 
@@ -105,7 +81,7 @@ public class ProtocolCommandTest {
         assertEquals("H.SB", new HandPosition(new Card((Integer) null)).toString());
         assertEquals("SB4", new Card(Integer.valueOf(4)).toString());
         assertEquals("S", new StockPilePosition().toString());
-        assertEquals("D", new DrawPilePosition().toString());
+        assertEquals("R", new DrawPilePosition().toString());
         assertEquals("B.3", new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 3).toString());
         assertEquals("D.1", new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, 1).toString());
     }

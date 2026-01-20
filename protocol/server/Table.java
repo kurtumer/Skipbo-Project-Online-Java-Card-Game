@@ -27,21 +27,27 @@ public class Table implements Command {
     }
 
     public static class PlayerTable {
-        private String player;
+        private String playerName;
+        private String stockTop;
         private String discardPile1;
         private String discardPile2;
         private String discardPile3;
         private String discardPile4;
 
-        public PlayerTable(String player, Integer score, String discardPile1, String discardPile2, String discardPile3, String discardPile4){
-            this.player = player;
+        public PlayerTable(String playerName, String stockTop,
+                           String discardPile1, String discardPile2, String discardPile3, String discardPile4) {
+            this.playerName = playerName;
+            this.stockTop = stockTop;
             this.discardPile1 = discardPile1;
             this.discardPile2 = discardPile2;
             this.discardPile3 = discardPile3;
             this.discardPile4 = discardPile4;
         }
+
         public String toString(){
-            return player
+            return playerName
+                    + VALUE_SEPERATOR
+                    + (stockTop == null ? "X" : stockTop)
                     + VALUE_SEPERATOR
                     + (discardPile1 == null ? "X" : discardPile1)
                     + VALUE_SEPERATOR

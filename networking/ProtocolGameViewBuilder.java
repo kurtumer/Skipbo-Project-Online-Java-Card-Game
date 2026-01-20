@@ -146,11 +146,7 @@ public final class ProtocolGameViewBuilder {
             return;
         }
         Integer size = view.stockCount;
-        int total = size == null ? 0 : size;
-        if (total <= 0) {
-            return;
-        }
-        int hidden = Math.max(0, total - 1);
+        int hidden = size == null || size <= 0 ? 0 : Math.max(0, size - 1);
         for (int i = 0; i < hidden; i++) {
             stock.draw(drawUnknown(pool));
         }

@@ -129,10 +129,14 @@ public class GameRoom {
             return;
         }
         handlersByName.remove(name);
+        playerOrder.remove(name);
 
         broadcastError(ErrorCode.PLAYER_DISCONNECTED);
 
         if (handlersByName.isEmpty() || activePlayers.size() < 2) {
+            for (ClientHandler handler : handlersByName.values()) {
+                handler.markGameEndedByDisconnect();
+            }
             roomEnded = true;
             state.endRoom();
             return;
@@ -341,9 +345,7 @@ public class GameRoom {
     }
 
     private String buildPlayMessage(String playerName, String fromToken, String toToken) {
-        javax.swing.text.Position fromPos = new SwingPositionAdapter(fromToken);
-        javax.swing.text.Position toPos = new SwingPositionAdapter(toToken);
-        return new protocol.server.Play(fromPos, toPos, playerName).transformToProtocolString();
+        return new protocol.server.Play(fromToken, toToken, playerName).transformToProtocolString();
     }
 
     private String buildPlayMessage(String playerName, protocol.common.position.Position from,
@@ -369,9 +371,8 @@ public class GameRoom {
                 discard4 = cardToProtocol(player.getDiscardPile(4).peekTopCard());
                 stockToken = cardToProtocol(player.getStockPile().peekTopCard());
             }
-            String detailName = name + "." + stockToken;
             playerDetails[i] = new protocol.server.Table.PlayerTable(
-                    detailName, null, discard1, discard2, discard3, discard4);
+                    name, stockToken, discard1, discard2, discard3, discard4);
         }
         return new protocol.server.Table(
                 playerDetails,
@@ -633,24 +634,6 @@ public class GameRoom {
         @Override
         public Moves determineMove(Game game) {
             return null;
-        }
-    }
-
-    private static final class SwingPositionAdapter implements javax.swing.text.Position {
-        private final String token;
-
-        private SwingPositionAdapter(String token) {
-            this.token = token;
-        }
-
-        @Override
-        public int getOffset() {
-            return 0;
-        }
-
-        @Override
-        public String toString() {
-            return token;
         }
     }
 

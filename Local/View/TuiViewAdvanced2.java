@@ -405,7 +405,7 @@ public class TuiViewAdvanced2 {
         String separator = "  ";
         for (String name : state.getPlayers()) {
             RemoteGameState.PlayerView view = state.getPlayerView(name);
-            int score = view != null && view.score != null ? view.score : 0;
+            String score = view != null && view.score != null ? view.score.toString() : "0";
             if (sb.length() > "Scores:".length()) {
                 sb.append(separator);
             } else {
@@ -491,8 +491,10 @@ public class TuiViewAdvanced2 {
 
     private static String[] renderRemoteStockLines(RemoteGameState.PlayerView view) {
         String token = view.stockTop;
-        if ((token == null || token.equals("X")) && view.stockCount != null && view.stockCount > 0) {
-            return renderCardLines("??", AnsiColors.GREEN);
+        if (token == null || token.equals("X")) {
+            if (view.stockCount == null || view.stockCount > 0) {
+                return renderCardLines("??", AnsiColors.GREEN);
+            }
         }
         return renderTokenLines(token, AnsiColors.GREEN);
     }
@@ -618,11 +620,6 @@ public class TuiViewAdvanced2 {
             out.println();
         }
     }
-    private static String indentToAfter(String prefix) {
-        // +1 because you usually print a space after the label
-        return " ".repeat(prefix.length());
-    }
-
     private static void indent(PrintStream out, String prefix) {
         out.print(" ".repeat(prefix.length()));
     }

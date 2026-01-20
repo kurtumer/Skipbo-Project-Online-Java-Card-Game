@@ -23,6 +23,7 @@ public class ClientHandler implements Runnable {
     private volatile boolean running = true;
     private String playerName;
     private String features;
+    private volatile boolean endedByDisconnect;
 
     public ClientHandler(Socket socket, ServerState state) throws IOException {
         this.socket = socket;
@@ -45,6 +46,14 @@ public class ClientHandler implements Runnable {
 
     void setFeatures(String features) {
         this.features = features;
+    }
+
+    void markGameEndedByDisconnect() {
+        this.endedByDisconnect = true;
+    }
+
+    void clearGameEndedByDisconnect() {
+        this.endedByDisconnect = false;
     }
 
     public void send(String message) {
@@ -119,6 +128,10 @@ public class ClientHandler implements Runnable {
 
         GameRoom room = state.getGameRoom();
         if (room == null) {
+            if (endedByDisconnect) {
+                sendError(ErrorCode.PLAYER_DISCONNECTED);
+                return;
+            }
             sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }

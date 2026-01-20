@@ -58,7 +58,11 @@ public class SkipBoClient {
                 try {
                     String line;
                     while ((line = connection.readLine()) != null) {
+                        boolean disconnectNotice = line.startsWith("ERROR" + protocol.Command.SEPERATOR + "103");
                         RemoteGameState.Update update = state.applyMessage(line);
+                        if (disconnectNotice && state.isStarted() && state.getPlayers().size() > 1) {
+                            connection.send(table());
+                        }
                         if (update.notice != null) {
                             System.out.println(update.notice);
                         }

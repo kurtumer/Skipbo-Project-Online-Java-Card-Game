@@ -64,17 +64,14 @@ public class ServerState {
             handler.setFeatures(featureRaw);
         }
 
-        handler.send(new Welcome(name, features).transformToProtocolString());
+        String welcome = new Welcome(name, features).transformToProtocolString();
+        handler.send(welcome);
+        broadcastToOthers(handler, welcome);
         maybeStartGame();
         return true;
     }
 
     public void handleGameRequest(ClientHandler handler, String[] parts) {
-        if (getGameRoom() != null) {
-            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-            return;
-        }
-
         int requested;
         try {
             requested = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : -1;
@@ -89,24 +86,46 @@ public class ServerState {
         }
 
         boolean accepted = false;
+        boolean alreadyStarting = false;
         synchronized (this) {
             if (gameRoom != null) {
-                return;
-            }
-            if (expectedPlayers == null) {
-                expectedPlayers = requested;
-                accepted = true;
-            } else if (expectedPlayers == requested) {
-                accepted = true;
+                if (expectedPlayers != null && expectedPlayers == requested) {
+                    alreadyStarting = true;
+                } else {
+                    handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+                    return;
+                }
             } else {
-                handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-                return;
+                if (expectedPlayers == null) {
+                    expectedPlayers = requested;
+                    accepted = true;
+                } else if (expectedPlayers == requested) {
+                    accepted = true;
+                } else {
+                    handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+                    return;
+                }
             }
         }
 
         if (accepted) {
             handler.send(new Queue().transformToProtocolString());
             maybeStartGame();
+        } else if (alreadyStarting) {
+            // Ignore duplicate GAME requests while the room is starting.
+        }
+    }
+
+    private void broadcastToOthers(ClientHandler sender, String message) {
+        List<ClientHandler> snapshot;
+        synchronized (this) {
+            snapshot = new ArrayList<>(joinOrder);
+        }
+        for (ClientHandler handler : snapshot) {
+            if (handler == sender) {
+                continue;
+            }
+            handler.send(message);
         }
     }
 
@@ -150,6 +169,7 @@ public class ServerState {
 
     private void maybeStartGame() {
         GameRoom roomToStart = null;
+        List<ClientHandler> handlersSnapshot = null;
         synchronized (this) {
             if (gameRoom == null && expectedPlayers != null) {
                 int requiredHumans = Math.max(0, expectedPlayers - botCount);
@@ -160,9 +180,13 @@ public class ServerState {
             }
             if (roomToStart != null) {
                 gameRoom = roomToStart;
+                handlersSnapshot = new ArrayList<>(joinOrder);
             }
         }
         if (roomToStart != null) {
+            for (ClientHandler handler : handlersSnapshot) {
+                handler.clearGameEndedByDisconnect();
+            }
             Thread runner = new Thread(roomToStart::start, "game-room");
             runner.setDaemon(true);
             runner.start();

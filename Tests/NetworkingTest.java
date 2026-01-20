@@ -129,7 +129,37 @@ public class NetworkingTest {
                 assertTrue(secondLines.contains(start));
                 String notAllowed = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED)
                         .transformToProtocolString();
-                assertTrue(secondLines.contains(notAllowed));
+                assertFalse(secondLines.contains(notAllowed));
+            }
+        }
+    }
+
+    @Test
+    void welcomeBroadcastsAndStartArrivesForLobby() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient first = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(1));
+            first.send(new Game(2).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(1));
+
+            try (TestClient second = server.connect()) {
+                second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+                second.send(new Game(2).transformToProtocolString());
+
+                List<String> firstLines = first.drainLines(Duration.ofSeconds(2));
+                List<String> secondLines = second.drainLines(Duration.ofSeconds(2));
+
+                String welcomeBob = new Welcome("Bob", new Feature[0]).transformToProtocolString();
+                String start = new Start(new String[]{"Alice", "Bob"}).transformToProtocolString();
+                String notAllowed = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED)
+                        .transformToProtocolString();
+
+                assertTrue(firstLines.contains(welcomeBob));
+                assertTrue(firstLines.contains(start));
+                assertTrue(secondLines.contains(start));
+                assertFalse(firstLines.contains(notAllowed));
+                assertFalse(secondLines.contains(notAllowed));
             }
         }
     }
@@ -184,6 +214,26 @@ public class NetworkingTest {
             List<String> response = first.drainLines(Duration.ofSeconds(1));
             String expected = new protocol.server.Error(ErrorCode.INVALID_COMMAND).transformToProtocolString();
             assertTrue(response.contains(expected));
+        }
+    }
+
+    @Test
+    void disconnectEndsRoomAndReportsDisconnectOnLaterCommands() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient first = server.connect(); TestClient second = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+            first.drainLines(Duration.ofSeconds(2));
+            second.drainLines(Duration.ofSeconds(2));
+
+            second.close();
+            String disconnect = new protocol.server.Error(ErrorCode.PLAYER_DISCONNECTED).transformToProtocolString();
+            List<String> firstLines = first.drainLines(Duration.ofSeconds(2));
+            assertTrue(firstLines.contains(disconnect));
+
+            first.send(new Table().transformToProtocolString());
+            List<String> response = first.drainLines(Duration.ofSeconds(1));
+            assertTrue(response.contains(disconnect));
         }
     }
 

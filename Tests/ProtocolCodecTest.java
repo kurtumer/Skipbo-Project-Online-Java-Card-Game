@@ -36,25 +36,48 @@ public class ProtocolCodecTest {
         ProtocolCodec.PositionToken stock = ProtocolCodec.parsePositionToken("S");
         assertNotNull(stock);
         assertEquals(ProtocolCodec.PositionKind.STOCK, stock.kind);
+        assertEquals("S", stock.normalized);
 
-        ProtocolCodec.PositionToken hand = ProtocolCodec.parsePositionToken("H.7");
+        ProtocolCodec.PositionToken draw = ProtocolCodec.parsePositionToken("r");
+        assertNotNull(draw);
+        assertEquals(ProtocolCodec.PositionKind.DRAW, draw.kind);
+        assertEquals("R", draw.normalized);
+
+        ProtocolCodec.PositionToken hand = ProtocolCodec.parsePositionToken("H.8");
         assertNotNull(hand);
         assertEquals(ProtocolCodec.PositionKind.HAND, hand.kind);
-        assertEquals("7", hand.cardToken);
+        assertEquals("8", hand.cardToken);
+        assertEquals("H.8", hand.normalized);
+
+        ProtocolCodec.PositionToken skipBoHand = ProtocolCodec.parsePositionToken("H.SB");
+        assertNotNull(skipBoHand);
+        assertEquals(ProtocolCodec.PositionKind.HAND, skipBoHand.kind);
+        assertEquals("SB", skipBoHand.cardToken);
+        assertEquals("H.SB", skipBoHand.normalized);
 
         assertNull(ProtocolCodec.parsePositionToken("H.SB4"));
 
-        ProtocolCodec.PositionToken discard = ProtocolCodec.parsePositionToken("D.0");
-        assertNotNull(discard);
-        assertEquals(ProtocolCodec.PositionKind.DISCARD, discard.kind);
-        assertEquals(0, discard.index);
+        for (int i = 0; i <= 3; i++) {
+            ProtocolCodec.PositionToken discard = ProtocolCodec.parsePositionToken("D." + i);
+            assertNotNull(discard);
+            assertEquals(ProtocolCodec.PositionKind.DISCARD, discard.kind);
+            assertEquals(i, discard.index);
+            assertEquals("D." + i, discard.normalized);
+        }
 
-        ProtocolCodec.PositionToken build = ProtocolCodec.parsePositionToken("B.3");
-        assertNotNull(build);
-        assertEquals(ProtocolCodec.PositionKind.BUILD, build.kind);
-        assertEquals(3, build.index);
+        for (int i = 0; i <= 3; i++) {
+            ProtocolCodec.PositionToken build = ProtocolCodec.parsePositionToken("B." + i);
+            assertNotNull(build);
+            assertEquals(ProtocolCodec.PositionKind.BUILD, build.kind);
+            assertEquals(i, build.index);
+            assertEquals("B." + i, build.normalized);
+        }
 
         assertNull(ProtocolCodec.parsePositionToken("B.4"));
+        assertNull(ProtocolCodec.parsePositionToken("D.-1"));
+        assertNull(ProtocolCodec.parsePositionToken("H."));
+        assertNull(ProtocolCodec.parsePositionToken("R.1"));
+        assertNull(ProtocolCodec.parsePositionToken("Q"));
     }
 
     @Test

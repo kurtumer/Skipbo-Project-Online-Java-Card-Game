@@ -30,11 +30,11 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 80000L);
+            readLongProperty("skipbo.rollout.ms", 100000L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 150000);
+            readIntProperty("skipbo.rollout.max", 200000);
     private static final int ROLLOUT_PLIES =
-            readIntProperty("skipbo.rollout.plies", 160);
+            readIntProperty("skipbo.rollout.plies", 260);
     private static final double ROLLOUT_SCORE_WEIGHT = 0.32;
     private static final double UCB_EXPLORATION = 1.7;
     private static final Strategy ROLLOUT_STRATEGY = new HeuristicRolloutStrategy();
