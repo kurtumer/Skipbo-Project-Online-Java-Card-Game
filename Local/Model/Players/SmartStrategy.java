@@ -32,7 +32,7 @@ public class SmartStrategy implements Strategy {
     private static final long ROLLOUT_BUDGET_MS =
             readLongProperty("skipbo.rollout.ms", 80000L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 160000);
+            readIntProperty("skipbo.rollout.max", 150000);
     private static final int ROLLOUT_PLIES =
             readIntProperty("skipbo.rollout.plies", 160);
     private static final double ROLLOUT_SCORE_WEIGHT = 0.32;
