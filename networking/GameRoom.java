@@ -70,7 +70,8 @@ public class GameRoom {
             playerOrder.add(name);
             activePlayers.add(name);
         }
-        this.protocolFairness = Boolean.getBoolean("skipbo.protocol.fairness");
+        String fairness = System.getProperty("skipbo.protocol.fairness");
+        this.protocolFairness = fairness == null || Boolean.parseBoolean(fairness);
         this.game = new Game(players);
     }
 
