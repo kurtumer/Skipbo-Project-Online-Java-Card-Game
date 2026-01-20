@@ -70,7 +70,8 @@ public class GameRoom {
             playerOrder.add(name);
             activePlayers.add(name);
         }
-        this.protocolFairness = Boolean.getBoolean("skipbo.protocol.fairness");
+        String fairness = System.getProperty("skipbo.protocol.fairness");
+        this.protocolFairness = fairness == null || Boolean.parseBoolean(fairness);
         this.game = new Game(players);
     }
 
@@ -471,13 +472,16 @@ public class GameRoom {
         if (message == null) {
             return;
         }
-        for (ClientHandler handler : handlersByName.values()) {
+        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
             handler.send(message);
         }
     }
 
     private void broadcastError(ErrorCode code) {
-        broadcast(new protocol.server.Error(code).transformToProtocolString());
+        String message = new protocol.server.Error(code).transformToProtocolString();
+        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
+            handler.send(message);
+        }
     }
 
     private synchronized void playBotsIfNeeded() {

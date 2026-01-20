@@ -31,6 +31,7 @@ public class RemoteGameState {
     public static final int DISCARD_PILES = 4;
 
     private final String localPlayer;
+    private final boolean assumeStockCounts;
     private boolean started;
     private boolean queued;
     private List<String> players = new ArrayList<>();
@@ -49,7 +50,12 @@ public class RemoteGameState {
     private boolean initialTurnReceived;
 
     public RemoteGameState(String localPlayer) {
+        this(localPlayer, false);
+    }
+
+    public RemoteGameState(String localPlayer, boolean assumeStockCounts) {
         this.localPlayer = localPlayer;
+        this.assumeStockCounts = assumeStockCounts;
         for (int i = 0; i < buildPiles.length; i++) {
             buildPiles[i] = new BuildPileState();
         }
@@ -246,9 +252,10 @@ public class RemoteGameState {
         }
         initialStockExpected = players.size();
 
+        int startStock = assumeStockCounts ? startingStockCount(players.size()) : -1;
         for (String name : players) {
             PlayerState state = new PlayerState(name);
-            state.stockCount = null;
+            state.stockCount = assumeStockCounts ? startStock : null;
             state.score = previousScores.getOrDefault(name, 0);
             playerStates.put(name, state);
         }
@@ -292,7 +299,9 @@ public class RemoteGameState {
             state.stockCount = 0;
         } else {
             state.stockTop = top;
-            state.stockCount = null;
+            if (!assumeStockCounts) {
+                state.stockCount = null;
+            }
         }
         if (initializing) {
             initialStockReceived.add(name);
@@ -805,5 +814,9 @@ public class RemoteGameState {
         for (Deque<String> stack : state.discardStacks) {
             stack.clear();
         }
+    }
+
+    private int startingStockCount(int playerCount) {
+        return playerCount <= 4 ? 30 : 20;
     }
 }

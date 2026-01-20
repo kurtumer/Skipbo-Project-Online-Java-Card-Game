@@ -198,6 +198,29 @@ public class RemoteGameStateTest {
         assertNull(state.getPlayerView("Bob"));
     }
 
+    @Test
+    void assumeStockCountsTracksInitialAndStockPlays() {
+        RemoteGameState state = new RemoteGameState("Alice", true);
+        state.applyMessage(new Start(new String[]{"Alice", "Bob"}).transformToProtocolString());
+        state.applyMessage(new protocol.server.Hand(new String[]{"1", "2", "3", "4", "5"}).transformToProtocolString());
+        state.applyMessage(new Stock("Alice", "5").transformToProtocolString());
+        state.applyMessage(new Stock("Bob", "SB").transformToProtocolString());
+        state.applyMessage(new Turn("Alice").transformToProtocolString());
+
+        RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
+        RemoteGameState.PlayerView bob = state.getPlayerView("Bob");
+        assertEquals(30, alice.stockCount);
+        assertEquals(30, bob.stockCount);
+
+        state.applyMessage(playMessage(
+                "Alice",
+                new StockPilePosition(),
+                new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 0)
+        ));
+        alice = state.getPlayerView("Alice");
+        assertEquals(29, alice.stockCount);
+    }
+
     private String playMessage(String player,
                                protocol.common.position.Position from,
                                protocol.common.position.Position to) {

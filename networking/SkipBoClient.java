@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SkipBoClient {
     public static void main(String[] args) {
         if (args.length < 3) {
-            System.out.println("Usage: java networking.SkipBoClient <host> <port> <name> [players]");
+            System.out.println("Usage: java networking.SkipBoClient <host> <port> <name> [players] [--assume-stock]");
             return;
         }
 
@@ -33,19 +33,34 @@ public class SkipBoClient {
         int port;
         String name = args[2];
         Integer players = null;
+        boolean assumeStockCounts = false;
 
         try {
             port = Integer.parseInt(args[1]);
-            if (args.length > 3) {
-                players = Integer.parseInt(args[3]);
+            for (int i = 3; i < args.length; i++) {
+                String arg = args[i];
+                if ("--assume-stock".equalsIgnoreCase(arg)) {
+                    assumeStockCounts = true;
+                    continue;
+                }
+                if (players == null) {
+                    players = Integer.parseInt(arg);
+                } else {
+                    System.out.println("Unexpected argument: " + arg);
+                    return;
+                }
             }
         } catch (NumberFormatException e) {
             System.out.println("Port (and players) must be numbers.");
             return;
         }
 
+        if (!assumeStockCounts && isLocalHost(host)) {
+            assumeStockCounts = true;
+        }
+
         try (ClientConnection connection = new ClientConnection(host, port)) {
-            RemoteGameState state = new RemoteGameState(name);
+            RemoteGameState state = new RemoteGameState(name, assumeStockCounts);
             AtomicBoolean running = new AtomicBoolean(true);
 
             Feature[] features = parseFeatures("");
@@ -353,5 +368,13 @@ public class SkipBoClient {
         } catch (ProtocolException e) {
             return null;
         }
+    }
+
+    private static boolean isLocalHost(String host) {
+        if (host == null) {
+            return false;
+        }
+        String value = host.trim().toLowerCase(Locale.ROOT);
+        return value.equals("localhost") || value.equals("127.0.0.1") || value.equals("::1");
     }
 }

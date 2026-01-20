@@ -47,6 +47,7 @@ public class SkipBoBotClient {
         int port;
         String name = args[2];
         Integer players = null;
+        boolean assumeStockCounts = isLocalHost(host);
 
         try {
             port = Integer.parseInt(args[1]);
@@ -60,7 +61,7 @@ public class SkipBoBotClient {
 
         configureBotBudgets();
         try (ClientConnection connection = new ClientConnection(host, port)) {
-            RemoteGameState state = new RemoteGameState(name);
+            RemoteGameState state = new RemoteGameState(name, assumeStockCounts);
             ProtocolGameViewBuilder builder = new ProtocolGameViewBuilder(name);
             SmartStrategy strategy = new SmartStrategy();
             NaiveStrategy quickStrategy = new NaiveStrategy();
@@ -259,7 +260,7 @@ public class SkipBoBotClient {
         long deadline = System.currentTimeMillis() + UPDATE_WAIT_MS;
         while (state.getVersion() == version && state.isYourTurn()) {
             String event = state.getLastEvent();
-            if (event != null && !event.equals(lastEvent) && event.startsWith("Server error")) {
+            if (event != null && !event.equals(lastEvent) && isErrorEvent(event)) {
                 return UpdateStatus.ERROR;
             }
             if (System.currentTimeMillis() >= deadline) {
@@ -273,6 +274,11 @@ public class SkipBoBotClient {
             }
         }
         return state.getVersion() == version ? UpdateStatus.TIMEOUT : UpdateStatus.UPDATED;
+    }
+
+    private static boolean isErrorEvent(String event) {
+        String value = event == null ? "" : event.trim();
+        return value.startsWith("Error ") || value.startsWith("Server error");
     }
 
     private static boolean sendRandomDiscard(ClientConnection connection, RemoteGameState state) {
@@ -368,6 +374,14 @@ public class SkipBoBotClient {
         } catch (ProtocolException e) {
             return null;
         }
+    }
+
+    private static boolean isLocalHost(String host) {
+        if (host == null) {
+            return false;
+        }
+        String value = host.trim().toLowerCase();
+        return value.equals("localhost") || value.equals("127.0.0.1") || value.equals("::1");
     }
 
     private static void syncState(ClientConnection connection, RemoteGameState state) {

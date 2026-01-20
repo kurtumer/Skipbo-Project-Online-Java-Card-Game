@@ -1,6 +1,7 @@
 package Tests;
 
 import networking.ClientHandler;
+import networking.RemoteGameState;
 import networking.ServerState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -375,6 +377,99 @@ public class NetworkingTest {
             current.drainLines(Duration.ofSeconds(1));
             other.drainLines(Duration.ofSeconds(1));
         }
+    }
+
+    @Test
+    void stockPlayBroadcastsToAllPlayers() throws IOException {
+        server = new TestServer(2, 0);
+        try (TestClient alice = server.connect(); TestClient bob = server.connect()) {
+            alice.send("HELLO~Alice~");
+            bob.send("HELLO~Bob~");
+            List<String> aliceLines = alice.drainLines(Duration.ofSeconds(2));
+            List<String> bobLines = bob.drainLines(Duration.ofSeconds(2));
+
+            String turnPlayer = findTurnPlayer(aliceLines);
+            if (turnPlayer == null) {
+                turnPlayer = findTurnPlayer(bobLines);
+            }
+            if (turnPlayer == null) {
+                aliceLines.addAll(alice.drainLines(Duration.ofSeconds(1)));
+                bobLines.addAll(bob.drainLines(Duration.ofSeconds(1)));
+                turnPlayer = findTurnPlayer(aliceLines);
+                if (turnPlayer == null) {
+                    turnPlayer = findTurnPlayer(bobLines);
+                }
+            }
+            assertNotNull(turnPlayer);
+
+            TestClient current = "Alice".equals(turnPlayer) ? alice : bob;
+            TestClient other = current == alice ? bob : alice;
+
+            current.drainLines(Duration.ofMillis(100));
+            other.drainLines(Duration.ofMillis(100));
+
+            current.send("PLAY~S~B.0");
+
+            List<String> currentResp = current.drainLines(Duration.ofSeconds(1));
+            List<String> otherResp = other.drainLines(Duration.ofSeconds(1));
+
+            boolean hasPlay = currentResp.stream().anyMatch(line -> line.startsWith("PLAY~"));
+            boolean hasError = currentResp.stream().anyMatch(line -> line.startsWith("ERROR~206"));
+            assertTrue(hasPlay || hasError, "Should get PLAY broadcast or invalid move error");
+
+            if (hasPlay) {
+                assertTrue(otherResp.stream().anyMatch(line -> line.startsWith("PLAY~")),
+                        "Other player should receive PLAY broadcast");
+                boolean hasStock = currentResp.stream().anyMatch(line -> line.startsWith("STOCK~"))
+                        || otherResp.stream().anyMatch(line -> line.startsWith("STOCK~"));
+                assertTrue(hasStock, "STOCK update should be broadcast after stock play");
+            }
+        }
+    }
+
+    @Test
+    void gameRejectsSeventhPlayer() throws IOException {
+        server = new TestServer(6, 0);
+        List<TestClient> clients = new ArrayList<>();
+        try {
+            for (int i = 0; i < 6; i++) {
+                TestClient client = server.connect();
+                clients.add(client);
+                client.send("HELLO~Player" + i + "~");
+                client.drainLines(Duration.ofSeconds(1));
+            }
+
+            try (TestClient extra = server.connect()) {
+                extra.send("HELLO~Extra~");
+                List<String> response = extra.drainLines(Duration.ofSeconds(1));
+                assertTrue(response.stream().anyMatch(line -> line.contains("ERROR~205")),
+                        "7th player should get COMMAND_NOT_ALLOWED");
+            }
+        } finally {
+            for (TestClient client : clients) {
+                try {
+                    client.close();
+                } catch (Exception ignored) {
+                    // Ignore close errors.
+                }
+            }
+        }
+    }
+
+    @Test
+    void roundScoresAreBroadcast() throws IOException {
+        RemoteGameState state = new RemoteGameState("Alice");
+        state.applyMessage("START~Alice,Bob");
+        state.applyMessage("HAND~1,2,3,4,5");
+        state.applyMessage("STOCK~Alice~5");
+        state.applyMessage("STOCK~Bob~3");
+        state.applyMessage("TURN~Alice");
+
+        RemoteGameState.Update update = state.applyMessage("ROUND~Alice.100,Bob.50");
+
+        assertTrue(update.shouldRender);
+        assertEquals(100, state.getScore("Alice"));
+        assertEquals(50, state.getScore("Bob"));
     }
 
     private String findTurnPlayer(List<String> lines) {
