@@ -472,13 +472,16 @@ public class GameRoom {
         if (message == null) {
             return;
         }
-        for (ClientHandler handler : handlersByName.values()) {
+        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
             handler.send(message);
         }
     }
 
     private void broadcastError(ErrorCode code) {
-        broadcast(new protocol.server.Error(code).transformToProtocolString());
+        String message = new protocol.server.Error(code).transformToProtocolString();
+        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
+            handler.send(message);
+        }
     }
 
     private synchronized void playBotsIfNeeded() {
