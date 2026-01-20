@@ -164,7 +164,9 @@ public class NaiveStrategyTest {
     @Test
     void endsTurnByDiscardingHighestNonWildToSmallestDiscardPile() {
         BuildPile buildPile = new BuildPile();
-        buildPile.placeCard(card(1));
+        for (int i = 1; i <= 12; i++) {
+            buildPile.placeCard(card(i));
+        }
         TestBoard board = new TestBoard(buildPile);
 
         Hand hand = new Hand();
