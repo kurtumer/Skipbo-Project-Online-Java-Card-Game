@@ -1,10 +1,5 @@
 package networking;
 
-import protocol.Command;
-import protocol.client.Game;
-import protocol.client.Hello;
-import protocol.common.ErrorCode;
-
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -12,8 +7,8 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.util.Locale;
-import java.util.regex.Pattern;
+
+import protocol.common.ErrorCode;
 
 public class ClientHandler implements Runnable {
     private final Socket socket;
@@ -56,6 +51,10 @@ public class ClientHandler implements Runnable {
         this.endedByDisconnect = false;
     }
 
+    boolean isGameEndedByDisconnect() {
+        return endedByDisconnect;
+    }
+
     public void send(String message) {
         if (message == null) {
             return;
@@ -91,52 +90,7 @@ public class ClientHandler implements Runnable {
     }
 
     private void handleLine(String line) {
-        String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
-        if (parts.length == 0) {
-            sendError(ErrorCode.INVALID_COMMAND);
-            return;
-        }
-
-        String command = parts[0].trim().toUpperCase(Locale.ROOT);
-
-        if (playerName == null) {
-            if (!Hello.COMMAND.equals(command)) {
-                sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-                close();
-                return;
-            }
-            if (parts.length != 3) {
-                sendError(ErrorCode.INVALID_COMMAND);
-                close();
-                return;
-            }
-            boolean accepted = state.handleHello(this, parts);
-            if (!accepted) {
-                close();
-            }
-            return;
-        }
-
-        if (Game.COMMAND.equals(command)) {
-            if (parts.length != 2) {
-                sendError(ErrorCode.INVALID_COMMAND);
-                return;
-            }
-            state.handleGameRequest(this, parts);
-            return;
-        }
-
-        GameRoom room = state.getGameRoom();
-        if (room == null) {
-            if (endedByDisconnect) {
-                sendError(ErrorCode.PLAYER_DISCONNECTED);
-                return;
-            }
-            sendError(ErrorCode.COMMAND_NOT_ALLOWED);
-            return;
-        }
-
-        room.handleCommand(this, command, parts);
+        state.routeLine(this, line);
     }
 
     public void close() {

@@ -472,14 +472,14 @@ public class GameRoom {
         if (message == null) {
             return;
         }
-        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
+        for (ClientHandler handler : new ArrayList<>(handlersByName.values())) {
             handler.send(message);
         }
     }
 
     private void broadcastError(ErrorCode code) {
         String message = new protocol.server.Error(code).transformToProtocolString();
-        for (ClientHandler handler : List.copyOf(handlersByName.values())) {
+        for (ClientHandler handler : new ArrayList<>(handlersByName.values())) {
             handler.send(message);
         }
     }
@@ -544,8 +544,8 @@ public class GameRoom {
     }
 
     private Moves determineFairBotMove(ComputerPlayer bot) {
-        ProtocolFairnessBridge bridge = new ProtocolFairnessBridge(game, bot.getName());
-        ProtocolFairnessBridge.EnhancedFairView fair = bridge.createFairView();
+        FairGameViewBuilder builder = new FairGameViewBuilder();
+        FairGameViewBuilder.EnhancedFairView fair = builder.buildFromGame(game, bot.getName());
         if (fair.self == null) {
             return bot.determineMove(game);
         }

@@ -30,24 +30,33 @@ public class RemoteGameState {
     public static final int BUILD_PILES = 4;
     public static final int DISCARD_PILES = 4;
 
+    private static final String SEP = Pattern.quote(Command.SEPERATOR);
+    private static final String LIST = Pattern.quote(Command.LIST_SEPERATOR);
+    private static final String VALUE = Pattern.quote(Command.VALUE_SEPERATOR);
+
     private final String localPlayer;
     private final boolean assumeStockCounts;
+
     private boolean started;
     private boolean queued;
-    private List<String> players = new ArrayList<>();
+    private boolean finished;
+    private boolean syncing;
+
+    private final List<String> players = new ArrayList<>();
     private final Map<String, PlayerState> playerStates = new HashMap<>();
     private final List<String> hand = new ArrayList<>();
-    private final BuildPileState[] buildPiles = new BuildPileState[BUILD_PILES];
+    private final int[] buildCounts = new int[BUILD_PILES];
+    private final String[] buildTops = new String[BUILD_PILES];
+
     private String currentTurn;
     private String lastMove;
     private String lastEvent;
     private long version;
-    private boolean initializing;
-    private boolean finished;
-    private int initialStockExpected;
-    private final Set<String> initialStockReceived = new HashSet<>();
-    private boolean initialHandReceived;
-    private boolean initialTurnReceived;
+
+    private int expectedStockSync;
+    private final Set<String> stockSynced = new HashSet<>();
+    private boolean handSynced;
+    private boolean turnSynced;
 
     public RemoteGameState(String localPlayer) {
         this(localPlayer, false);
@@ -56,13 +65,12 @@ public class RemoteGameState {
     public RemoteGameState(String localPlayer, boolean assumeStockCounts) {
         this.localPlayer = localPlayer;
         this.assumeStockCounts = assumeStockCounts;
-        for (int i = 0; i < buildPiles.length; i++) {
-            buildPiles[i] = new BuildPileState();
-        }
+        Arrays.fill(buildTops, null);
+        Arrays.fill(buildCounts, 0);
     }
 
     public synchronized Update applyMessage(String line) {
-        String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
+        String[] parts = line.split(SEP, -1);
         if (parts.length == 0) {
             return new Update(false, null);
         }
@@ -70,55 +78,57 @@ public class RemoteGameState {
         boolean changed = false;
         String notice = null;
         switch (command) {
-            case Start.COMMAND:
+            case Start.COMMAND -> {
                 handleStart(parts);
                 lastEvent = "Game started.";
                 changed = true;
-                notice = "Game started.";
-                break;
-            case Hand.COMMAND:
+                notice = lastEvent;
+            }
+            case Hand.COMMAND -> {
                 handleHand(parts);
                 changed = true;
-                break;
-            case Stock.COMMAND:
+            }
+            case Stock.COMMAND -> {
                 handleStock(parts);
                 changed = true;
-                break;
-            case Turn.COMMAND:
+            }
+            case Turn.COMMAND -> {
                 handleTurn(parts);
                 changed = true;
-                break;
-            case Play.COMMAND:
+            }
+            case Play.COMMAND -> {
                 handlePlay(parts);
                 changed = true;
-                break;
-            case Table.COMMAND:
+            }
+            case Table.COMMAND -> {
                 handleTable(parts);
                 changed = true;
-                break;
-            case Round.COMMAND:
+            }
+            case Round.COMMAND -> {
                 handleScores(parts);
                 lastEvent = "Round ended.";
                 changed = true;
                 notice = lastEvent + " " + buildScoreSummary();
-                break;
-            case Winner.COMMAND:
+            }
+            case Winner.COMMAND -> {
                 handleScores(parts);
                 finished = true;
                 currentTurn = null;
                 lastEvent = buildWinnerAnnouncement();
                 changed = true;
                 notice = lastEvent + " " + buildScoreSummary();
-                break;
-            case Queue.COMMAND:
+            }
+            case Queue.COMMAND -> {
                 queued = true;
                 lastEvent = buildQueueNotice();
                 notice = lastEvent;
                 return buildUpdate(false, notice);
-            case Welcome.COMMAND:
+            }
+            case Welcome.COMMAND -> {
                 notice = handleWelcome(parts);
                 return buildUpdate(false, notice);
-            case Error.COMMAND:
+            }
+            case Error.COMMAND -> {
                 String errorCode = extractErrorCode(parts);
                 boolean errorChanged = handleErrorCode(errorCode);
                 lastEvent = formatError(errorCode);
@@ -127,8 +137,10 @@ public class RemoteGameState {
                     version++;
                 }
                 return buildUpdate(errorChanged, notice);
-            default:
+            }
+            default -> {
                 return new Update(false, null);
+            }
         }
         if (changed) {
             version++;
@@ -161,7 +173,7 @@ public class RemoteGameState {
     }
 
     public synchronized void setLocalEvent(String event) {
-        this.lastEvent = event;
+        lastEvent = event;
     }
 
     public synchronized boolean isYourTurn() {
@@ -178,12 +190,7 @@ public class RemoteGameState {
 
     public synchronized Integer getScore(String name) {
         PlayerState state = playerStates.get(name);
-        return state == null || state.score == null ? 0 : state.score;
-    }
-
-    public synchronized Integer getStockCount(String name) {
-        PlayerState state = playerStates.get(name);
-        return state == null ? null : state.stockCount;
+        return state == null ? 0 : state.score;
     }
 
     public synchronized List<List<String>> getDiscardStacks(String name) {
@@ -193,9 +200,7 @@ public class RemoteGameState {
             return stacks;
         }
         for (int i = 0; i < DISCARD_PILES; i++) {
-            Deque<String> stack = state.discardStacks[i];
-            List<String> copy = new ArrayList<>(stack);
-            stacks.add(copy);
+            stacks.add(new ArrayList<>(state.discardStacks[i]));
         }
         return stacks;
     }
@@ -219,8 +224,7 @@ public class RemoteGameState {
     public synchronized BuildPileView[] getBuildPiles() {
         BuildPileView[] copy = new BuildPileView[BUILD_PILES];
         for (int i = 0; i < BUILD_PILES; i++) {
-            BuildPileState state = buildPiles[i];
-            copy[i] = new BuildPileView(state.size, state.topToken);
+            copy[i] = new BuildPileView(buildCounts[i], buildTops[i]);
         }
         return copy;
     }
@@ -229,11 +233,10 @@ public class RemoteGameState {
         Map<String, Integer> previousScores = new HashMap<>();
         if (started && !finished) {
             for (PlayerState state : playerStates.values()) {
-                if (state.score != null) {
-                    previousScores.put(state.name, state.score);
-                }
+                previousScores.put(state.name, state.score);
             }
         }
+
         players.clear();
         playerStates.clear();
         hand.clear();
@@ -241,29 +244,31 @@ public class RemoteGameState {
         queued = false;
         lastMove = null;
         lastEvent = null;
-        initializing = true;
         finished = false;
-        initialStockReceived.clear();
-        initialHandReceived = false;
-        initialTurnReceived = false;
+
+        syncing = true;
+        stockSynced.clear();
+        handSynced = false;
+        turnSynced = false;
 
         if (parts.length > 1 && !parts[1].isBlank()) {
-            players.addAll(Arrays.asList(parts[1].split(Pattern.quote(Command.LIST_SEPERATOR))));
+            players.addAll(Arrays.asList(parts[1].split(LIST)));
         }
-        initialStockExpected = players.size();
+        expectedStockSync = players.size();
 
         int startStock = assumeStockCounts ? startingStockCount(players.size()) : -1;
         for (String name : players) {
             PlayerState state = new PlayerState(name);
             state.stockCount = assumeStockCounts ? startStock : null;
-            state.score = previousScores.getOrDefault(name, 0);
+            Integer prior = previousScores.get(name);
+            if (prior != null) {
+                state.score = prior;
+            }
             playerStates.put(name, state);
         }
 
-        for (BuildPileState pile : buildPiles) {
-            pile.reset();
-        }
-
+        Arrays.fill(buildTops, null);
+        Arrays.fill(buildCounts, 0);
         started = true;
     }
 
@@ -272,14 +277,13 @@ public class RemoteGameState {
         if (parts.length < 2 || parts[1].isBlank()) {
             return;
         }
-        String[] cards = parts[1].split(Pattern.quote(Command.LIST_SEPERATOR));
-        for (String card : cards) {
+        for (String card : parts[1].split(LIST)) {
             if (!card.isBlank()) {
                 hand.add(card.trim().toUpperCase(Locale.ROOT));
             }
         }
-        if (initializing) {
-            initialHandReceived = true;
+        if (syncing) {
+            handSynced = true;
         }
     }
 
@@ -289,11 +293,7 @@ public class RemoteGameState {
         }
         String name = parts[1].trim();
         String top = parts[2].trim().toUpperCase(Locale.ROOT);
-        PlayerState state = playerStates.get(name);
-        if (state == null) {
-            state = new PlayerState(name);
-            playerStates.put(name, state);
-        }
+        PlayerState state = playerStates.computeIfAbsent(name, PlayerState::new);
         if (top.equals("X")) {
             state.stockTop = null;
             state.stockCount = 0;
@@ -303,8 +303,8 @@ public class RemoteGameState {
                 state.stockCount = null;
             }
         }
-        if (initializing) {
-            initialStockReceived.add(name);
+        if (syncing) {
+            stockSynced.add(name);
         }
     }
 
@@ -318,8 +318,8 @@ public class RemoteGameState {
         } else {
             lastEvent = "Waiting for " + currentTurn + ".";
         }
-        if (initializing) {
-            initialTurnReceived = true;
+        if (syncing) {
+            turnSynced = true;
         }
     }
 
@@ -328,27 +328,28 @@ public class RemoteGameState {
             return;
         }
         String playerName = parts[1].trim();
-        lastMove = playerName + ": " + parts[2].trim() + " -> " + parts[3].trim();
-        Position from = Position.parse(parts[2]);
-        Position to = Position.parse(parts[3]);
+        String fromToken = parts[2].trim();
+        String toToken = parts[3].trim();
+        lastMove = playerName + ": " + fromToken + " -> " + toToken;
+        ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
+        ProtocolCodec.PositionToken to = ProtocolCodec.parsePositionToken(toToken);
         if (from == null || to == null) {
             return;
         }
-        if (from.kind == Kind.DRAW || to.kind == Kind.DRAW) {
+        if (from.kind == ProtocolCodec.PositionKind.DRAW || to.kind == ProtocolCodec.PositionKind.DRAW) {
             return;
         }
-
         PlayerState state = playerStates.get(playerName);
         if (state == null) {
             return;
         }
 
         String cardToken = null;
-        if (from.kind == Kind.HAND) {
-            cardToken = from.card;
-        } else if (from.kind == Kind.DISCARD) {
+        if (from.kind == ProtocolCodec.PositionKind.HAND) {
+            cardToken = from.cardToken;
+        } else if (from.kind == ProtocolCodec.PositionKind.DISCARD) {
             cardToken = popDiscard(state, from.index);
-        } else if (from.kind == Kind.STOCK) {
+        } else if (from.kind == ProtocolCodec.PositionKind.STOCK) {
             cardToken = state.stockTop;
             if (state.stockCount != null && state.stockCount > 0) {
                 state.stockCount = state.stockCount - 1;
@@ -356,14 +357,12 @@ public class RemoteGameState {
             state.stockTop = null;
         }
 
-        if (to.kind == Kind.DISCARD) {
-            if (cardToken != null && !cardToken.equals("X")) {
-                pushDiscard(state, to.index, cardToken);
-            }
+        if (to.kind == ProtocolCodec.PositionKind.DISCARD) {
+            pushDiscard(state, to.index, cardToken);
         }
 
-        if (to.kind == Kind.BUILD) {
-            applyCardToBuild(to.index, cardToken);
+        if (to.kind == ProtocolCodec.PositionKind.BUILD) {
+            applyBuildPlay(to.index, cardToken);
         }
     }
 
@@ -371,19 +370,19 @@ public class RemoteGameState {
         if (parts.length < 2) {
             return;
         }
-        String[] buildTokens = parts[1].split(Pattern.quote(Command.VALUE_SEPERATOR));
-        for (int i = 0; i < buildPiles.length; i++) {
+        String[] buildTokens = parts[1].split(VALUE);
+        for (int i = 0; i < BUILD_PILES; i++) {
             String token = i < buildTokens.length ? buildTokens[i].trim().toUpperCase(Locale.ROOT) : "X";
-            applyBuildToken(i, token);
+            setBuildToken(i, token);
         }
 
         if (parts.length < 3 || parts[2].isBlank()) {
             return;
         }
-        String[] playerDetails = parts[2].split(Pattern.quote(Command.LIST_SEPERATOR));
+        String[] playerDetails = parts[2].split(LIST);
         List<String> tablePlayers = new ArrayList<>();
         for (String detail : playerDetails) {
-            String[] fields = detail.split(Pattern.quote(Command.VALUE_SEPERATOR));
+            String[] fields = detail.split(VALUE);
             if (fields.length < 2) {
                 continue;
             }
@@ -393,11 +392,7 @@ public class RemoteGameState {
             }
             PlayerState state = playerStates.computeIfAbsent(name, PlayerState::new);
             String stock = fields[1].trim().toUpperCase(Locale.ROOT);
-            if (stock.equals("X")) {
-                state.stockTop = null;
-            } else {
-                state.stockTop = stock;
-            }
+            state.stockTop = stock.equals("X") ? null : stock;
             resetDiscards(state);
             for (int i = 0; i < DISCARD_PILES; i++) {
                 int fieldIndex = 2 + i;
@@ -405,9 +400,7 @@ public class RemoteGameState {
                     break;
                 }
                 String discard = fields[fieldIndex].trim().toUpperCase(Locale.ROOT);
-                if (!discard.equals("X")) {
-                    pushDiscard(state, i, discard);
-                }
+                pushDiscard(state, i, discard);
             }
         }
         if (!tablePlayers.isEmpty()) {
@@ -424,10 +417,10 @@ public class RemoteGameState {
         if (parts.length < 2 || parts[1].isBlank()) {
             return;
         }
-        String[] scores = parts[1].split(Pattern.quote(Command.LIST_SEPERATOR));
+        String[] scores = parts[1].split(LIST);
         List<String> scoreNames = new ArrayList<>();
         for (String scoreEntry : scores) {
-            String[] fields = scoreEntry.split(Pattern.quote(Command.VALUE_SEPERATOR));
+            String[] fields = scoreEntry.split(VALUE);
             if (fields.length < 2) {
                 continue;
             }
@@ -435,11 +428,7 @@ public class RemoteGameState {
             if (!name.isEmpty()) {
                 scoreNames.add(name);
             }
-            PlayerState state = playerStates.get(name);
-            if (state == null) {
-                state = new PlayerState(name);
-                playerStates.put(name, state);
-            }
+            PlayerState state = playerStates.computeIfAbsent(name, PlayerState::new);
             try {
                 state.score = Integer.parseInt(fields[1].trim());
             } catch (NumberFormatException ignored) {
@@ -459,78 +448,48 @@ public class RemoteGameState {
         }
     }
 
-    private void applyCardToBuild(int index, String cardToken) {
-        if (index < 0 || index >= buildPiles.length) {
+    private void applyBuildPlay(int index, String cardToken) {
+        if (index < 0 || index >= BUILD_PILES) {
             return;
         }
-        BuildPileState pile = buildPiles[index];
-        if (pile.size < 0) {
-            Integer number = parseCardNumber(cardToken);
-            if (number != null) {
-                pile.size = number;
-                pile.topToken = normalizeBuildToken(cardToken, number);
-            } else {
-                pile.topToken = cardToken;
-            }
+        int next = buildCounts[index] + 1;
+        if (next >= 12) {
+            buildCounts[index] = 0;
+            buildTops[index] = null;
             return;
         }
-        int newSize = pile.size + 1;
-        if (newSize >= 12) {
-            pile.size = 0;
-            pile.topToken = null;
-            return;
-        }
-        pile.size = newSize;
-        pile.topToken = normalizeBuildToken(cardToken, newSize);
+        buildCounts[index] = next;
+        buildTops[index] = normalizeBuildToken(cardToken, next);
     }
 
-    private void applyBuildToken(int index, String token) {
-        BuildPileState pile = buildPiles[index];
-        if (token == null || token.equals("X")) {
-            pile.size = 0;
-            pile.topToken = null;
+    private void setBuildToken(int index, String token) {
+        if (index < 0 || index >= BUILD_PILES) {
             return;
         }
-        if (token.startsWith("SB")) {
-            Integer number = parseCardNumber(token);
-            if (number == null) {
-                pile.size = -1;
-                pile.topToken = token;
-            } else {
-                pile.size = number;
-                pile.topToken = token;
-            }
+        if (token == null || token.isBlank() || token.equals("X")) {
+            buildCounts[index] = 0;
+            buildTops[index] = null;
             return;
         }
-        try {
-            int number = Integer.parseInt(token);
-            pile.size = number;
-            pile.topToken = token;
-        } catch (NumberFormatException e) {
-            pile.size = -1;
-            pile.topToken = token;
-        }
+        buildTops[index] = token.toUpperCase(Locale.ROOT);
+        buildCounts[index] = parseBuildCount(buildTops[index]);
     }
 
-    private Integer parseCardNumber(String token) {
+    private int parseBuildCount(String token) {
         if (token == null) {
-            return null;
+            return 0;
         }
         String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.isEmpty() || value.equals("X")) {
+            return 0;
+        }
         if (value.startsWith("SB")) {
             value = value.substring(2);
         }
-        if (value.isEmpty()) {
-            return null;
-        }
         try {
-            int number = Integer.parseInt(value);
-            if (number < 1 || number > 12) {
-                return null;
-            }
-            return number;
-        } catch (NumberFormatException e) {
-            return null;
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return 0;
         }
     }
 
@@ -604,7 +563,7 @@ public class RemoteGameState {
         List<String> winners = new ArrayList<>();
         for (String name : players) {
             PlayerState state = playerStates.get(name);
-            int score = state != null && state.score != null ? state.score : 0;
+            int score = state != null ? state.score : 0;
             if (score > bestScore) {
                 bestScore = score;
                 winners.clear();
@@ -629,7 +588,7 @@ public class RemoteGameState {
         StringBuilder sb = new StringBuilder("Scores:");
         for (String name : players) {
             PlayerState state = playerStates.get(name);
-            String score = state != null && state.score != null ? state.score.toString() : "0";
+            int score = state != null ? state.score : 0;
             sb.append(' ').append(name).append('.').append(score);
         }
         return sb.toString();
@@ -662,22 +621,26 @@ public class RemoteGameState {
     }
 
     private Update buildUpdate(boolean changed, String notice) {
-        boolean shouldRender = changed && !initializing;
-        if (initializing && isInitialSyncReady()) {
-            initializing = false;
+        boolean shouldRender = changed && !syncing;
+        if (syncing && isSyncReady()) {
+            syncing = false;
             shouldRender = true;
         }
         return new Update(shouldRender, notice);
     }
 
-    private boolean isInitialSyncReady() {
-        if (!initializing) {
+    private boolean isSyncReady() {
+        if (!syncing) {
             return false;
         }
-        if (!initialHandReceived || !initialTurnReceived) {
+        if (!handSynced || !turnSynced) {
             return false;
         }
-        return initialStockReceived.size() >= initialStockExpected;
+        return stockSynced.size() >= expectedStockSync;
+    }
+
+    private int startingStockCount(int playerCount) {
+        return playerCount <= 4 ? 30 : 20;
     }
 
     public static final class Update {
@@ -716,76 +679,18 @@ public class RemoteGameState {
         }
     }
 
-    private static final class BuildPileState {
-        private int size;
-        private String topToken;
-
-        private void reset() {
-            size = 0;
-            topToken = null;
-        }
-    }
-
-    private static final class PlayerState {
-        private final String name;
-        private Integer stockCount;
-        private String stockTop;
-        private Integer score;
-        @SuppressWarnings("unchecked")
-        private final Deque<String>[] discardStacks = new Deque[DISCARD_PILES];
-
-        private PlayerState(String name) {
-            this.name = name;
-            this.score = 0;
-            for (int i = 0; i < DISCARD_PILES; i++) {
-                discardStacks[i] = new ArrayDeque<>();
-            }
-        }
-    }
-
-    private enum Kind {
-        HAND,
-        STOCK,
-        DRAW,
-        DISCARD,
-        BUILD
-    }
-
-    private static final class Position {
-        private final Kind kind;
-        private final int index;
-        private final String card;
-
-        private Position(Kind kind, int index, String card) {
-            this.kind = kind;
-            this.index = index;
-            this.card = card;
-        }
-
-        private static Position parse(String token) {
-            ProtocolCodec.PositionToken parsed = ProtocolCodec.parsePositionToken(token);
-            if (parsed == null) {
-                return null;
-            }
-            Kind kind = switch (parsed.kind) {
-                case HAND -> Kind.HAND;
-                case STOCK -> Kind.STOCK;
-                case DRAW -> Kind.DRAW;
-                case DISCARD -> Kind.DISCARD;
-                case BUILD -> Kind.BUILD;
-            };
-            return new Position(kind, parsed.index, parsed.cardToken);
-        }
-    }
-
     private void pushDiscard(PlayerState state, int index, String token) {
         if (state == null || index < 0 || index >= DISCARD_PILES) {
             return;
         }
-        if (token == null || token.equals("X")) {
+        if (token == null) {
             return;
         }
-        state.discardStacks[index].push(token.toUpperCase(Locale.ROOT));
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.isEmpty() || value.equals("X")) {
+            return;
+        }
+        state.discardStacks[index].push(value);
     }
 
     private String popDiscard(PlayerState state, int index) {
@@ -793,10 +698,7 @@ public class RemoteGameState {
             return null;
         }
         Deque<String> stack = state.discardStacks[index];
-        if (stack.isEmpty()) {
-            return null;
-        }
-        return stack.pop();
+        return stack.isEmpty() ? null : stack.pop();
     }
 
     private String peekDiscard(PlayerState state, int index) {
@@ -816,7 +718,19 @@ public class RemoteGameState {
         }
     }
 
-    private int startingStockCount(int playerCount) {
-        return playerCount <= 4 ? 30 : 20;
+    private static final class PlayerState {
+        private final String name;
+        private Integer stockCount;
+        private String stockTop;
+        private int score;
+        @SuppressWarnings("unchecked")
+        private final Deque<String>[] discardStacks = new Deque[DISCARD_PILES];
+
+        private PlayerState(String name) {
+            this.name = name;
+            for (int i = 0; i < DISCARD_PILES; i++) {
+                discardStacks[i] = new ArrayDeque<>();
+            }
+        }
     }
 }

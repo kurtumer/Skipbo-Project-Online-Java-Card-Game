@@ -30,11 +30,17 @@ public class SmartStrategy implements Strategy {
     private static final int TOTAL_CARDS = COPIES_PER_NUMBER * MAX_NUMBER + TOTAL_WILDS;
     private static final double TERMINAL_SCORE = 5000.0;
     private static final long ROLLOUT_BUDGET_MS =
-            readLongProperty("skipbo.rollout.ms", 100000L);
+            readLongProperty("skipbo.rollout.ms", 180000L);
+    private static final long ROLLOUT_1V1_BUDGET_MS =
+            readLongProperty("skipbo.rollout.1v1.ms", 25000L);
     private static final int MAX_ROLLOUTS =
-            readIntProperty("skipbo.rollout.max", 200000);
+            readIntProperty("skipbo.rollout.max", 280000);
+    private static final int MAX_ROLLOUTS_1V1 =
+            readIntProperty("skipbo.rollout.1v1.max", 220000);
     private static final int ROLLOUT_PLIES =
             readIntProperty("skipbo.rollout.plies", 260);
+    private static final int ROLLOUT_PLIES_1V1 =
+            readIntProperty("skipbo.rollout.1v1.plies", 260);
     private static final double ROLLOUT_SCORE_WEIGHT = 0.32;
     private static final double UCB_EXPLORATION = 1.7;
     private static final Strategy ROLLOUT_STRATEGY = new HeuristicRolloutStrategy();
@@ -139,7 +145,7 @@ public class SmartStrategy implements Strategy {
                 minScore = score;
             }
         }
-        double skipThreshold = 400.0 + (playerCount - 2) * 120.0;
+        double skipThreshold = playerCount == 2 ? 240.0 : 400.0 + (playerCount - 2) * 120.0;
         if (secondScore != Double.NEGATIVE_INFINITY && (maxScore - secondScore) > skipThreshold) {
             return null;
         }
@@ -293,6 +299,9 @@ public class SmartStrategy implements Strategy {
 
     private int candidateLimit(Game game) {
         int players = Math.max(2, game.getPlayers().size());
+        if (players == 2) {
+            return 8;
+        }
         int limit = 10 + (players - 2) * 3;
         return Math.min(22, limit);
     }
@@ -1290,7 +1299,7 @@ public class SmartStrategy implements Strategy {
         int playerCount = Math.max(2, game.getPlayers().size());
         double rushThreshold = stockRushThreshold(game);
         if (playerCount <= 2) {
-            return urgency >= rushThreshold ? 0.65 : 1.0;
+            return urgency >= rushThreshold ? 0.95 : 1.25;
         }
         ThreatSnapshot threat = assessThreat(game, self, expected);
         double weight = 1.05 + (playerCount - 2) * 0.12;
@@ -1781,17 +1790,32 @@ public class SmartStrategy implements Strategy {
             return RolloutConfig.disabled();
         }
         int playerCount = Math.max(2, game.getPlayers().size());
+        long baseBudget = playerCount == 2 ? ROLLOUT_1V1_BUDGET_MS : ROLLOUT_BUDGET_MS;
+        int baseRollouts = playerCount == 2 ? MAX_ROLLOUTS_1V1 : MAX_ROLLOUTS;
+        int basePlies = playerCount == 2 ? ROLLOUT_PLIES_1V1 : ROLLOUT_PLIES;
+        if (baseBudget <= 0 || baseRollouts <= 0 || basePlies <= 0) {
+            return RolloutConfig.disabled();
+        }
         int extraPlayers = Math.max(0, playerCount - 2);
         double criticality = positionCriticality(game, player);
         double scale = (1.0 + (extraPlayers * 0.7)) * criticality;
-        scale = Math.min(2.0, Math.max(0.7, scale));
-        long budget = Math.round(ROLLOUT_BUDGET_MS * scale);
-        int maxRollouts = (int) Math.round(MAX_ROLLOUTS * Math.min(2.2, (1.0 + extraPlayers * 0.6) * criticality));
-        int plies = ROLLOUT_PLIES + extraPlayers * 14 + (int) Math.round(criticality * 12.0);
+        if (playerCount == 2) {
+            scale = clamp(scale, 0.65, 1.2);
+        } else {
+            scale = Math.min(2.0, Math.max(0.7, scale));
+        }
+        long budget = Math.round(baseBudget * scale);
+        double rolloutScale = playerCount == 2
+                ? scale
+                : Math.min(2.2, (1.0 + extraPlayers * 0.6) * criticality);
+        int maxRollouts = (int) Math.round(baseRollouts * rolloutScale);
+        int plies = playerCount == 2
+                ? basePlies + (int) Math.round(criticality * 10.0)
+                : basePlies + extraPlayers * 14 + (int) Math.round(criticality * 12.0);
         double scoreWeight = ROLLOUT_SCORE_WEIGHT * (1.0 + extraPlayers * 0.2 + (criticality - 1.0) * 0.1);
         budget = Math.max(1L, budget);
         maxRollouts = Math.max(1, maxRollouts);
-        plies = Math.min(220, Math.max(1, plies));
+        plies = Math.min(playerCount == 2 ? 180 : 300, Math.max(1, plies));
         scoreWeight = Math.min(0.75, Math.max(0.08, scoreWeight));
         return new RolloutConfig(budget, maxRollouts, plies, scoreWeight);
     }

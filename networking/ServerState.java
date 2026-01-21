@@ -1,7 +1,10 @@
 package networking;
 
-import protocol.common.ErrorCode;
+import protocol.Command;
 import protocol.ProtocolCodec;
+import protocol.client.Game;
+import protocol.client.Hello;
+import protocol.common.ErrorCode;
 import protocol.common.Feature;
 import protocol.server.Queue;
 import protocol.server.Welcome;
@@ -9,7 +12,9 @@ import protocol.server.Welcome;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public class ServerState {
     private final Map<String, ClientHandler> clientsByName = new HashMap<>();
@@ -25,6 +30,54 @@ public class ServerState {
         if (expectedPlayers != null && expectedPlayers == this.botCount) {
             maybeStartGame();
         }
+    }
+
+    public void routeLine(ClientHandler handler, String line) {
+        String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
+        if (parts.length == 0) {
+            handler.sendError(ErrorCode.INVALID_COMMAND);
+            return;
+        }
+        String command = parts[0].trim().toUpperCase(Locale.ROOT);
+
+        if (handler.getPlayerName() == null) {
+            if (!Hello.COMMAND.equals(command)) {
+                handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+                handler.close();
+                return;
+            }
+            if (parts.length != 3) {
+                handler.sendError(ErrorCode.INVALID_COMMAND);
+                handler.close();
+                return;
+            }
+            boolean accepted = handleHello(handler, parts);
+            if (!accepted) {
+                handler.close();
+            }
+            return;
+        }
+
+        if (Game.COMMAND.equals(command)) {
+            if (parts.length != 2) {
+                handler.sendError(ErrorCode.INVALID_COMMAND);
+                return;
+            }
+            handleGameRequest(handler, parts);
+            return;
+        }
+
+        GameRoom room = getGameRoom();
+        if (room == null) {
+            if (handler.isGameEndedByDisconnect()) {
+                handler.sendError(ErrorCode.PLAYER_DISCONNECTED);
+                return;
+            }
+            handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+            return;
+        }
+
+        room.handleCommand(handler, command, parts);
     }
 
     public boolean handleHello(ClientHandler handler, String[] parts) {

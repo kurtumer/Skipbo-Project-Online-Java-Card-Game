@@ -1,15 +1,20 @@
 package networking;
 
+import Local.Model.Moves.CardMoves;
+import Local.Model.Moves.Moves;
+import Local.Model.Moves.StockMoves;
+import Local.Model.Players.NaiveStrategy;
+import Local.Model.Players.SmartStrategy;
 import Local.View.TuiViewAdvanced2;
 
+import protocol.ProtocolCodec;
+import protocol.ProtocolException;
 import protocol.client.End;
 import protocol.client.Game;
 import protocol.client.Hand;
 import protocol.client.Hello;
 import protocol.client.Play;
 import protocol.client.Table;
-import protocol.ProtocolCodec;
-import protocol.ProtocolException;
 import protocol.common.Card;
 import protocol.common.Feature;
 import protocol.common.position.HandPosition;
@@ -17,15 +22,27 @@ import protocol.common.position.NumberedPilePosition;
 import protocol.common.position.StockPilePosition;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class SkipBoClient {
+    private static final long TURN_POLL_MS = 40L;
+    private static final long UPDATE_WAIT_MS = 1500L;
+    private static final long TURN_BUDGET_MS = 30000L;
+    private static final long TURN_SAFETY_MS = 1500L;
+    private static final long MOVE_BUDGET_MS = 25000L;
+    private static final long SMART_REQUIRED_MS = MOVE_BUDGET_MS + TURN_SAFETY_MS;
+    private static final int MAX_TURN_ERRORS = 2;
+
     public static void main(String[] args) {
         if (args.length < 3) {
-            System.out.println("Usage: java networking.SkipBoClient <host> <port> <name> [players] [--assume-stock]");
+            System.out.println("Usage: java networking.SkipBoClient <host> <port> <name> [players] [--bot] [--assume-stock]");
             return;
         }
 
@@ -34,6 +51,7 @@ public class SkipBoClient {
         String name = args[2];
         Integer players = null;
         boolean assumeStockCounts = false;
+        boolean botMode = false;
 
         try {
             port = Integer.parseInt(args[1]);
@@ -41,6 +59,10 @@ public class SkipBoClient {
                 String arg = args[i];
                 if ("--assume-stock".equalsIgnoreCase(arg)) {
                     assumeStockCounts = true;
+                    continue;
+                }
+                if ("--bot".equalsIgnoreCase(arg)) {
+                    botMode = true;
                     continue;
                 }
                 if (players == null) {
@@ -59,13 +81,19 @@ public class SkipBoClient {
             assumeStockCounts = true;
         }
 
+        if (botMode) {
+            configureBotBudgets();
+        }
+
+        final boolean botEnabled = botMode;
+
         try (ClientConnection connection = new ClientConnection(host, port)) {
             RemoteGameState state = new RemoteGameState(name, assumeStockCounts);
             AtomicBoolean running = new AtomicBoolean(true);
 
             Feature[] features = parseFeatures("");
             connection.send(hello(name, features));
-            if (players != null) {
+            if (!botMode && players != null) {
                 connection.send(game(players));
             }
 
@@ -81,7 +109,7 @@ public class SkipBoClient {
                         if (update.notice != null) {
                             System.out.println(update.notice);
                         }
-                        if (update.shouldRender && state.isStarted()) {
+                        if (!botEnabled && update.shouldRender && state.isStarted()) {
                             TuiViewAdvanced2.printBoard(System.out, state, name);
                         }
                     }
@@ -94,72 +122,199 @@ public class SkipBoClient {
             reader.setDaemon(true);
             reader.start();
 
-            printHelp();
-            Scanner scanner = new Scanner(System.in);
-            while (running.get()) {
-                if (!scanner.hasNextLine()) {
-                    break;
-                }
-                String line = scanner.nextLine();
-                if (line == null) {
-                    break;
-                }
-                line = line.trim();
-                if (line.isEmpty()) {
-                    continue;
-                }
-
-                String lower = line.toLowerCase(Locale.ROOT);
-                if (lower.equals("quit") || lower.equals("exit")) {
-                    break;
-                }
-                if (lower.equals("help")) {
-                    printHelp();
-                    continue;
-                }
-                if (lower.equals("table")) {
-                    connection.send(table());
-                    continue;
-                }
-                if (lower.equals("hand")) {
-                    connection.send(hand());
-                    continue;
-                }
-                if (lower.equals("end")) {
-                    connection.send(end());
-                    state.setLocalEvent("Turn ended. Waiting for next player.");
-                    if (state.isStarted()) {
-                        TuiViewAdvanced2.printBoard(System.out, state, name);
-                    }
-                    continue;
-                }
-                if (lower.startsWith("game")) {
-                    Integer count = parseGameCount(lower);
-                    if (count != null) {
-                        connection.send(game(count));
-                    }
-                    continue;
-                }
-
-                if (!state.isStarted()) {
-                    System.out.println("Game has not started yet.");
-                    continue;
-                }
-                if (!state.isYourTurn()) {
-                    System.out.println("Not your turn.");
-                    continue;
-                }
-
-                if (!handleMove(connection, state, line, name)) {
-                    System.out.println("Invalid command. Type 'help' for options.");
-                }
+            if (botEnabled) {
+                runBot(connection, state, name, players, running);
+            } else {
+                runHuman(connection, state, name, running);
             }
         } catch (IOException e) {
             System.out.println("Connection error: " + e.getMessage());
         }
     }
 
-    private static boolean handleMove(ClientConnection connection, RemoteGameState state, String line, String localName) {
+    private static void runHuman(ClientConnection connection, RemoteGameState state,
+                                 String localName, AtomicBoolean running) {
+        printHelp();
+        Scanner scanner = new Scanner(System.in);
+        while (running.get()) {
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+            String line = scanner.nextLine();
+            if (line == null) {
+                break;
+            }
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.equals("quit") || lower.equals("exit")) {
+                break;
+            }
+            if (lower.equals("help")) {
+                printHelp();
+                continue;
+            }
+            if (lower.equals("table")) {
+                connection.send(table());
+                continue;
+            }
+            if (lower.equals("hand")) {
+                connection.send(hand());
+                continue;
+            }
+            if (lower.equals("end")) {
+                connection.send(end());
+                state.setLocalEvent("Turn ended. Waiting for next player.");
+                if (state.isStarted()) {
+                    TuiViewAdvanced2.printBoard(System.out, state, localName);
+                }
+                continue;
+            }
+            if (lower.startsWith("game")) {
+                Integer count = parseGameCount(lower);
+                if (count != null) {
+                    connection.send(game(count));
+                }
+                continue;
+            }
+
+            if (!state.isStarted()) {
+                System.out.println("Game has not started yet.");
+                continue;
+            }
+            if (!state.isYourTurn()) {
+                System.out.println("Not your turn.");
+                continue;
+            }
+
+            if (!handleMove(connection, state, line, localName)) {
+                System.out.println("Invalid command. Type 'help' for options.");
+            }
+        }
+    }
+
+    private static void runBot(ClientConnection connection, RemoteGameState state, String localName,
+                               Integer players, AtomicBoolean running) {
+        FairGameViewBuilder builder = new FairGameViewBuilder();
+        SmartStrategy strategy = new SmartStrategy();
+        NaiveStrategy quickStrategy = new NaiveStrategy();
+
+        if (players != null) {
+            maybeRequestGame(connection, state, players);
+        }
+
+        while (running.get()) {
+            if (state.isFinished()) {
+                break;
+            }
+            if (state.isStarted() && state.isYourTurn()) {
+                playTurn(connection, state, localName, builder, strategy, quickStrategy);
+            }
+            try {
+                Thread.sleep(TURN_POLL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    }
+
+    private static void playTurn(ClientConnection connection, RemoteGameState state, String localName,
+                                 FairGameViewBuilder builder, SmartStrategy strategy,
+                                 NaiveStrategy quickStrategy) {
+        if (state.isFinished()) {
+            return;
+        }
+        long turnStart = System.currentTimeMillis();
+        syncState(connection, state);
+        int errorCount = 0;
+        while (state.isYourTurn()) {
+            long remaining = remainingTurnMs(turnStart);
+            if (remaining <= TURN_SAFETY_MS) {
+                long version = state.getVersion();
+                String lastEvent = state.getLastEvent();
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
+                return;
+            }
+            long version = state.getVersion();
+            String lastEvent = state.getLastEvent();
+            FairGameViewBuilder.EnhancedFairView view = builder.buildFromRemoteState(state, localName);
+            if (view.self == null) {
+                return;
+            }
+            Moves move = remaining >= SMART_REQUIRED_MS
+                    ? strategy.determineMoveWithSeen(view.game, view.self, view.seenNumbers, view.seenWild, view.seenTotal)
+                    : quickStrategy.determineMove(view.game, view.self);
+            if (move == null) {
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
+                return;
+            }
+            boolean sent = sendMove(connection, state, move);
+            if (!sent) {
+                if (sendRandomDiscard(connection, state)) {
+                    connection.send(end());
+                    waitForUpdate(state, version, lastEvent);
+                } else {
+                    syncState(connection, state);
+                }
+                return;
+            }
+            if (move.endTurn()) {
+                UpdateStatus playStatus = waitForUpdate(state, version, lastEvent);
+                if (playStatus == UpdateStatus.ERROR) {
+                    errorCount++;
+                    if (errorCount >= MAX_TURN_ERRORS) {
+                        if (sendRandomDiscard(connection, state)) {
+                            connection.send(end());
+                            waitForUpdate(state, version, lastEvent);
+                        } else {
+                            syncState(connection, state);
+                        }
+                        return;
+                    }
+                    syncState(connection, state);
+                    continue;
+                }
+                long endVersion = state.getVersion();
+                String endEvent = state.getLastEvent();
+                connection.send(end());
+                waitForUpdate(state, endVersion, endEvent);
+                return;
+            }
+            UpdateStatus status = waitForUpdate(state, version, lastEvent);
+            if (status == UpdateStatus.ERROR) {
+                errorCount++;
+                if (errorCount >= MAX_TURN_ERRORS) {
+                    if (sendRandomDiscard(connection, state)) {
+                        connection.send(end());
+                        waitForUpdate(state, version, lastEvent);
+                    } else {
+                        syncState(connection, state);
+                    }
+                    return;
+                }
+                syncState(connection, state);
+            } else if (status == UpdateStatus.TIMEOUT) {
+                syncState(connection, state);
+            }
+        }
+    }
+
+    private static boolean handleMove(ClientConnection connection, RemoteGameState state,
+                                      String line, String localName) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
             return false;
@@ -268,6 +423,152 @@ public class SkipBoClient {
         return false;
     }
 
+    private static boolean sendMove(ClientConnection connection, RemoteGameState state, Moves move) {
+        if (move instanceof StockMoves sm) {
+            StockPilePosition from = new StockPilePosition();
+            NumberedPilePosition to = new NumberedPilePosition(
+                    NumberedPilePosition.Pile.BUILDING_PILE,
+                    sm.getBuildIndex()
+            );
+            connection.send(play(from, to));
+            return true;
+        }
+        if (move instanceof CardMoves cm) {
+            if (cm.getFromPile() == 'h') {
+                List<String> hand = state.getHand();
+                int idx = cm.getFromIndex();
+                if (idx < 1 || idx > hand.size()) {
+                    return false;
+                }
+                Card card = parseCardToken(hand.get(idx - 1));
+                if (card == null) {
+                    return false;
+                }
+                HandPosition from = new HandPosition(card);
+                if (cm.getToPile() == 'b') {
+                    NumberedPilePosition to = new NumberedPilePosition(
+                            NumberedPilePosition.Pile.BUILDING_PILE,
+                            cm.getToIndex()
+                    );
+                    connection.send(play(from, to));
+                    return true;
+                }
+                if (cm.getToPile() == 'd') {
+                    NumberedPilePosition to = new NumberedPilePosition(
+                            NumberedPilePosition.Pile.DISCARD_PILE,
+                            cm.getToIndex() - 1
+                    );
+                    connection.send(play(from, to));
+                    return true;
+                }
+            }
+            if (cm.getFromPile() == 'd' && cm.getToPile() == 'b') {
+                NumberedPilePosition from = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.DISCARD_PILE,
+                        cm.getFromIndex() - 1
+                );
+                NumberedPilePosition to = new NumberedPilePosition(
+                        NumberedPilePosition.Pile.BUILDING_PILE,
+                        cm.getToIndex()
+                );
+                connection.send(play(from, to));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static UpdateStatus waitForUpdate(RemoteGameState state, long version, String lastEvent) {
+        long deadline = System.currentTimeMillis() + UPDATE_WAIT_MS;
+        while (state.getVersion() == version && state.isYourTurn()) {
+            String event = state.getLastEvent();
+            if (event != null && !event.equals(lastEvent) && isErrorEvent(event)) {
+                return UpdateStatus.ERROR;
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                break;
+            }
+            try {
+                Thread.sleep(20L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return UpdateStatus.TIMEOUT;
+            }
+        }
+        return state.getVersion() == version ? UpdateStatus.TIMEOUT : UpdateStatus.UPDATED;
+    }
+
+    private static boolean sendRandomDiscard(ClientConnection connection, RemoteGameState state) {
+        List<String> hand = state.getHand();
+        if (hand.isEmpty()) {
+            return false;
+        }
+        int cardIndex = ThreadLocalRandom.current().nextInt(hand.size());
+        Card card = parseCardToken(hand.get(cardIndex));
+        if (card == null) {
+            return false;
+        }
+        int discardIndex = ThreadLocalRandom.current().nextInt(RemoteGameState.DISCARD_PILES);
+        HandPosition from = new HandPosition(card);
+        NumberedPilePosition to = new NumberedPilePosition(
+                NumberedPilePosition.Pile.DISCARD_PILE,
+                discardIndex
+        );
+        connection.send(play(from, to));
+        return true;
+    }
+
+    private static long remainingTurnMs(long turnStart) {
+        long elapsed = System.currentTimeMillis() - turnStart;
+        return TURN_BUDGET_MS - elapsed;
+    }
+
+    private static void configureBotBudgets() {
+        setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
+        setPropertyIfUnset("skipbo.rollout.max", "180000");
+        setPropertyIfUnset("skipbo.rollout.plies", "220");
+    }
+
+    private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
+        long deadline = System.currentTimeMillis() + 800L;
+        while (System.currentTimeMillis() < deadline) {
+            if (state.isStarted() || state.isQueued()) {
+                return;
+            }
+            try {
+                Thread.sleep(50L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (!state.isStarted() && !state.isQueued()) {
+            connection.send(game(players));
+        }
+    }
+
+    private static void setPropertyIfUnset(String key, String value) {
+        String current = System.getProperty(key);
+        if (current == null || current.isBlank()) {
+            System.setProperty(key, value);
+        }
+    }
+
+    private static void syncState(ClientConnection connection, RemoteGameState state) {
+        long version = state.getVersion();
+        String lastEvent = state.getLastEvent();
+        connection.send(table());
+        connection.send(hand());
+        UpdateStatus status = waitForUpdate(state, version, lastEvent);
+        if (status == UpdateStatus.TIMEOUT && state.getHand().isEmpty()) {
+            version = state.getVersion();
+            lastEvent = state.getLastEvent();
+            connection.send(table());
+            connection.send(hand());
+            waitForUpdate(state, version, lastEvent);
+        }
+    }
+
     private static Integer parseIndex(String token, int min, int max) {
         try {
             int value = Integer.parseInt(token);
@@ -312,6 +613,11 @@ public class SkipBoClient {
         System.out.println("  game <players>  - request a game (2-6 players)");
         System.out.println("  help            - show this help");
         System.out.println("  quit            - exit client");
+    }
+
+    private static boolean isErrorEvent(String event) {
+        String value = event == null ? "" : event.trim();
+        return value.startsWith("Error ") || value.startsWith("Server error");
     }
 
     private static String hello(String name, Feature[] features) {
@@ -374,7 +680,29 @@ public class SkipBoClient {
         if (host == null) {
             return false;
         }
-        String value = host.trim().toLowerCase(Locale.ROOT);
-        return value.equals("localhost") || value.equals("127.0.0.1") || value.equals("::1");
+        String value = host.trim();
+        if (value.isEmpty()) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(value);
+            if (address.isAnyLocalAddress() || address.isLoopbackAddress()) {
+                return true;
+            }
+            try {
+                return NetworkInterface.getByInetAddress(address) != null;
+            } catch (SocketException ignored) {
+                return false;
+            }
+        } catch (IOException e) {
+            String lowered = value.toLowerCase(Locale.ROOT);
+            return lowered.equals("localhost");
+        }
+    }
+
+    private enum UpdateStatus {
+        UPDATED,
+        ERROR,
+        TIMEOUT
     }
 }
