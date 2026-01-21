@@ -44,7 +44,7 @@ public class NaiveStrategyTest {
 
         @Override
         public BuildPile getBuildPile(int index) {
-            if (index < 0) throw new IllegalArgumentException("index < 0");
+            if (index < 0) throw new IllegalArgumentException("index < 0 ");
             if (index >= buildPiles.length) return buildPiles[0];
             return buildPiles[index];
         }
