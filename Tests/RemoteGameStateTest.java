@@ -138,6 +138,29 @@ public class RemoteGameStateTest {
     }
 
     @Test
+    void tableMessageClearsStockCountWhenEmpty() {
+        RemoteGameState state = new RemoteGameState("Alice", true);
+        state.applyMessage(new Start(new String[]{"Alice", "Bob"}).transformToProtocolString());
+        state.applyMessage(new protocol.server.Hand(new String[]{"1", "2", "3", "4", "5"}).transformToProtocolString());
+        state.applyMessage(new Stock("Alice", "5").transformToProtocolString());
+        state.applyMessage(new Stock("Bob", "SB").transformToProtocolString());
+        state.applyMessage(new Turn("Alice").transformToProtocolString());
+
+        RemoteGameState.PlayerView alice = state.getPlayerView("Alice");
+        assertEquals(30, alice.stockCount);
+
+        Table.PlayerTable[] players = {
+                new Table.PlayerTable("Alice", "X", null, null, null, null),
+                new Table.PlayerTable("Bob", "SB", null, null, null, null)
+        };
+        Table table = new Table(players, "X", "X", "X", "X");
+        state.applyMessage(table.transformToProtocolString());
+
+        RemoteGameState.PlayerView updated = state.getPlayerView("Alice");
+        assertEquals(0, updated.stockCount);
+    }
+
+    @Test
     void scoresAndErrorsAreTracked() {
         RemoteGameState state = readyState();
         Round.Score[] scores = {

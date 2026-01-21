@@ -392,7 +392,11 @@ public class RemoteGameState {
             }
             PlayerState state = playerStates.computeIfAbsent(name, PlayerState::new);
             String stock = fields[1].trim().toUpperCase(Locale.ROOT);
-            state.stockTop = stock.equals("X") ? null : stock;
+            boolean stockEmpty = stock.equals("X");
+            state.stockTop = stockEmpty ? null : stock;
+            if (stockEmpty) {
+                state.stockCount = 0;
+            }
             resetDiscards(state);
             for (int i = 0; i < DISCARD_PILES; i++) {
                 int fieldIndex = 2 + i;

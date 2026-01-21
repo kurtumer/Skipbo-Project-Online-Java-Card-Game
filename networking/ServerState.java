@@ -150,6 +150,11 @@ public class ServerState {
                 }
             } else {
                 if (expectedPlayers == null) {
+                    int requiredHumans = Math.max(0, requested - botCount);
+                    if (clientsByName.size() > requiredHumans) {
+                        handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
+                        return;
+                    }
                     expectedPlayers = requested;
                     accepted = true;
                 } else if (expectedPlayers == requested) {
