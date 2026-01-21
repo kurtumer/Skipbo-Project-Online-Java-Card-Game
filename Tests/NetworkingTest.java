@@ -178,6 +178,27 @@ public class NetworkingTest {
     }
 
     @Test
+    void gameRequestRejectedWhenTooManyPlayersConnected() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient first = server.connect();
+             TestClient second = server.connect();
+             TestClient third = server.connect()) {
+            first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
+            second.send(new Hello("Bob", new Feature[0]).transformToProtocolString());
+            third.send(new Hello("Charlie", new Feature[0]).transformToProtocolString());
+
+            first.drainLines(Duration.ofSeconds(1));
+            second.drainLines(Duration.ofSeconds(1));
+            third.drainLines(Duration.ofSeconds(1));
+
+            first.send(new Game(2).transformToProtocolString());
+            List<String> response = first.drainLines(Duration.ofSeconds(1));
+            String expected = new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString();
+            assertTrue(response.contains(expected));
+        }
+    }
+
+    @Test
     void commandBeforeHelloIsRejected() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient client = server.connect()) {

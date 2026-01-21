@@ -26,9 +26,10 @@ public class SmartStrategySeenTest {
         SmartStrategy strategy = new SmartStrategy();
         ComputerPlayer self = new ComputerPlayer("A", new Hand(), new StockPile(), strategy);
         ComputerPlayer other = new ComputerPlayer("B", new Hand(), new StockPile(), new NaiveStrategy());
+        ComputerPlayer third = new ComputerPlayer("C", new Hand(), new StockPile(), new NaiveStrategy());
 
         // Construct a minimal simulation board with no hidden information filled.
-        Game game = Game.createSimulation(List.of(self, other), new Board(new DrawPile()), 0);
+        Game game = Game.createSimulation(List.of(self, other, third), new Board(new DrawPile()), 0);
 
         // Two different Card instances with the same number must both be counted.
         self.getHand().draw(new Card(3, Card.CardColor.BLUE));
