@@ -38,6 +38,7 @@ public class ProtocolCommandTest {
         assertEquals("END", new End().transformToProtocolString());
         assertEquals("HAND", new Hand().transformToProtocolString());
         assertEquals("TABLE", new Table().transformToProtocolString());
+        assertEquals("CHAT~hello", new protocol.client.Chat("hello").transformToProtocolString());
 
         HandPosition from = new HandPosition(new Card(7));
         NumberedPilePosition to = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, 2);
@@ -52,6 +53,7 @@ public class ProtocolCommandTest {
         assertEquals("STOCK~Alice~X", new Stock("Alice", null).transformToProtocolString());
         assertEquals("ERROR~205", new protocol.server.Error(ErrorCode.COMMAND_NOT_ALLOWED).transformToProtocolString());
         assertEquals("HAND~1,2,3", new protocol.server.Hand(new String[]{"1", "2", "3"}).transformToProtocolString());
+        assertEquals("CHAT~Alice~hello", new protocol.server.Chat("Alice", "hello").transformToProtocolString());
 
         protocol.server.Round.Score[] scores = {
                 new protocol.server.Round.Score("Alice", 10),

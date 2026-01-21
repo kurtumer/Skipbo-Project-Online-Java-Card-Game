@@ -9,6 +9,7 @@ import Local.View.TuiViewAdvanced2;
 
 import protocol.ProtocolCodec;
 import protocol.ProtocolException;
+import protocol.client.Chat;
 import protocol.client.End;
 import protocol.client.Game;
 import protocol.client.Hand;
@@ -163,6 +164,19 @@ public class SkipBoClient {
             }
             if (lower.equals("hand")) {
                 connection.send(hand());
+                continue;
+            }
+            if (lower.equals("chat")) {
+                System.out.println("Usage: chat <message>");
+                continue;
+            }
+            if (lower.startsWith("chat ")) {
+                String message = line.substring(5).trim();
+                if (message.isEmpty()) {
+                    System.out.println("Usage: chat <message>");
+                } else {
+                    connection.send(chat(message));
+                }
                 continue;
             }
             if (lower.equals("end")) {
@@ -610,6 +624,7 @@ public class SkipBoClient {
         System.out.println("  d <idx> b <#>   - play top of discard pile to build");
         System.out.println("  table           - request table state from server");
         System.out.println("  hand            - refresh your hand");
+        System.out.println("  chat <message>  - send a message to all clients");
         System.out.println("  game <players>  - request a game (2-6 players)");
         System.out.println("  help            - show this help");
         System.out.println("  quit            - exit client");
@@ -642,6 +657,10 @@ public class SkipBoClient {
 
     private static String hand() {
         return new Hand().transformToProtocolString();
+    }
+
+    private static String chat(String message) {
+        return new Chat(message).transformToProtocolString();
     }
 
     private static Feature[] parseFeatures(String raw) {

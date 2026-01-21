@@ -2,6 +2,7 @@ package networking;
 
 import protocol.Command;
 import protocol.ProtocolCodec;
+import protocol.client.Chat;
 import protocol.client.Game;
 import protocol.client.Hello;
 import protocol.common.ErrorCode;
@@ -10,6 +11,7 @@ import protocol.server.Queue;
 import protocol.server.Welcome;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -64,6 +66,21 @@ public class ServerState {
                 return;
             }
             handleGameRequest(handler, parts);
+            return;
+        }
+
+        if (Chat.COMMAND.equals(command)) {
+            if (parts.length < 2) {
+                handler.sendError(ErrorCode.INVALID_COMMAND);
+                return;
+            }
+            String message = String.join(Command.SEPERATOR, Arrays.copyOfRange(parts, 1, parts.length));
+            if (message.isBlank()) {
+                handler.sendError(ErrorCode.INVALID_COMMAND);
+                return;
+            }
+            String payload = new protocol.server.Chat(handler.getPlayerName(), message).transformToProtocolString();
+            broadcast(payload);
             return;
         }
 

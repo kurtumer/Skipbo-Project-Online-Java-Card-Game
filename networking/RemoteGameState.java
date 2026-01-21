@@ -2,6 +2,7 @@ package networking;
 
 import protocol.Command;
 import protocol.ProtocolCodec;
+import protocol.server.Chat;
 import protocol.server.Error;
 import protocol.server.Hand;
 import protocol.server.Play;
@@ -122,6 +123,10 @@ public class RemoteGameState {
                 queued = true;
                 lastEvent = buildQueueNotice();
                 notice = lastEvent;
+                return buildUpdate(false, notice);
+            }
+            case Chat.COMMAND -> {
+                notice = handleChat(parts);
                 return buildUpdate(false, notice);
             }
             case Welcome.COMMAND -> {
@@ -611,6 +616,18 @@ public class RemoteGameState {
             return lastEvent;
         }
         return null;
+    }
+
+    private String handleChat(String[] parts) {
+        if (parts.length < 3) {
+            return null;
+        }
+        String name = parts[1].trim();
+        String message = String.join(Command.SEPERATOR, Arrays.copyOfRange(parts, 2, parts.length));
+        if (name.isEmpty() || message.isBlank()) {
+            return null;
+        }
+        return name + ": " + message;
     }
 
     private String buildQueueNotice() {
