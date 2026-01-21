@@ -364,13 +364,14 @@ public class TuiViewAdvanced2 {
 
         out.println();
         out.println(AnsiColors.BOLD_WHITE + "Your Hand:" + AnsiColors.RESET);
-        if (state.getHand().isEmpty()) {
+        java.util.List<String> handSnapshot = state.getHand();
+        if (handSnapshot.isEmpty()) {
             out.println("  (empty)");
         } else {
-            String[][] cardLines = new String[state.getHand().size()][];
+            String[][] cardLines = new String[handSnapshot.size()][];
 
-            for (int i = 0; i < state.getHand().size(); i++) {
-                String token = state.getHand().get(i);
+            for (int i = 0; i < handSnapshot.size(); i++) {
+                String token = handSnapshot.get(i);
                 cardLines[i] = renderTokenLines(token, null);
 
                 String idx = String.valueOf(i + 1);
