@@ -65,6 +65,17 @@ public class NetworkingTest {
     }
 
     @Test
+    void helloWithoutFeatureFieldIsAccepted() throws IOException {
+        server = new TestServer(null, 0);
+        try (TestClient client = server.connect()) {
+            client.send("HELLO~Alice");
+            List<String> lines = client.drainLines(Duration.ofSeconds(1));
+            String expected = new Welcome("Alice", new Feature[0]).transformToProtocolString();
+            assertTrue(lines.contains(expected));
+        }
+    }
+
+    @Test
     void duplicateNameIsRejected() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient first = server.connect()) {

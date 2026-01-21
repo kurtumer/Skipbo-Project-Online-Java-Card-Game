@@ -46,7 +46,7 @@ public class ServerState {
                 handler.close();
                 return;
             }
-            if (parts.length != 3) {
+            if (parts.length < 2 || parts.length > 3) {
                 handler.sendError(ErrorCode.INVALID_COMMAND);
                 handler.close();
                 return;
