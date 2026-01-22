@@ -31,11 +31,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class SkipBoClient {
-    private static final long TURN_POLL_MS = 40L;
-    private static final long UPDATE_WAIT_MS = 1500L;
-    private static final long TURN_BUDGET_MS = 30000L;
-    private static final long TURN_SAFETY_MS = 1500L;
-    private static final int MAX_TURN_ERRORS = 2;
 
     public static void main(String[] args) {
         if (args.length < 3) {
@@ -216,7 +211,7 @@ public class SkipBoClient {
                 playTurn(connection, state, localName);
             }
             try {
-                Thread.sleep(TURN_POLL_MS);
+                Thread.sleep(40L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -228,22 +223,8 @@ public class SkipBoClient {
         if (state.isFinished()) {
             return;
         }
-        long turnStart = System.currentTimeMillis();
         syncState(connection, state);
-        int errorCount = 0;
         while (state.isYourTurn()) {
-            long remaining = remainingTurnMs(turnStart);
-            if (remaining <= TURN_SAFETY_MS) {
-                long version = state.getVersion();
-                String lastEvent = state.getLastEvent();
-                if (sendRandomDiscard(connection, state)) {
-                    connection.send(end());
-                    waitForUpdate(state, version, lastEvent);
-                } else {
-                    syncState(connection, state);
-                }
-                return;
-            }
             long version = state.getVersion();
             String lastEvent = state.getLastEvent();
             Moves move = determineNaiveMove(state, localName);
@@ -267,18 +248,8 @@ public class SkipBoClient {
                 return;
             }
             if (move.endTurn()) {
-                UpdateStatus playStatus = waitForUpdate(state, version, lastEvent);
-                if (playStatus == UpdateStatus.ERROR) {
-                    errorCount++;
-                    if (errorCount >= MAX_TURN_ERRORS) {
-                        if (sendRandomDiscard(connection, state)) {
-                            connection.send(end());
-                            waitForUpdate(state, version, lastEvent);
-                        } else {
-                            syncState(connection, state);
-                        }
-                        return;
-                    }
+                boolean error = waitForUpdate(state, version, lastEvent);
+                if (error) {
                     syncState(connection, state);
                     continue;
                 }
@@ -288,20 +259,8 @@ public class SkipBoClient {
                 waitForUpdate(state, endVersion, endEvent);
                 return;
             }
-            UpdateStatus status = waitForUpdate(state, version, lastEvent);
-            if (status == UpdateStatus.ERROR) {
-                errorCount++;
-                if (errorCount >= MAX_TURN_ERRORS) {
-                    if (sendRandomDiscard(connection, state)) {
-                        connection.send(end());
-                        waitForUpdate(state, version, lastEvent);
-                    } else {
-                        syncState(connection, state);
-                    }
-                    return;
-                }
-                syncState(connection, state);
-            } else if (status == UpdateStatus.TIMEOUT) {
+            boolean error = waitForUpdate(state, version, lastEvent);
+            if (error) {
                 syncState(connection, state);
             }
         }
@@ -472,24 +431,20 @@ public class SkipBoClient {
         return false;
     }
 
-    private static UpdateStatus waitForUpdate(RemoteGameState state, long version, String lastEvent) {
-        long deadline = System.currentTimeMillis() + UPDATE_WAIT_MS;
+    private static boolean waitForUpdate(RemoteGameState state, long version, String lastEvent) {
         while (state.getVersion() == version && state.isYourTurn()) {
             String event = state.getLastEvent();
             if (event != null && !event.equals(lastEvent) && isErrorEvent(event)) {
-                return UpdateStatus.ERROR;
-            }
-            if (System.currentTimeMillis() >= deadline) {
-                break;
+                return true;
             }
             try {
                 Thread.sleep(20L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return UpdateStatus.TIMEOUT;
+                return true;
             }
         }
-        return state.getVersion() == version ? UpdateStatus.TIMEOUT : UpdateStatus.UPDATED;
+        return false;
     }
 
     private static boolean sendRandomDiscard(ClientConnection connection, RemoteGameState state) {
@@ -510,11 +465,6 @@ public class SkipBoClient {
         );
         connection.send(play(from, to));
         return true;
-    }
-
-    private static long remainingTurnMs(long turnStart) {
-        long elapsed = System.currentTimeMillis() - turnStart;
-        return TURN_BUDGET_MS - elapsed;
     }
 
     private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
@@ -540,14 +490,7 @@ public class SkipBoClient {
         String lastEvent = state.getLastEvent();
         connection.send(table());
         connection.send(hand());
-        UpdateStatus status = waitForUpdate(state, version, lastEvent);
-        if (status == UpdateStatus.TIMEOUT && state.getHand().isEmpty()) {
-            version = state.getVersion();
-            lastEvent = state.getLastEvent();
-            connection.send(table());
-            connection.send(hand());
-            waitForUpdate(state, version, lastEvent);
-        }
+        waitForUpdate(state, version, lastEvent);
     }
 
     private static Integer parseIndex(String token, int min, int max) {
@@ -807,9 +750,4 @@ public class SkipBoClient {
         return bestIdx;
     }
 
-    private enum UpdateStatus {
-        UPDATED,
-        ERROR,
-        TIMEOUT
-    }
 }
