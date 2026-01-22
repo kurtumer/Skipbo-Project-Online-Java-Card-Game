@@ -79,14 +79,19 @@ public abstract class Pile {
         return pile.get(pile.size() - 1);
     }
 
+    /**
+     * Adds the given card to the top of this pile.
+     *
+     * @param card the card to place on top
+     */
     public void addCardOnTop(Card card) {
         pile.add(card);
     }
 
     /**
-     * removes and returns top card
+     * Removes and returns the top card of this pile.
      *
-     * @return
+     * @return the removed top card, or null if the pile is empty
      */
     protected Card drawTopCard() {
         if (pile.isEmpty()) {
@@ -95,12 +100,20 @@ public abstract class Pile {
         return pile.remove(pile.size() - 1);
     }
 
+    /**
+     * Randomly shuffles the cards in the pile.
+     */
     protected void shuffle() {
         Collections.shuffle(pile, ThreadLocalRandom.current());
     }
 
     /**
-     * Draw up to count cards into target. Returns number drawn.
+     * Draws up to count cards from this pile into the target list.
+     *
+     * @param target the list to receive drawn cards
+     * @param count  the maximum number of cards to draw (must be >= 0)
+     * @throws NullPointerException if target is null
+     * @throws NegativeCountOfCardsException if count < 0
      */
     public void drawCardsToList(List<Card> target, int count) {
         Objects.requireNonNull(target, "target");
@@ -113,7 +126,12 @@ public abstract class Pile {
         }
     }
 
-    /** Moves all cards from this pile to the target pile, top to top. */
+    /**
+     * Moves all cards from this pile into another pile, transferring from top to top.
+     *
+     * @param target the pile receiving the cards
+     * @throws NullPointerException if target is null
+     */
     public void moveAllTo(Pile target) {
         Objects.requireNonNull(target, "target");
         while (!pile.isEmpty()) {
@@ -121,9 +139,17 @@ public abstract class Pile {
         }
     }
 
+    /**
+     * Removes all cards from this pile.
+     */
     public void clear() {
         pile.clear();
     }
 
+    /**
+     * Adds a card into this pile according to the pile's rules.
+     *
+     * @param card the card to add
+     */
     public abstract void draw(Card card);
 }

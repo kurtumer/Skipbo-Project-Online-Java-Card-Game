@@ -3,19 +3,38 @@ package Local.Model.piles;
 import Local.Model.Card;
 
 public class StockPile extends Pile{
+
+    /**
+     * Constructs an empty StockPile.
+     */
     public StockPile() {
         super();
     }
 
+    /**
+     * Adds a card to the stock pile.
+     *
+     * @param card the card to add
+     */
     @Override
     public void draw(Card card) {
         pile.add(card);
     }
 
+    /**
+     * Indicates whether this stock pile has been completely emptied.
+     *
+     * @return true if the stock pile is empty, false otherwise
+     */
     public boolean isCompleted() {
         return isEmpty();
     }
 
+    /**
+     * Removes and returns the top card of the stock pile.
+     *
+     * @return the top card, or null if the stock pile is empty
+     */
     public Card playCard() {
         return drawTopCard();
     }
