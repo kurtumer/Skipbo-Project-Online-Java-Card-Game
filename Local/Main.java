@@ -14,7 +14,7 @@ import java.util.Map;
 public class Main {
     public static void main(String[] args){
         //Player human = new HumanPlayer("You", new Hand(), new StockPile());
-        Player cpu1 = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new SmartStrategy());
+        Player cpu1 = new ComputerPlayer("CPU 1", new Hand(), new StockPile(), new NaiveStrategy());
         Player cpu2 = new ComputerPlayer("CPU 2", new Hand(), new StockPile(), new NaiveStrategy());
         Player cpu3 = new ComputerPlayer("CPU 3", new Hand(), new StockPile(), new NaiveStrategy());
         Player cpu4 = new ComputerPlayer("CPU 4", new Hand(), new StockPile(), new NaiveStrategy());
@@ -32,7 +32,6 @@ public class Main {
         Game.RoundResult forcedResult = null;
         long longestTurnMs = 0L;
         String longestTurnPlayer = null;
-        final long warnTurnMs = 25_000L;
 
         while (!game.isMatchOver()) {
             while (!game.gameOver()) {
@@ -53,10 +52,6 @@ public class Main {
                 if (turnElapsedMs > longestTurnMs) {
                     longestTurnMs = turnElapsedMs;
                     longestTurnPlayer = turnPlayer.getName();
-                }
-                if (turnElapsedMs > warnTurnMs && isSmartPlayer(turnPlayer)) {
-                    System.out.printf("SmartStrategy turn took %.2f s (%s)%n",
-                            turnElapsedMs / 1000.0, turnPlayer.getName());
                 }
                 long progressAfter = game.getProgressVersion();
                 if (progressAfter == progressBefore) {
@@ -91,14 +86,6 @@ public class Main {
                     longestTurnMs / 1000.0, longestTurnPlayer);
         }
         printFinalStandings(game);
-    }
-
-    private static boolean isSmartPlayer(Player player) {
-        if (!(player instanceof ComputerPlayer)) {
-            return false;
-        }
-        Strategy strategy = ((ComputerPlayer) player).getStrategy();
-        return strategy instanceof SmartStrategy;
     }
 
     private static void printFinalStandings(Game game) {

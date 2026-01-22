@@ -8,8 +8,6 @@ import Local.Model.Moves.StockMoves;
 import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
-import Local.Model.Players.SmartStrategy;
-import Local.Model.Players.Strategy;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
@@ -35,9 +33,6 @@ import java.util.Map;
 import java.util.Set;
 
 public class GameRoom {
-    private static final String SMART_BOT_TAG = " [SMART]";
-    private static final String BOT_STRATEGY_PROPERTY = "skipbo.bot.strategy";
-
     private final ServerState state;
     private final Map<String, ClientHandler> handlersByName = new HashMap<>();
     private final Map<String, Player> playersByName = new HashMap<>();
@@ -65,8 +60,8 @@ public class GameRoom {
             activePlayers.add(name);
         }
         for (int i = 1; i <= botCount; i++) {
-            Strategy strategy = createBotStrategy();
-            String name = uniqueBotName(i, botNameTag(strategy));
+            NaiveStrategy strategy = new NaiveStrategy();
+            String name = uniqueBotName(i);
             ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), strategy);
             players.add(bot);
             playersByName.put(name, bot);
@@ -558,15 +553,6 @@ public class GameRoom {
         if (fair.self == null) {
             return bot.determineMove(game);
         }
-        if (bot.getStrategy() instanceof SmartStrategy smart) {
-            return smart.determineMoveWithSeen(
-                    fair.game,
-                    fair.self,
-                    fair.seenNumbers,
-                    fair.seenWild,
-                    fair.seenTotal
-            );
-        }
         return bot.getStrategy().determineMove(fair.game, fair.self);
     }
 
@@ -574,24 +560,12 @@ public class GameRoom {
         return botNames.contains(getCurrentPlayerName());
     }
 
-    private Strategy createBotStrategy() {
-        String strategy = System.getProperty(BOT_STRATEGY_PROPERTY);
-        if (strategy != null && strategy.equalsIgnoreCase("smart")) {
-            return new SmartStrategy();
-        }
-        return new NaiveStrategy();
-    }
-
-    private String botNameTag(Strategy strategy) {
-        return strategy instanceof SmartStrategy ? SMART_BOT_TAG : "";
-    }
-
-    private String uniqueBotName(int index, String tag) {
+    private String uniqueBotName(int index) {
         String base = "BOT" + index;
-        String name = base + tag;
+        String name = base;
         int suffix = 1;
         while (playersByName.containsKey(name)) {
-            name = base + "_" + suffix + tag;
+            name = base + "_" + suffix;
             suffix++;
         }
         return name;

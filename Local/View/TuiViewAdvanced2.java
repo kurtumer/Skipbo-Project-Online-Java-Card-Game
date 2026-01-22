@@ -1,9 +1,7 @@
 package Local.View;
 
 import Local.Model.Game;
-import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.Player;
-import Local.Model.Players.SmartStrategy;
 import Local.Model.Board;
 import Local.Model.Card;
 import Local.Model.piles.BuildPile;
@@ -17,8 +15,6 @@ import java.io.PrintStream;
 
 public class TuiViewAdvanced2 {
     private static final int DIVIDER_WIDTH = 80;
-    private static final String SMART_BOT_TAG = " [SMART]";
-
     public static void printBoard(PrintStream out, Game game) {
         // Clear screen (optional, can be removed if not desired)
         clearScreen(out);
@@ -112,7 +108,7 @@ public class TuiViewAdvanced2 {
                 continue; // Skip current player, they'll be shown in their own section
             }
 
-            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + smartBotSuffix(player) + ")"
+            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + ")"
                     + AnsiColors.RESET);
             out.println();
 
@@ -207,7 +203,7 @@ public class TuiViewAdvanced2 {
     }
 
     private static void printCurrentPlayer(PrintStream out, Player currentPlayer) {
-        out.print(AnsiColors.BOLD_WHITE + "You (" + currentPlayer.getName() + smartBotSuffix(currentPlayer) + ")"
+        out.print(AnsiColors.BOLD_WHITE + "You (" + currentPlayer.getName() + ")"
                 + AnsiColors.RESET);
         out.println();
 
@@ -523,20 +519,9 @@ public class TuiViewAdvanced2 {
         }
     }
 
-    private static String smartBotSuffix(Player player) {
-        if (player instanceof ComputerPlayer cpu && cpu.getStrategy() instanceof SmartStrategy) {
-            return " [SMART BOT]";
-        }
-        return "";
-    }
-
     private static String formatRemoteName(String name) {
         if (name == null || name.isBlank()) {
             return "";
-        }
-        if (name.endsWith(SMART_BOT_TAG)) {
-            String base = name.substring(0, name.length() - SMART_BOT_TAG.length());
-            return base + " [SMART BOT]";
         }
         return name;
     }

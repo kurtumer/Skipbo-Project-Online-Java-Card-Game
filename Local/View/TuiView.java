@@ -1,9 +1,7 @@
 package Local.View;
 
 import Local.Model.Game;
-import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.Player;
-import Local.Model.Players.SmartStrategy;
 import Local.Model.Board;
 import Local.Model.Card;
 import Local.Model.piles.BuildPile;
@@ -32,7 +30,7 @@ public class TuiView {
 
         out.println();
         out.println("===== Skip-Bo =====");
-        out.println("Current player: " + currentPlayer.getName() + smartBotSuffix(currentPlayer));
+        out.println("Current player: " + currentPlayer.getName());
 
         // Draw pile info
         int drawPileSize = game.getBoard().getDrawPile().size();
@@ -58,7 +56,7 @@ public class TuiView {
 
             out.printf("%s %s | stock: %d (top %s)%n",
                     isCurrent ? "->" : "  ",
-                    player.getName() + smartBotSuffix(player),
+                    player.getName(),
                     stock.size(),
                     cardLabel(stock.peekTopCard()));
 
@@ -107,11 +105,5 @@ public class TuiView {
         return colorInitial + card.getCardNumber();
     }
 
-    private static String smartBotSuffix(Player player) {
-        if (player instanceof ComputerPlayer cpu && cpu.getStrategy() instanceof SmartStrategy) {
-            return " [SMART BOT]";
-        }
-        return "";
-    }
     //commit issue
 }

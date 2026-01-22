@@ -3,7 +3,7 @@ package networking;
 import Local.Model.Moves.CardMoves;
 import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
-import Local.Model.Players.SmartStrategy;
+import Local.Model.Players.NaiveStrategy;
 import Local.View.TuiViewAdvanced2;
 
 import protocol.ProtocolCodec;
@@ -36,7 +36,6 @@ public class SkipBoClient {
     private static final long UPDATE_WAIT_MS = 1500L;
     private static final long TURN_BUDGET_MS = 30000L;
     private static final long TURN_SAFETY_MS = 1500L;
-    private static final long MOVE_BUDGET_MS = 25000L;
     private static final int MAX_TURN_ERRORS = 2;
 
     public static void main(String[] args) {
@@ -78,10 +77,6 @@ public class SkipBoClient {
 
         if (!assumeStockCounts && isLocalHost(host)) {
             assumeStockCounts = true;
-        }
-
-        if (botMode) {
-            configureBotBudgets();
         }
 
         final boolean botEnabled = botMode;
@@ -211,7 +206,7 @@ public class SkipBoClient {
     private static void runBot(ClientConnection connection, RemoteGameState state, String localName,
                                Integer players, AtomicBoolean running) {
         FairGameViewBuilder builder = new FairGameViewBuilder();
-        SmartStrategy strategy = new SmartStrategy();
+        NaiveStrategy strategy = new NaiveStrategy();
 
         if (players != null) {
             maybeRequestGame(connection, state, players);
@@ -234,7 +229,7 @@ public class SkipBoClient {
     }
 
     private static void playTurn(ClientConnection connection, RemoteGameState state, String localName,
-                                 FairGameViewBuilder builder, SmartStrategy strategy) {
+                                 FairGameViewBuilder builder, NaiveStrategy strategy) {
         if (state.isFinished()) {
             return;
         }
@@ -260,15 +255,7 @@ public class SkipBoClient {
             if (view.self == null) {
                 return;
             }
-            long smartBudgetMs = Math.min(MOVE_BUDGET_MS, Math.max(0L, remaining - TURN_SAFETY_MS));
-            Moves move = strategy.determineMoveWithSeen(
-                    view.game,
-                    view.self,
-                    view.seenNumbers,
-                    view.seenWild,
-                    view.seenTotal,
-                    smartBudgetMs
-            );
+            Moves move = strategy.determineMove(view.game, view.self);
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
                     connection.send(end());
@@ -539,12 +526,6 @@ public class SkipBoClient {
         return TURN_BUDGET_MS - elapsed;
     }
 
-    private static void configureBotBudgets() {
-        setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
-        setPropertyIfUnset("skipbo.rollout.max", "180000");
-        setPropertyIfUnset("skipbo.rollout.plies", "200");
-    }
-
     private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
         long deadline = System.currentTimeMillis() + 800L;
         while (System.currentTimeMillis() < deadline) {
@@ -560,13 +541,6 @@ public class SkipBoClient {
         }
         if (!state.isStarted() && !state.isQueued()) {
             connection.send(game(players));
-        }
-    }
-
-    private static void setPropertyIfUnset(String key, String value) {
-        String current = System.getProperty(key);
-        if (current == null || current.isBlank()) {
-            System.setProperty(key, value);
         }
     }
 
