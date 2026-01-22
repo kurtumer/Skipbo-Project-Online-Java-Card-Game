@@ -22,7 +22,6 @@ public class Game {
     private static final int ROUND_WIN_POINTS = 25;
     private static final int STOCK_CARD_POINTS = 5;
     private static final int MAX_ROUNDS = readIntProperty("skipbo.match.rounds", 0);
-
     private int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
@@ -74,15 +73,6 @@ public class Game {
         this.completedRounds = 0;
     }
 
-    public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex) {
-        return new Game(players, board, currentPlayerIndex);
-    }
-
-    public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex,
-                                        Map<String, Integer> scoreByName) {
-        return new Game(players, board, currentPlayerIndex, scoreByName);
-    }
-
     public BuildPile getBuildPile(int index) {
         return board.getBuildPile(index);
     }
@@ -120,7 +110,7 @@ public class Game {
         try {
             // ---------- Stock -> Build ----------
             if (move instanceof StockMoves sm) {
-                int b = sm.getBuildIndex(); // 0-based
+                int b = sm.getBuildIndex();
                 BuildPile buildPile = getBuildPileChecked(b);
 
                 Card top = p.getStockPile().peekTopCard();
@@ -320,15 +310,6 @@ public class Game {
     public int getScore(Player player) {
         return scores.getOrDefault(player, 0);
     }
-
-    public Map<Player, Integer> getScores() {
-        return Collections.unmodifiableMap(scores);
-    }
-
-    public long getStateVersion() {
-        return stateVersion;
-    }
-
     public long getProgressVersion() {
         return progressVersion;
     }
@@ -357,7 +338,7 @@ public class Game {
     }
 
     private void dealInitialCards() {
-        int cardsToHandout = players.size() <= 4 ? 30 : 20;// 30 : 20
+        int cardsToHandout = players.size() <= 4 ? 30 : 20;
         for (int i = 0; i < cardsToHandout; i++) {
             for (Player player : players) {
                 player.getStockPile().draw(drawCardOrThrow());

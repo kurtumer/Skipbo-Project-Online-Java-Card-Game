@@ -3,9 +3,6 @@ package Local.Model.piles;
 import Local.Model.Card;
 
 public class StockPile extends Pile{
-
-
-
     public StockPile() {
         super();
     }

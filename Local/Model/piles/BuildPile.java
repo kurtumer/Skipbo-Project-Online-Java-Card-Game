@@ -9,48 +9,71 @@ import java.util.Objects;
 public class BuildPile extends Pile {
     private final int MAX_SIZE = 12;
 
-
-
+    /**
+     * Constructs an empty BuildPile.
+     */
     public BuildPile() { super(); }
 
+    /**
+     * Adds a card to the build pile.
+     *
+     * @param card the card to place
+     *
+     */
     @Override
     public void draw(Card card) {
         placeCard(card);
     }
 
+    /**
+     * Copy constructor that creates a deep copy of another BuildPile.
+     *
+     * @param other the build pile to copy
+     *
+     */
     public BuildPile(BuildPile other) {super(other);}
 
+    /**
+     * Creates a deep copy of this BuildPile.
+     *
+     * @return a new BuildPile containing the same cards
+     */
     public BuildPile deepCopy() {
         return new BuildPile(this);
     }
+
     /**
-     * Check before initializing new BuilddPile/ method clear;
-     * @return true if size of stack is 12 (so cards there are 1, 2, 3, 4, ... 11, 12)
+     * Indicates whether this build pile has reached its maximum size.
+     *
+     * @return true if the pile contains MAX_SIZE cards, false otherwise
      */
     public boolean isFull() {
         return size() >= MAX_SIZE;
     }
 
     /**
-     * to check next card that can be placed
-     * @return expected next card value
+     * Returns the next required card value for this build pile.
+     *
+     * @return the expected next card number
      */
     public int expectedNextValue() {
         return size() + 1;
     }
 
     /**
-     * to check if pile can be removed
-     * @return true if size is 12
+     * Indicates whether this build pile is complete.
+     *
+     * @return true if the pile is complete, false otherwise
      */
     public boolean isComplete() {
         return size() == 12;
     }
 
     /**
-     * Check weather card can be placed to the cards stack
-     * @param card
-     * @return
+     * Checks whether the given card can be legally placed on this build pile.
+     *
+     * @param card the card to check
+     * @return true if the card can be placed, false otherwise
      */
     public boolean canPlaceCard(Card card) {
         if (card == null) return false;
@@ -61,9 +84,11 @@ public class BuildPile extends Pile {
     }
 
     /**
-     * places the valid card to the stack
-     * if it's a wild add new Card with expected index and color yellow
-     * @param card
+     * Places a card onto this build pile.
+     *
+     * @param card the card to place
+     * @throws NullPointerException if card is null
+     * @throws InvalidPlacementException if the card cannot legally be placed
      */
     public void placeCard(Card card) {
         Objects.requireNonNull(card, "card");

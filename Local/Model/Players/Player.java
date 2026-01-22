@@ -5,7 +5,7 @@ import Local.Model.Moves.Moves;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiView;
+import Local.View.TuiViewAdvanced2;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,7 @@ public abstract class Player {
     public Player(String name, Hand hand, StockPile stockPile) {
         this.name = name;
         this.hand = hand;
-        this.stockPile = stockPile; // <-- missing
+        this.stockPile = stockPile;
         for (int i = 0; i < SIZE; i++) discardPiles.add(new DiscardPile());
     }
 
@@ -38,15 +38,13 @@ public abstract class Player {
     }
     public abstract Moves determineMove(Game game);
     public void makeMove(Game game){
-        boolean turnOver = false;
-        while (!turnOver){
+        while (true){
             Moves move = determineMove(game);
 
             Game.MoveResult result = game.applyMove(move, this);
             if (!result.isApplied()) {
                 if (result.isEndTurn()) {
                     game.refillHand(this);
-                    turnOver = true;
                     if (this instanceof HumanPlayer) {
                         renderBoard(game);
                     }
@@ -61,14 +59,12 @@ public abstract class Player {
                     }
                     continue;
                 }
-                // If AI produces an illegal move, stop to avoid infinite loops.
-                turnOver = true;
+
                 break;
             }
 
             if (result.isEndTurn()) {
                 game.refillHand(this);
-                turnOver = true;
                 if (this instanceof HumanPlayer) {
                     renderBoard(game);
                 }
@@ -76,7 +72,6 @@ public abstract class Player {
             }
 
             if (game.gameOver()) {
-                turnOver = true;
                 if (this instanceof HumanPlayer) {
                     renderBoard(game);
                 }
@@ -110,7 +105,7 @@ public abstract class Player {
     }
 
     protected void renderBoard(Game game) {
-        TuiView.printBoard(System.out, game);
+        TuiViewAdvanced2.printBoard(System.out, game);
     }
 
 }
