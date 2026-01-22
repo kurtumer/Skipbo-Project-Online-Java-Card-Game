@@ -187,7 +187,7 @@ public class ServerState {
             handler.send(new Queue().transformToProtocolString());
             maybeStartGame();
         } else if (alreadyStarting) {
-            // Ignore duplicate GAME requests while the room is starting.
+
         }
     }
 
