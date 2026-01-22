@@ -12,49 +12,71 @@ import java.util.concurrent.ThreadLocalRandom;
 public abstract class Pile {
     protected final ArrayList<Card> pile;
 
+    /**
+     * Constructs an empty pile.
+     */
     public Pile() {
         this.pile = new ArrayList<>();
     }
 
+    /**
+     * Copy constructor that performs a shallow element copy of the underlying card list.
+     *
+     * @param other the pile to copy
+     * @throws NullPointerException if other is null
+     */
     protected Pile(Pile other) {
         Objects.requireNonNull(other, "other");
         this.pile = new ArrayList<>(other.pile);
     }
 
+    /**
+     * Convenience method that draws cards from this pile into a hand-like list until it has 5 cards.
+     *
+     * @param handDeck the target list representing a player's hand
+     * @throws NullPointerException if handDeck is null
+     */
     public void cardDrawToHand(ArrayList<Card> handDeck) {
         drawCardsToList(handDeck, 5);
     }
 
+    /**
+     * Returns a read-only view of the internal pile list.
+     *
+     * @return pile, the internal card list (top card is the last element)
+     */
     public List<Card> getPile() {
         return pile;
     }
 
+    /**
+     * Returns the number of cards in the pile.
+     *
+     * @return the pile size
+     */
     public int size() {
         return pile.size();
     }
 
+    /**
+     * Indicates whether this pile contains no cards.
+     *
+     * @return true if empty, false otherwise
+     */
     public boolean isEmpty() {
         return pile.isEmpty();
     }
 
     /**
-     * in order to display so players can see the top card
+     * Returns the top card without removing it.
      *
-     * @return null if cards are empty, otherwise return Last(top) card
+     * @return the top card, or null if the pile is empty
      */
     public Card peekTopCard() {
         if (pile.isEmpty()) {
             return null;
         }
         return pile.get(pile.size() - 1);
-    }
-
-    public ArrayList<Card> peekLastCards() {
-        ArrayList<Card> result = new ArrayList<>();
-        for (int i = pile.size() - 1; i >= 0 && result.size() < 3; i--) {
-            result.add(pile.get(i));
-        }
-        return result;
     }
 
     public void addCardOnTop(Card card) {

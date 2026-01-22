@@ -45,14 +45,10 @@ public class HumanPlayer extends Player{
             System.out.println("Could not understand move. Example: 's 1' or 'h 2 b 3'.");
         }
     }
-    /// * @return true for HumanPlayer
-
 
     public boolean isHuman(){
         return true;
     }
-
-    /// @return the player's name
 
     private Moves parseMove(String line, Board board) {
         String[] parts = line.toLowerCase(Locale.ROOT).split("\\s+");

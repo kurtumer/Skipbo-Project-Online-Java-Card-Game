@@ -9,7 +9,7 @@ import java.util.*;
 
 
 public class Board {
-    public static final int BUILD_PILE_COUNT = 4; // Size of the playing board
+    public static final int BUILD_PILE_COUNT = 4;
 
     private final List<BuildPile> buildPiles =  new ArrayList<>();
     private final DrawPile drawPile;
@@ -28,7 +28,6 @@ public class Board {
         }
     }
 
-    // private constructor used only for deepCopy
     private Board(DrawPile drawPile, List<BuildPile> buildPiles, CompletedPile completedPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
@@ -62,37 +61,9 @@ public class Board {
         return Collections.unmodifiableList(drawPile.getPile());
     }
 
-    /**
-     * getter for CompletedPile in the board
-     * @return
-     */
-    public List<Card> getCompletedPile() {
-        return Collections.unmodifiableList(completedPile.getPile());
-    }
-
     /** Clears the draw pile (primarily for tests). */
     public void clearDrawPile() {
         drawPile.clear();
-    }
-
-    /** Replaces the draw pile contents with the provided cards in order. */
-    public void replaceDrawPile(List<Card> cards) {
-        Objects.requireNonNull(cards, "cards");
-        drawPile.clear();
-        List<Card> snapshot = new ArrayList<>(cards);
-        for (Card card : snapshot) {
-            drawPile.draw(card);
-        }
-    }
-
-    /** Replaces the completed pile contents with the provided cards in order. */
-    public void replaceCompletedPile(List<Card> cards) {
-        Objects.requireNonNull(cards, "cards");
-        completedPile.clear();
-        List<Card> snapshot = new ArrayList<>(cards);
-        for (Card card : snapshot) {
-            completedPile.draw(card);
-        }
     }
 
     /** @return true if placed, false if illegal */
@@ -119,10 +90,6 @@ public class Board {
         if (idx < 0 || idx >= buildPiles.size()) {
             throw new BuildPileIndexOutOfRangeException("Build pile index out of range: " + idx);
         }
-    }
-
-    public Card removeLastDrawPile() {
-        return draw();
     }
 
     /** Transfers a completed build pile into the completed pile. */
