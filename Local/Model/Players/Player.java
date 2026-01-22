@@ -5,7 +5,6 @@ import Local.Model.Moves.Moves;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,7 +109,7 @@ public abstract class Player {
     }
 
     protected void renderBoard(Game game) {
-        TuiView.printBoard(System.out, game);
+        // No default rendering.
     }
 
 }
