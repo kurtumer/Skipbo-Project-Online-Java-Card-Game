@@ -1,7 +1,9 @@
 package Local.View;
 
 import Local.Model.Game;
+import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.Player;
+import Local.Model.Players.SmartStrategy;
 import Local.Model.Board;
 import Local.Model.Card;
 import Local.Model.piles.BuildPile;
@@ -109,7 +111,8 @@ public class TuiViewAdvanced2 {
                 continue; // Skip current player, they'll be shown in their own section
             }
 
-            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + ")" + AnsiColors.RESET);
+            out.print(AnsiColors.BOLD_WHITE + "Player (" + player.getName() + smartBotSuffix(player) + ")"
+                    + AnsiColors.RESET);
             out.println();
 
             // Stock Pile - always show with green borderA
@@ -203,7 +206,8 @@ public class TuiViewAdvanced2 {
     }
 
     private static void printCurrentPlayer(PrintStream out, Player currentPlayer) {
-        out.print(AnsiColors.BOLD_WHITE + "You (" + currentPlayer.getName() + ")" + AnsiColors.RESET);
+        out.print(AnsiColors.BOLD_WHITE + "You (" + currentPlayer.getName() + smartBotSuffix(currentPlayer) + ")"
+                + AnsiColors.RESET);
         out.println();
 
         // Stock Pile - always show with green border
@@ -516,6 +520,13 @@ public class TuiViewAdvanced2 {
         } catch (NumberFormatException e) {
             return AnsiColors.WHITE;
         }
+    }
+
+    private static String smartBotSuffix(Player player) {
+        if (player instanceof ComputerPlayer cpu && cpu.getStrategy() instanceof SmartStrategy) {
+            return " [SMART BOT]";
+        }
+        return "";
     }
 
     private static String statusForTurn(String currentTurn) {

@@ -21,12 +21,14 @@ public class Game {
     public static final int WINNING_SCORE = 500;
     private static final int ROUND_WIN_POINTS = 25;
     private static final int STOCK_CARD_POINTS = 5;
+    private static final int MAX_ROUNDS = readIntProperty("skipbo.match.rounds", 0);
 
     private int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
     private boolean roundScored;
     private RoundResult lastRoundResult;
+    private int completedRounds;
 
     private Board board;
     private long stateVersion;
@@ -44,6 +46,7 @@ public class Game {
             scores.put(player, 0);
         }
 
+        this.completedRounds = 0;
         startNewRound(null);
     }
 
@@ -68,6 +71,7 @@ public class Game {
         }
         this.roundScored = false;
         this.lastRoundResult = null;
+        this.completedRounds = 0;
     }
 
     public static Game createSimulation(List<Player> players, Board board, int currentPlayerIndex) {
@@ -283,34 +287,24 @@ public class Game {
         if (!gameOver()) {
             throw new RoundNotOverException("Round is not over yet");
         }
-        if (roundScored && lastRoundResult != null) {
-            return lastRoundResult;
-        }
-        Player winner = getCurrentPlayer();
-        int points = calculateRoundScore(winner);
-        addScore(winner, points);
-        roundScored = true;
-        lastRoundResult = new RoundResult(winner, points, getScore(winner));
-        return lastRoundResult;
+        return scoreRound(getCurrentPlayer());
     }
 
     public RoundResult resolveStalemate() {
-        if (roundScored && lastRoundResult != null) {
-            return lastRoundResult;
-        }
-        Player winner = pickStalemateWinner();
-        int points = calculateRoundScore(winner);
-        addScore(winner, points);
-        roundScored = true;
-        lastRoundResult = new RoundResult(winner, points, getScore(winner));
-        return lastRoundResult;
+        return scoreRound(pickStalemateWinner());
     }
 
     public boolean isMatchOver() {
+        if (isRoundLimitReached()) {
+            return true;
+        }
         return getMatchWinner() != null;
     }
 
     public Player getMatchWinner() {
+        if (isRoundLimitReached()) {
+            return pickBestScoreWinner();
+        }
         Player winner = null;
         int bestScore = WINNING_SCORE;
         for (Map.Entry<Player, Integer> entry : scores.entrySet()) {
@@ -403,6 +397,37 @@ public class Game {
         return best;
     }
 
+    private RoundResult scoreRound(Player winner) {
+        if (roundScored && lastRoundResult != null) {
+            return lastRoundResult;
+        }
+        int points = calculateRoundScore(winner);
+        addScore(winner, points);
+        if (!roundScored) {
+            completedRounds++;
+        }
+        roundScored = true;
+        lastRoundResult = new RoundResult(winner, points, getScore(winner));
+        return lastRoundResult;
+    }
+
+    private boolean isRoundLimitReached() {
+        return MAX_ROUNDS > 0 && completedRounds >= MAX_ROUNDS;
+    }
+
+    private Player pickBestScoreWinner() {
+        Player winner = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (Map.Entry<Player, Integer> entry : scores.entrySet()) {
+            int score = entry.getValue();
+            if (winner == null || score > bestScore) {
+                winner = entry.getKey();
+                bestScore = score;
+            }
+        }
+        return winner;
+    }
+
     private void addScore(Player player, int points) {
         scores.put(player, getScore(player) + points);
     }
@@ -435,6 +460,18 @@ public class Game {
     private void validateDiscardIndex(Player player, int index) {
         if (index < 1 || index > player.SIZE) {
             throw new InvalidMoveException("Discard pile index out of range: " + index);
+        }
+    }
+
+    private static int readIntProperty(String key, int defaultValue) {
+        String value = System.getProperty(key);
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(value.trim()));
+        } catch (NumberFormatException e) {
+            return defaultValue;
         }
     }
 
