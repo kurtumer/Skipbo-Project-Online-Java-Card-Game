@@ -51,8 +51,6 @@ public class MainAdvanced {
 
         Game game = new Game(allPlayers);
         long lastRenderedProgress = -1L;
-        long lastRenderAt = 0L;
-        long minRenderNanos = 20_000_000L;
         int noProgressTurns = 0;
         int maxNoProgressTurns = Math.max(100, game.getPlayers().size() * 20);
         Game.RoundResult forcedResult = null;
@@ -62,11 +60,9 @@ public class MainAdvanced {
                 long progressVersion = game.getProgressVersion();
                 boolean shouldRender = progressVersion != lastRenderedProgress
                         || game.getCurrentPlayer() instanceof HumanPlayer;
-                long now = System.nanoTime();
-                if (shouldRender && now - lastRenderAt >= minRenderNanos) {
+                if (shouldRender) {
                     TuiViewAdvanced2.printBoard(System.out, game);
                     lastRenderedProgress = progressVersion;
-                    lastRenderAt = now;
                 }
                 long progressBefore = game.getProgressVersion();
                 game.playOneTurn();
