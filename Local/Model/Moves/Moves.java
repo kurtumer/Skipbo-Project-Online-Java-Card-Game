@@ -1,5 +1,8 @@
 package Local.Model.Moves;
 
+/**
+ * Represents a move that can be applied during a player's turn.
+ */
 public interface Moves {
 
     /**

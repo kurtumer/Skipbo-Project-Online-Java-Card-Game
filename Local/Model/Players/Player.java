@@ -10,6 +10,9 @@ import Local.View.TuiViewAdvanced2;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Base class for human and computer players.
+ */
 public abstract class Player {
     public final int SIZE = 4;
     private final String name;

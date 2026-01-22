@@ -2,6 +2,9 @@ package Local.Model.piles;
 
 import Local.Model.Card;
 
+/**
+ * Main draw pile that starts with a full Skip-Bo deck.
+ */
 public class DrawPile extends Pile {
     public DrawPile() {
         this(true);
@@ -56,9 +59,10 @@ public class DrawPile extends Pile {
     }
 
     /**
-     * Creates a deep copy of this DrawPile keeping the current card order.
+     * Creates a structural copy of this DrawPile keeping the current card order.
+     * Card objects are not copied.
      *
-     * @return copy, a new DrawPile with the same cards in the same order
+     * @return a new DrawPile with the same card references in the same order
      */
     public DrawPile deepCopy() {
         DrawPile copy = new DrawPile(false);
@@ -71,7 +75,6 @@ public class DrawPile extends Pile {
      * then shuffles.
      *
      * @param source the pile to take cards from
-     *
      */
     public void refillFrom(Pile source) {
         while (!source.isEmpty()) {

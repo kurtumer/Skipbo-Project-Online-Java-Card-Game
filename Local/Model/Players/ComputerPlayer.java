@@ -5,6 +5,9 @@ import Local.Model.Moves.Moves;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 
+/**
+ * Player controlled by a strategy implementation.
+ */
 public class ComputerPlayer extends Player{
     private Strategy strategy;
 

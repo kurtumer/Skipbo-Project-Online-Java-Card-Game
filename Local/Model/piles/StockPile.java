@@ -2,6 +2,9 @@ package Local.Model.piles;
 
 import Local.Model.Card;
 
+/**
+ * Stock pile used to determine when a player completes a round.
+ */
 public class StockPile extends Pile{
 
     /**

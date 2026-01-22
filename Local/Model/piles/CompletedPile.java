@@ -5,9 +5,7 @@ import Local.Model.Card;
 import java.util.Objects;
 
 /**
- * A CompletedPile represents a specialized type of Pile. It is used to manage a pile
- * of cards where completed actions or groups of cards may be stored. This class supports
- * adding cards to the pile and can create deep copies of itself.
+ * Pile that collects cards from completed build piles for recycling into the draw pile.
  */
 public class CompletedPile extends Pile {
 
@@ -19,10 +17,10 @@ public class CompletedPile extends Pile {
     }
 
     /**
-     * Copy constructor that creates a deep copy of another CompletedPile.
+     * Copy constructor that clones the pile structure.
+     * Card objects are not copied.
      *
      * @param other the pile to copy
-     *
      */
     public CompletedPile(CompletedPile other) {
         super(other);
@@ -42,9 +40,10 @@ public class CompletedPile extends Pile {
     }
 
     /**
-     * Creates a deep copy of this CompletedPile.
+     * Creates a structural copy of this CompletedPile.
+     * Card objects are not copied.
      *
-     * @return a new CompletedPile containing the same cards
+     * @return a new CompletedPile containing the same card references
      */
     public CompletedPile deepCopy() {
         return new CompletedPile(this);

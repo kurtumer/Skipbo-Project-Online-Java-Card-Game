@@ -5,6 +5,9 @@ import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
 import Local.View.TuiViewAdvanced2;
 
+/**
+ * Human player that renders the advanced TUI view.
+ */
 public class HumanPlayerAdvanced extends HumanPlayer {
 
     /**

@@ -11,7 +11,7 @@ public class StockMoves implements Moves {
     /**
      * Constructs a new StockMoves instance.
      *
-     * @param action a character identifying the stock action
+     * @param action a character identifying the stock action (typically 's')
      * @param buildIndex the target build pile index (0-based)
      */
     public StockMoves(char action, int buildIndex){

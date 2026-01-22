@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Base class for card piles with stack-like behavior.
+ */
 public abstract class Pile {
     protected final ArrayList<Card> pile;
 
@@ -41,9 +44,10 @@ public abstract class Pile {
     }
 
     /**
-     * Returns a read-only view of the internal pile list.
+     * Returns the internal card list (top card is the last element).
+     * Callers should treat the list as read-only.
      *
-     * @return pile, the internal card list (top card is the last element)
+     * @return the backing list for this pile
      */
     public List<Card> getPile() {
         return pile;

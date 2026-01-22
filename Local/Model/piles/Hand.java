@@ -4,6 +4,9 @@ import Local.Model.Card;
 import Local.Model.exceptions.FullHandException;
 import Local.Model.exceptions.HandIndexOutOfRangeException;
 
+/**
+ * Hand of up to five cards for a player.
+ */
 public class Hand extends Pile {
     private final int MAX_SIZE = 5;
 
@@ -15,17 +18,18 @@ public class Hand extends Pile {
     }
 
     /**
-     * Creates a deep copy of the Hand.
+     * Creates a structural copy of the hand.
+     * Card objects are not copied.
      *
-     * @return a new Hand containing the same cards in the same order
+     * @return a new Hand containing the same card references in the same order
      */
     public Hand deepCopy() { return new Hand(this); }
 
     /**
-     * Copy constructor that creates a deep copy of another Hand.
+     * Copy constructor that clones the hand structure.
+     * Card objects are not copied.
      *
      * @param other the hand to copy
-     *
      */
     public Hand(Hand other) { super(other); }
 
@@ -92,6 +96,7 @@ public class Hand extends Pile {
      *
      * @param card the card to add
      */
+    @Override
     public void draw(Card card) {
         pile.add(card);
     }

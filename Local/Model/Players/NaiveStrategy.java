@@ -10,6 +10,9 @@ import Local.Model.piles.BuildPile;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 
+/**
+ * Simple heuristic strategy that prioritizes stock, then discard, then hand plays.
+ */
 public class NaiveStrategy implements Strategy{
 
     private static final String NAME = "Naive";

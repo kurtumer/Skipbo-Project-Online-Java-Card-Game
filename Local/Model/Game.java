@@ -10,13 +10,14 @@ import Local.Model.piles.DiscardPile;
 import Local.Model.piles.DrawPile;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Objects;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
-
+/**
+ * Core Skip-Bo game engine that manages turns, rounds, and scoring.
+ */
 public class Game {
     public static final int WINNING_SCORE = 500;
     private static final int ROUND_WIN_POINTS = 25;
@@ -33,6 +34,12 @@ public class Game {
     private long stateVersion;
     private long progressVersion;
 
+    /**
+     * Creates a new game with the provided players and starts the first round.
+     *
+     * @param players the players participating in the game
+     * @throws IllegalNumberOfPlayersException if the player count is not between 2 and 6
+     */
     public Game(List<Player> players) {
         if (players == null || players.size() < 2 || players.size() > 6) {
             throw new IllegalNumberOfPlayersException("Game needs 2–6 players");
@@ -49,30 +56,12 @@ public class Game {
         startNewRound(null);
     }
 
-    private Game(List<Player> players, Board board, int currentPlayerIndex) {
-        this(players, board, currentPlayerIndex, null);
-    }
-
-    private Game(List<Player> players, Board board, int currentPlayerIndex, Map<String, Integer> scoreByName) {
-        if (players == null || players.size() < 2 || players.size() > 6) {
-            throw new IllegalNumberOfPlayersException("Game needs 2–6 players");
-        }
-        this.players = new ArrayList<>(players);
-        this.board = Objects.requireNonNull(board, "board");
-        this.currentPlayerIndex = Math.max(0, Math.min(currentPlayerIndex, this.players.size() - 1));
-        this.scores = new HashMap<>();
-        for (Player player : this.players) {
-            int score = 0;
-            if (scoreByName != null) {
-                score = scoreByName.getOrDefault(player.getName(), 0);
-            }
-            this.scores.put(player, score);
-        }
-        this.roundScored = false;
-        this.lastRoundResult = null;
-        this.completedRounds = 0;
-    }
-
+    /**
+     * Returns the build pile at the given index.
+     *
+     * @param index the 0-based build pile index
+     * @return the requested build pile
+     */
     public BuildPile getBuildPile(int index) {
         return board.getBuildPile(index);
     }
@@ -80,7 +69,7 @@ public class Game {
     /**
      * Determines whether the current round is over.
      *
-     * @return true if the current player's stock pile is empty, indicating that the game is over; false otherwise.
+     * @return true if the current player's stock pile is empty, false otherwise
      */
 
     public boolean gameOver() {
@@ -97,9 +86,12 @@ public class Game {
     }
 
     /**
-     * Applies a single move to the board and returns the result.
+     * Applies a single move to the game state and returns the result.
+     *
+     * @param move the move to apply (null ends the turn)
+     * @param p the player making the move
+     * @return the result of applying the move
      */
-
     public MoveResult applyMove(Moves move, Player p) {
         Objects.requireNonNull(p, "player");
 
@@ -203,18 +195,36 @@ public class Game {
         return MoveResult.illegal("Unknown move.");
     }
 
+    /**
+     * Returns the current board state.
+     *
+     * @return the board
+     */
     public Board getBoard() {
         return this.board;
     }
 
+    /**
+     * Returns the list of players in turn order.
+     *
+     * @return the players list
+     */
     public List<Player> getPlayers() {
         return players;
     }
 
+    /**
+     * Returns the current player's index.
+     *
+     * @return the current player index (0-based)
+     */
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
     }
 
+    /**
+     * Advances the turn to the next player.
+     */
     public void advanceTurn() {
         if (players.isEmpty()) {
             return;
@@ -223,6 +233,11 @@ public class Game {
         markStateChange();
     }
 
+    /**
+     * Starts a new round, dealing fresh cards and optionally setting the starting player.
+     *
+     * @param startingPlayer the player to start, or null to start with index 0
+     */
     public void startNewRound(Player startingPlayer) {
         this.board = new Board(new DrawPile());
         for (Player player : players) {
@@ -242,7 +257,9 @@ public class Game {
         markProgress();
     }
 
-    /** Executes a single player's turn. */
+    /**
+     * Executes a single player's turn.
+     */
     public void playOneTurn() {
         if (gameOver()) {
             return;
@@ -254,7 +271,11 @@ public class Game {
         }
     }
 
-    /** Plays a full round and returns the scoring result. */
+    /**
+     * Plays a full round and returns the scoring result.
+     *
+     * @return the round result
+     */
     public RoundResult playRound() {
         while (!gameOver()) {
             playOneTurn();
@@ -262,7 +283,12 @@ public class Game {
         return finishRound();
     }
 
-    /** Plays rounds until a player reaches the winning score. */
+    /**
+     * Plays rounds until the match ends.
+     *
+     * The match ends when a player reaches the winning score or a configured
+     * round limit is reached.
+     */
     public Player playMatch() {
         while (!isMatchOver()) {
             RoundResult result = playRound();
@@ -273,6 +299,12 @@ public class Game {
         return getMatchWinner();
     }
 
+    /**
+     * Scores the round and returns its result.
+     *
+     * @return the round result
+     * @throws RoundNotOverException if the round is not finished
+     */
     public RoundResult finishRound() {
         if (!gameOver()) {
             throw new RoundNotOverException("Round is not over yet");
@@ -280,10 +312,20 @@ public class Game {
         return scoreRound(getCurrentPlayer());
     }
 
+    /**
+     * Scores a round that ended in a stalemate.
+     *
+     * @return the round result based on a stalemate winner
+     */
     public RoundResult resolveStalemate() {
         return scoreRound(pickStalemateWinner());
     }
 
+    /**
+     * Indicates whether the overall match has ended.
+     *
+     * @return true if a player reached the winning score or a round limit was reached
+     */
     public boolean isMatchOver() {
         if (isRoundLimitReached()) {
             return true;
@@ -291,6 +333,13 @@ public class Game {
         return getMatchWinner() != null;
     }
 
+    /**
+     * Returns the match winner, if any.
+     *
+     * When a round limit is reached, the highest-score player is returned.
+     *
+     * @return the winning player, or null if the match is still ongoing
+     */
     public Player getMatchWinner() {
         if (isRoundLimitReached()) {
             return pickBestScoreWinner();
@@ -307,13 +356,31 @@ public class Game {
         return winner;
     }
 
+    /**
+     * Returns the current score for the given player.
+     *
+     * @param player the player to look up
+     * @return the player's score
+     */
     public int getScore(Player player) {
         return scores.getOrDefault(player, 0);
     }
+
+    /**
+     * Returns the progress version, incremented when visible state changes.
+     *
+     * @return the progress version
+     */
     public long getProgressVersion() {
         return progressVersion;
     }
 
+    /**
+     * Draws a card from the board or throws if none are available.
+     *
+     * @return the drawn card
+     * @throws NoCardsLeftException if no cards remain
+     */
     private Card drawCardOrThrow() {
         Card card = board.draw();
         if (card == null) {
@@ -322,6 +389,11 @@ public class Game {
         return card;
     }
 
+    /**
+     * Refills the player's hand up to five cards.
+     *
+     * @param player the player to refill
+     */
     public void refillHand(Player player) {
         int drawnCount = 0;
         while (player.getHand().size() < 5) {
@@ -337,6 +409,9 @@ public class Game {
         }
     }
 
+    /**
+     * Deals initial stock and hand cards for a new round.
+     */
     private void dealInitialCards() {
         int cardsToHandout = players.size() <= 4 ? 30 : 20;
         for (int i = 0; i < cardsToHandout; i++) {
@@ -351,6 +426,12 @@ public class Game {
         }
     }
 
+    /**
+     * Computes the round score awarded to the winner.
+     *
+     * @param winner the round winner
+     * @return the points awarded
+     */
     private int calculateRoundScore(Player winner) {
         int points = ROUND_WIN_POINTS;
         for (Player player : players) {
@@ -362,6 +443,11 @@ public class Game {
         return points;
     }
 
+    /**
+     * Selects a winner for a stalemated round.
+     *
+     * @return the player with the smallest stock pile
+     */
     private Player pickStalemateWinner() {
         Player best = null;
         int bestStock = Integer.MAX_VALUE;
@@ -378,6 +464,12 @@ public class Game {
         return best;
     }
 
+    /**
+     * Scores the round for the given winner, caching the result.
+     *
+     * @param winner the round winner
+     * @return the round result
+     */
     private RoundResult scoreRound(Player winner) {
         if (roundScored && lastRoundResult != null) {
             return lastRoundResult;
@@ -392,10 +484,20 @@ public class Game {
         return lastRoundResult;
     }
 
+    /**
+     * Indicates whether the configured round limit has been reached.
+     *
+     * @return true if a round limit is configured and reached
+     */
     private boolean isRoundLimitReached() {
         return MAX_ROUNDS > 0 && completedRounds >= MAX_ROUNDS;
     }
 
+    /**
+     * Picks the highest-score player.
+     *
+     * @return the player with the best score, or null if no players exist
+     */
     private Player pickBestScoreWinner() {
         Player winner = null;
         int bestScore = Integer.MIN_VALUE;
@@ -409,19 +511,38 @@ public class Game {
         return winner;
     }
 
+    /**
+     * Adds points to the given player's score.
+     *
+     * @param player the player to award points to
+     * @param points the points to add
+     */
     private void addScore(Player player, int points) {
         scores.put(player, getScore(player) + points);
     }
 
+    /**
+     * Marks progress and state versions as changed.
+     */
     private void markProgress() {
         progressVersion++;
         stateVersion++;
     }
 
+    /**
+     * Marks a state change without progress.
+     */
     private void markStateChange() {
         stateVersion++;
     }
 
+    /**
+     * Returns the build pile at the given index or throws if out of range.
+     *
+     * @param index the 0-based build pile index
+     * @return the build pile
+     * @throws InvalidMoveException if the index is out of range
+     */
     private BuildPile getBuildPileChecked(int index) {
         if (index < 0 || index >= Board.BUILD_PILE_COUNT) {
             throw new InvalidMoveException("Build pile index out of range: " + (index + 1));
@@ -429,6 +550,14 @@ public class Game {
         return getBuildPile(index);
     }
 
+    /**
+     * Validates a 1-based hand index for the given player.
+     *
+     * @param player the player to check
+     * @param index the 1-based hand index
+     * @throws IllegalMoveException if the hand is empty
+     * @throws InvalidMoveException if the index is out of range
+     */
     private void validateHandIndex(Player player, int index) {
         if (player.getHand().isEmpty()) {
             throw new IllegalMoveException("Hand is empty.");
@@ -438,12 +567,26 @@ public class Game {
         }
     }
 
+    /**
+     * Validates a 1-based discard pile index for the given player.
+     *
+     * @param player the player to check
+     * @param index the 1-based discard pile index
+     * @throws InvalidMoveException if the index is out of range
+     */
     private void validateDiscardIndex(Player player, int index) {
         if (index < 1 || index > player.SIZE) {
             throw new InvalidMoveException("Discard pile index out of range: " + index);
         }
     }
 
+    /**
+     * Reads a non-negative integer system property.
+     *
+     * @param key the system property key
+     * @param defaultValue the fallback value
+     * @return the parsed value or the default
+     */
     private static int readIntProperty(String key, int defaultValue) {
         String value = System.getProperty(key);
         if (value == null || value.isBlank()) {
@@ -456,61 +599,129 @@ public class Game {
         }
     }
 
+    /**
+     * Captures the scoring result of a completed round.
+     */
     public static final class RoundResult {
         private final Player winner;
         private final int pointsAwarded;
         private final int totalScore;
 
+        /**
+         * Creates a round result snapshot.
+         *
+         * @param winner the round winner
+         * @param pointsAwarded the points awarded in the round
+         * @param totalScore the winner's total score after the round
+         */
         private RoundResult(Player winner, int pointsAwarded, int totalScore) {
             this.winner = winner;
             this.pointsAwarded = pointsAwarded;
             this.totalScore = totalScore;
         }
 
+        /**
+         * Returns the round winner.
+         *
+         * @return the winner
+         */
         public Player getWinner() {
             return winner;
         }
 
+        /**
+         * Returns the points awarded in the round.
+         *
+         * @return the points awarded
+         */
         public int getPointsAwarded() {
             return pointsAwarded;
         }
 
+        /**
+         * Returns the winner's total score after the round.
+         *
+         * @return the total score
+         */
         public int getTotalScore() {
             return totalScore;
         }
     }
 
+    /**
+     * Encapsulates the outcome of applying a move to the game.
+     */
     public static final class MoveResult {
         private final boolean applied;
         private final boolean endTurn;
         private final String message;
 
+        /**
+         * Creates a move result.
+         *
+         * @param applied whether the move was applied
+         * @param endTurn whether the move ends the turn
+         * @param message optional message describing the result
+         */
         private MoveResult(boolean applied, boolean endTurn, String message) {
             this.applied = applied;
             this.endTurn = endTurn;
             this.message = message;
         }
 
+        /**
+         * Creates a successful move result.
+         *
+         * @param endTurn true if the move ends the turn
+         * @return the move result
+         */
         public static MoveResult applied(boolean endTurn) {
             return new MoveResult(true, endTurn, null);
         }
 
+        /**
+         * Creates an illegal move result.
+         *
+         * @param message the error message
+         * @return the move result
+         */
         public static MoveResult illegal(String message) {
             return new MoveResult(false, false, message);
         }
 
+        /**
+         * Creates a result that ends the turn without applying a move.
+         *
+         * @param message the end-turn message
+         * @return the move result
+         */
         public static MoveResult endTurn(String message) {
             return new MoveResult(false, true, message);
         }
 
+        /**
+         * Indicates whether the move was applied.
+         *
+         * @return true if applied
+         */
         public boolean isApplied() {
             return applied;
         }
 
+        /**
+         * Indicates whether the move ended the turn.
+         *
+         * @return true if the turn ended
+         */
         public boolean isEndTurn() {
             return endTurn;
         }
 
+        /**
+         * Returns the associated message, if any.
+         *
+         * @return the message or null
+         */
         public String getMessage() {
             return message;
         }

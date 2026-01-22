@@ -7,7 +7,9 @@ import Local.Model.piles.DrawPile;
 
 import java.util.*;
 
-
+/**
+ * Holds the shared board state: build piles, the draw pile, and the completed pile.
+ */
 public class Board {
     public static final int BUILD_PILE_COUNT = 4;
 
@@ -16,9 +18,9 @@ public class Board {
     private final CompletedPile completedPile;
 
     /**
-     * Constructor
-     * @param drawPile
-     * creates 4 new buildPile objects
+     * Creates a new board with the provided draw pile and four empty build piles.
+     *
+     * @param drawPile the draw pile to use
      */
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
@@ -28,6 +30,13 @@ public class Board {
         }
     }
 
+    /**
+     * Internal constructor used for copying an existing board.
+     *
+     * @param drawPile the draw pile to use
+     * @param buildPiles the build piles to use
+     * @param completedPile the completed pile to use
+     */
     private Board(DrawPile drawPile, List<BuildPile> buildPiles, CompletedPile completedPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
         this.buildPiles.addAll(Objects.requireNonNull(buildPiles, "buildPiles"));
@@ -36,10 +45,11 @@ public class Board {
 
 
     /**
-     * deepCopy of the board
-     * @return deepCopy of the board (draw pile copy + buildpiles copy)
+     * Returns a structural copy of the board with new pile instances.
+     * Card objects are not cloned.
+     *
+     * @return a copied board instance
      */
-
     public Board deepCopy() {
         DrawPile drawCopy = drawPile.deepCopy();
         CompletedPile completedCopy = completedPile.deepCopy();
@@ -54,8 +64,9 @@ public class Board {
 
 
     /**
-     * getter for DrawPile in the board
-     * @return
+     * Returns an unmodifiable view of the draw pile contents.
+     *
+     * @return the draw pile list (top card is the last element)
      */
     public List<Card> getDrawPile() {
         return Collections.unmodifiableList(drawPile.getPile());
@@ -66,7 +77,11 @@ public class Board {
         drawPile.clear();
     }
 
-    /** @return true if placed, false if illegal */
+    /**
+     * Attempts to place a card onto a build pile.
+     *
+     * @return true if placed, false if illegal
+     */
     public boolean putCard(int pileIndex, Card card) {
         Objects.requireNonNull(card, "card");
         checkIndex(pileIndex);
@@ -82,10 +97,22 @@ public class Board {
     }
 
 
+    /**
+     * Returns the build pile at the given index.
+     *
+     * @param index the 0-based build pile index
+     * @return the requested build pile
+     */
     public BuildPile getBuildPile(int index) {
         checkIndex(index);
         return buildPiles.get(index);
     }
+    /**
+     * Validates a build pile index.
+     *
+     * @param idx the 0-based build pile index
+     * @throws BuildPileIndexOutOfRangeException if the index is out of range
+     */
     private void checkIndex(int idx) {
         if (idx < 0 || idx >= buildPiles.size()) {
             throw new BuildPileIndexOutOfRangeException("Build pile index out of range: " + idx);
@@ -97,7 +124,11 @@ public class Board {
         bp.moveAllTo(completedPile);
     }
 
-    /** Draw a card from the draw pile or return null if none left. */
+    /**
+     * Draws a card from the draw pile, refilling from the completed pile if needed.
+     *
+     * @return the drawn card, or null if no cards are available
+     */
     public Card draw() {
         if (drawPile.isEmpty() && !completedPile.isEmpty()) {
             drawPile.refillFrom(completedPile);
@@ -105,6 +136,11 @@ public class Board {
         return drawPile.takeTopCard();
     }
 
+    /**
+     * Returns the number of cards in the completed pile.
+     *
+     * @return the completed pile size
+     */
     public int getCompletedPileSize() {
         return completedPile.size();
     }

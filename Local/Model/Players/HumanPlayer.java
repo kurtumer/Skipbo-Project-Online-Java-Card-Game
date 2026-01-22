@@ -11,6 +11,9 @@ import Local.Model.piles.StockPile;
 import java.util.Locale;
 import java.util.Scanner;
 
+/**
+ * Human-controlled player that reads moves from standard input.
+ */
 public class HumanPlayer extends Player{
 
     private static final Scanner INPUT = new Scanner(System.in);
