@@ -11,6 +11,7 @@ import java.net.Socket;
 import protocol.common.ErrorCode;
 
 public class ClientHandler implements Runnable {
+
     private final Socket socket;
     private final ServerState state;
     private final BufferedReader reader;
@@ -59,6 +60,7 @@ public class ClientHandler implements Runnable {
         if (message == null) {
             return;
         }
+        logLine("OUT", message);
         synchronized (writer) {
             writer.println(message);
             writer.flush();
@@ -78,6 +80,7 @@ public class ClientHandler implements Runnable {
                 if (line.isEmpty()) {
                     continue;
                 }
+                logLine("IN", line);
                 handleLine(line);
             }
         } catch (IOException ignored) {
@@ -91,6 +94,14 @@ public class ClientHandler implements Runnable {
 
     private void handleLine(String line) {
         state.routeLine(this, line);
+    }
+
+    private void logLine(String direction, String line) {
+        if (!Boolean.getBoolean("skipbo.server.log")) {
+            return;
+        }
+        String who = playerName != null ? playerName : String.valueOf(socket.getRemoteSocketAddress());
+        System.out.println(direction + " " + who + ": " + line);
     }
 
     public void close() {

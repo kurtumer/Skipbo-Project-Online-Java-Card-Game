@@ -530,9 +530,13 @@ public class GameRoom {
                 break;
             }
 
-            broadcast(buildPlayMessage(bot.getName(), tokens.from, tokens.to));
+            String playMessage = buildPlayMessage(bot.getName(), tokens.from, tokens.to);
+            logBotLine(playMessage);
+            broadcast(playMessage);
 
             if (move instanceof StockMoves) {
+                String top = cardToProtocol(bot.getStockPile().peekTopCard());
+                logBotLine(new Stock(bot.getName(), top).transformToProtocolString());
                 broadcastStock(bot.getName());
             }
 
@@ -591,6 +595,13 @@ public class GameRoom {
             suffix++;
         }
         return name;
+    }
+
+    private void logBotLine(String message) {
+        if (!Boolean.getBoolean("skipbo.server.log") || message == null) {
+            return;
+        }
+        System.out.println("BOT " + message);
     }
 
     private MoveTokens buildMoveTokens(Player player, Moves move) {
