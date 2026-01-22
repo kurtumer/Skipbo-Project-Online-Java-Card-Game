@@ -661,7 +661,7 @@ public class RemoteGameState {
     }
 
     private int startingStockCount(int playerCount) {
-        return playerCount <= 4 ? 30 : 20;
+        return playerCount <= 4 ? 5 : 10;
     }
 
     public static final class Update {
