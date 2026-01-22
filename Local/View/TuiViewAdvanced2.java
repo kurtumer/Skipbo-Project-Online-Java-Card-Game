@@ -257,7 +257,7 @@ public class TuiViewAdvanced2 {
         if (hand.isEmpty()) {
             out.println("  (empty)");
         } else {
-            // Print cards using multi-line rendering + put index into the top border line
+            // Print cards using multi-line rendering + put index into the top borderline
             String[][] cardLinesss = new String[hand.size()][];
 
             for (int i = 1; i <= hand.size(); i++) {
