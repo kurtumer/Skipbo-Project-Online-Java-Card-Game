@@ -14,15 +14,9 @@ public class AnsiColors {
 
     public static final String WHITE = "\033[0;37m";
 
-    //hu
     // Bold colors
 
     public static final String BOLD_WHITE = "\033[1;37m";
-
-
-
-
-
 
     // Box drawing characters
     public static final String BOX_HORIZONTAL = "─";
