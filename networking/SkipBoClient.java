@@ -541,8 +541,8 @@ public class SkipBoClient {
 
     private static void configureBotBudgets() {
         setPropertyIfUnset("skipbo.rollout.ms", Long.toString(MOVE_BUDGET_MS));
-        setPropertyIfUnset("skipbo.rollout.max", "150000");
-        setPropertyIfUnset("skipbo.rollout.plies", "160");
+        setPropertyIfUnset("skipbo.rollout.max", "180000");
+        setPropertyIfUnset("skipbo.rollout.plies", "200");
     }
 
     private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
