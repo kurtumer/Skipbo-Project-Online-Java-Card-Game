@@ -50,6 +50,7 @@ public class SmartStrategy implements Strategy {
     private final int[] seenNumbers = new int[MAX_NUMBER + 1];
     private int seenTotal;
     private int seenWild;
+    private long rolloutBudgetOverrideMs = -1L;
 
     public static void shutdownRollouts() {
         ROLLOUT_POOL.shutdown();
@@ -80,6 +81,18 @@ public class SmartStrategy implements Strategy {
         return determineMoveInternal(game, player);
     }
 
+    public Moves determineMoveWithSeen(Game game, Player player, int[] numbers, int wild, int total,
+                                       long rolloutBudgetMs) {
+        applySeenTallies(numbers, wild, total);
+        long previous = rolloutBudgetOverrideMs;
+        rolloutBudgetOverrideMs = rolloutBudgetMs;
+        try {
+            return determineMoveInternal(game, player);
+        } finally {
+            rolloutBudgetOverrideMs = previous;
+        }
+    }
+
     private void applySeenTallies(int[] numbers, int wild, int total) {
         Arrays.fill(seenNumbers, 0);
         if (numbers != null) {
@@ -108,6 +121,10 @@ public class SmartStrategy implements Strategy {
             return 3;
         }
         return Math.max(3, game.getPlayers().size());
+    }
+
+    private long rolloutBudgetMs() {
+        return rolloutBudgetOverrideMs >= 0 ? rolloutBudgetOverrideMs : ROLLOUT_BUDGET_MS;
     }
 
     private Moves determineMoveInternal(Game game, Player player) {
@@ -1802,7 +1819,8 @@ public class SmartStrategy implements Strategy {
     }
 
     private RolloutConfig rolloutConfig(Game game, Player player) {
-        if (ROLLOUT_BUDGET_MS <= 0 || MAX_ROLLOUTS <= 0 || ROLLOUT_PLIES <= 0) {
+        long baseBudgetMs = rolloutBudgetMs();
+        if (baseBudgetMs <= 0 || MAX_ROLLOUTS <= 0 || ROLLOUT_PLIES <= 0) {
             return RolloutConfig.disabled();
         }
         int playerCount = effectivePlayerCount(game);
@@ -1810,7 +1828,7 @@ public class SmartStrategy implements Strategy {
         double criticality = positionCriticality(game, player);
         double scale = (1.0 + (extraPlayers * 0.5)) * criticality;
         scale = clamp(scale, 0.75, 1.25);
-        long budget = Math.round(ROLLOUT_BUDGET_MS * scale);
+        long budget = Math.round(baseBudgetMs * scale);
         double rolloutScale = (1.0 + extraPlayers * 0.45) * criticality;
         rolloutScale = clamp(rolloutScale, 0.7, 1.6);
         int maxRollouts = (int) Math.round(MAX_ROLLOUTS * rolloutScale);

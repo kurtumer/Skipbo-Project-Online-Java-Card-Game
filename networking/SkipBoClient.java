@@ -3,7 +3,6 @@ package networking;
 import Local.Model.Moves.CardMoves;
 import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
-import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.SmartStrategy;
 import Local.View.TuiViewAdvanced2;
 
@@ -38,7 +37,6 @@ public class SkipBoClient {
     private static final long TURN_BUDGET_MS = 30000L;
     private static final long TURN_SAFETY_MS = 1500L;
     private static final long MOVE_BUDGET_MS = 25000L;
-    private static final long SMART_REQUIRED_MS = MOVE_BUDGET_MS + TURN_SAFETY_MS;
     private static final int MAX_TURN_ERRORS = 2;
 
     public static void main(String[] args) {
@@ -214,7 +212,6 @@ public class SkipBoClient {
                                Integer players, AtomicBoolean running) {
         FairGameViewBuilder builder = new FairGameViewBuilder();
         SmartStrategy strategy = new SmartStrategy();
-        NaiveStrategy quickStrategy = new NaiveStrategy();
 
         if (players != null) {
             maybeRequestGame(connection, state, players);
@@ -225,7 +222,7 @@ public class SkipBoClient {
                 break;
             }
             if (state.isStarted() && state.isYourTurn()) {
-                playTurn(connection, state, localName, builder, strategy, quickStrategy);
+                playTurn(connection, state, localName, builder, strategy);
             }
             try {
                 Thread.sleep(TURN_POLL_MS);
@@ -237,8 +234,7 @@ public class SkipBoClient {
     }
 
     private static void playTurn(ClientConnection connection, RemoteGameState state, String localName,
-                                 FairGameViewBuilder builder, SmartStrategy strategy,
-                                 NaiveStrategy quickStrategy) {
+                                 FairGameViewBuilder builder, SmartStrategy strategy) {
         if (state.isFinished()) {
             return;
         }
@@ -264,9 +260,15 @@ public class SkipBoClient {
             if (view.self == null) {
                 return;
             }
-            Moves move = remaining >= SMART_REQUIRED_MS
-                    ? strategy.determineMoveWithSeen(view.game, view.self, view.seenNumbers, view.seenWild, view.seenTotal)
-                    : quickStrategy.determineMove(view.game, view.self);
+            long smartBudgetMs = Math.min(MOVE_BUDGET_MS, Math.max(0L, remaining - TURN_SAFETY_MS));
+            Moves move = strategy.determineMoveWithSeen(
+                    view.game,
+                    view.self,
+                    view.seenNumbers,
+                    view.seenWild,
+                    view.seenTotal,
+                    smartBudgetMs
+            );
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
                     connection.send(end());
