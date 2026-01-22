@@ -17,6 +17,7 @@ import java.io.PrintStream;
 
 public class TuiViewAdvanced2 {
     private static final int DIVIDER_WIDTH = 80;
+    private static final String SMART_BOT_TAG = " [SMART]";
 
     public static void printBoard(PrintStream out, Game game) {
         // Clear screen (optional, can be removed if not desired)
@@ -74,7 +75,7 @@ public class TuiViewAdvanced2 {
         out.println();
         String currentTurn = state.getCurrentTurn();
         if (currentTurn != null && !currentTurn.isBlank()) {
-            String label = currentTurn.equals(localPlayer) ? "You" : currentTurn;
+            String label = currentTurn.equals(localPlayer) ? "You" : formatRemoteName(currentTurn);
             out.println("Turn: " + label);
         }
 
@@ -335,7 +336,7 @@ public class TuiViewAdvanced2 {
             out.println("You (" + localPlayer + ")");
             return;
         }
-        out.print(AnsiColors.BOLD_WHITE + "You (" + view.name + ")" + AnsiColors.RESET);
+        out.print(AnsiColors.BOLD_WHITE + "You (" + formatRemoteName(view.name) + ")" + AnsiColors.RESET);
         out.println();
 
         String prefix = "  Stock Pile: ";
@@ -400,7 +401,7 @@ public class TuiViewAdvanced2 {
             } else {
                 sb.append(' ');
             }
-            sb.append(name).append('.').append(score);
+            sb.append(formatRemoteName(name)).append('.').append(score);
         }
         out.println();
         out.println(sb.toString());
@@ -529,11 +530,22 @@ public class TuiViewAdvanced2 {
         return "";
     }
 
+    private static String formatRemoteName(String name) {
+        if (name == null || name.isBlank()) {
+            return "";
+        }
+        if (name.endsWith(SMART_BOT_TAG)) {
+            String base = name.substring(0, name.length() - SMART_BOT_TAG.length());
+            return base + " [SMART BOT]";
+        }
+        return name;
+    }
+
     private static String statusForTurn(String currentTurn) {
         if (currentTurn == null || currentTurn.isBlank()) {
             return "Waiting for turn.";
         }
-        return "Waiting for " + currentTurn + ".";
+        return "Waiting for " + formatRemoteName(currentTurn) + ".";
     }
 
     /**
@@ -680,7 +692,7 @@ public class TuiViewAdvanced2 {
     private static String[] buildOtherPlayerBlock(RemoteGameState.PlayerView view) {
         java.util.List<String> lines = new java.util.ArrayList<>();
 
-        lines.add(AnsiColors.BOLD_WHITE + "Player (" + view.name + ")" + AnsiColors.RESET);
+        lines.add(AnsiColors.BOLD_WHITE + "Player (" + formatRemoteName(view.name) + ")" + AnsiColors.RESET);
 
         // Stock pile
         String prefix = "  Stock Pile: ";

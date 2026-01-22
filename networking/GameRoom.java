@@ -9,6 +9,7 @@ import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
 import Local.Model.Players.SmartStrategy;
+import Local.Model.Players.Strategy;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
@@ -34,6 +35,9 @@ import java.util.Map;
 import java.util.Set;
 
 public class GameRoom {
+    private static final String SMART_BOT_TAG = " [SMART]";
+    private static final String BOT_STRATEGY_PROPERTY = "skipbo.bot.strategy";
+
     private final ServerState state;
     private final Map<String, ClientHandler> handlersByName = new HashMap<>();
     private final Map<String, Player> playersByName = new HashMap<>();
@@ -61,8 +65,9 @@ public class GameRoom {
             activePlayers.add(name);
         }
         for (int i = 1; i <= botCount; i++) {
-            String name = uniqueBotName(i);
-            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());// or Naive
+            Strategy strategy = createBotStrategy();
+            String name = uniqueBotName(i, botNameTag(strategy));
+            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), strategy);
             players.add(bot);
             playersByName.put(name, bot);
             botPlayers.put(name, bot);
@@ -565,12 +570,24 @@ public class GameRoom {
         return botNames.contains(getCurrentPlayerName());
     }
 
-    private String uniqueBotName(int index) {
+    private Strategy createBotStrategy() {
+        String strategy = System.getProperty(BOT_STRATEGY_PROPERTY);
+        if (strategy != null && strategy.equalsIgnoreCase("smart")) {
+            return new SmartStrategy();
+        }
+        return new NaiveStrategy();
+    }
+
+    private String botNameTag(Strategy strategy) {
+        return strategy instanceof SmartStrategy ? SMART_BOT_TAG : "";
+    }
+
+    private String uniqueBotName(int index, String tag) {
         String base = "BOT" + index;
-        String name = base;
+        String name = base + tag;
         int suffix = 1;
         while (playersByName.containsKey(name)) {
-            name = base + "_" + suffix;
+            name = base + "_" + suffix + tag;
             suffix++;
         }
         return name;
