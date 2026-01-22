@@ -8,7 +8,6 @@ import Local.Model.Moves.StockMoves;
 import Local.Model.Players.ComputerPlayer;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
-import Local.Model.Players.SmartStrategy;
 import Local.Model.piles.BuildPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
@@ -42,7 +41,6 @@ public class GameRoom {
     private final List<String> playerOrder = new ArrayList<>();
     private final Set<String> activePlayers = new HashSet<>();
     private final Game game;
-    private final boolean protocolFairness;
 
     private boolean awaitingEnd;
     private String awaitingEndPlayer;
@@ -62,7 +60,7 @@ public class GameRoom {
         }
         for (int i = 1; i <= botCount; i++) {
             String name = uniqueBotName(i);
-            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());// or Naive
+            ComputerPlayer bot = new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());
             players.add(bot);
             playersByName.put(name, bot);
             botPlayers.put(name, bot);
@@ -70,8 +68,6 @@ public class GameRoom {
             playerOrder.add(name);
             activePlayers.add(name);
         }
-        String fairness = System.getProperty("skipbo.protocol.fairness");
-        this.protocolFairness = fairness == null || Boolean.parseBoolean(fairness);
         this.game = new Game(players);
     }
 
@@ -509,7 +505,7 @@ public class GameRoom {
     private synchronized void playBotTurn(ComputerPlayer bot) {
         boolean turnOver = false;
         while (!turnOver && !game.gameOver()) {
-            Moves move = protocolFairness ? determineFairBotMove(bot) : bot.determineMove(game);
+            Moves move = bot.determineMove(game);
             if (move == null) {
                 turnOver = true;
                 break;
@@ -541,24 +537,6 @@ public class GameRoom {
                 game.refillHand(bot);
             }
         }
-    }
-
-    private Moves determineFairBotMove(ComputerPlayer bot) {
-        FairGameViewBuilder builder = new FairGameViewBuilder();
-        FairGameViewBuilder.EnhancedFairView fair = builder.buildFromGame(game, bot.getName());
-        if (fair.self == null) {
-            return bot.determineMove(game);
-        }
-        if (bot.getStrategy() instanceof SmartStrategy smart) {
-            return smart.determineMoveWithSeen(
-                    fair.game,
-                    fair.self,
-                    fair.seenNumbers,
-                    fair.seenWild,
-                    fair.seenTotal
-            );
-        }
-        return bot.getStrategy().determineMove(fair.game, fair.self);
     }
 
     private boolean isCurrentPlayerBot() {
