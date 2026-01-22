@@ -41,7 +41,6 @@ public class GameRoom {
     private final List<String> playerOrder = new ArrayList<>();
     private final Set<String> activePlayers = new HashSet<>();
     private final Game game;
-    private final boolean protocolFairness;
 
     private boolean awaitingEnd;
     private String awaitingEndPlayer;
@@ -70,8 +69,6 @@ public class GameRoom {
             playerOrder.add(name);
             activePlayers.add(name);
         }
-        String fairness = System.getProperty("skipbo.protocol.fairness");
-        this.protocolFairness = fairness == null || Boolean.parseBoolean(fairness);
         this.game = new Game(players);
     }
 
@@ -509,7 +506,7 @@ public class GameRoom {
     private synchronized void playBotTurn(ComputerPlayer bot) {
         boolean turnOver = false;
         while (!turnOver && !game.gameOver()) {
-            Moves move = protocolFairness ? determineFairBotMove(bot) : bot.determineMove(game);
+            Moves move = bot.determineMove(game);
             if (move == null) {
                 turnOver = true;
                 break;
@@ -545,15 +542,6 @@ public class GameRoom {
                 game.refillHand(bot);
             }
         }
-    }
-
-    private Moves determineFairBotMove(ComputerPlayer bot) {
-        FairGameViewBuilder builder = new FairGameViewBuilder();
-        FairGameViewBuilder.EnhancedFairView fair = builder.buildFromGame(game, bot.getName());
-        if (fair.self == null) {
-            return bot.determineMove(game);
-        }
-        return bot.getStrategy().determineMove(fair.game, fair.self);
     }
 
     private boolean isCurrentPlayerBot() {

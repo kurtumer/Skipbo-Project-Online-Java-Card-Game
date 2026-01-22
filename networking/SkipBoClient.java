@@ -3,7 +3,6 @@ package networking;
 import Local.Model.Moves.CardMoves;
 import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
-import Local.Model.Players.NaiveStrategy;
 import Local.View.TuiViewAdvanced2;
 
 import protocol.ProtocolCodec;
@@ -205,9 +204,6 @@ public class SkipBoClient {
 
     private static void runBot(ClientConnection connection, RemoteGameState state, String localName,
                                Integer players, AtomicBoolean running) {
-        FairGameViewBuilder builder = new FairGameViewBuilder();
-        NaiveStrategy strategy = new NaiveStrategy();
-
         if (players != null) {
             maybeRequestGame(connection, state, players);
         }
@@ -217,7 +213,7 @@ public class SkipBoClient {
                 break;
             }
             if (state.isStarted() && state.isYourTurn()) {
-                playTurn(connection, state, localName, builder, strategy);
+                playTurn(connection, state, localName);
             }
             try {
                 Thread.sleep(TURN_POLL_MS);
@@ -228,8 +224,7 @@ public class SkipBoClient {
         }
     }
 
-    private static void playTurn(ClientConnection connection, RemoteGameState state, String localName,
-                                 FairGameViewBuilder builder, NaiveStrategy strategy) {
+    private static void playTurn(ClientConnection connection, RemoteGameState state, String localName) {
         if (state.isFinished()) {
             return;
         }
@@ -251,11 +246,7 @@ public class SkipBoClient {
             }
             long version = state.getVersion();
             String lastEvent = state.getLastEvent();
-            FairGameViewBuilder.EnhancedFairView view = builder.buildFromRemoteState(state, localName);
-            if (view.self == null) {
-                return;
-            }
-            Moves move = strategy.determineMove(view.game, view.self);
+            Moves move = determineNaiveMove(state, localName);
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
                     connection.send(end());
@@ -693,6 +684,127 @@ public class SkipBoClient {
             String lowered = value.toLowerCase(Locale.ROOT);
             return lowered.equals("localhost");
         }
+    }
+
+    private static Moves determineNaiveMove(RemoteGameState state, String localName) {
+        RemoteGameState.PlayerView view = state.getPlayerView(localName);
+        if (view == null) {
+            return null;
+        }
+        RemoteGameState.BuildPileView[] piles = state.getBuildPiles();
+        int[] expected = expectedBuildValues(piles);
+
+        String stockTop = view.stockTop;
+        if (stockTop != null) {
+            for (int b = 0; b < expected.length; b++) {
+                if (canPlaceToken(stockTop, expected[b])) {
+                    return new StockMoves('s', b);
+                }
+            }
+        }
+
+        for (int d = 0; d < view.discardTops.length; d++) {
+            String top = view.discardTops[d];
+            if (top == null) {
+                continue;
+            }
+            for (int b = 0; b < expected.length; b++) {
+                if (canPlaceToken(top, expected[b])) {
+                    return new CardMoves('d', d + 1, 'b', b);
+                }
+            }
+        }
+
+        List<String> hand = state.getHand();
+        if (!hand.isEmpty()) {
+            for (int h = 0; h < hand.size(); h++) {
+                String token = hand.get(h);
+                for (int b = 0; b < expected.length; b++) {
+                    if (canPlaceToken(token, expected[b])) {
+                        return new CardMoves('h', h + 1, 'b', b);
+                    }
+                }
+            }
+            int handIndex = pickDiscardCardIndex(hand);
+            int discardIndex = pickDiscardPileIndex(state.getDiscardStacks(localName));
+            return new CardMoves('h', handIndex, 'd', discardIndex);
+        }
+
+        return null;
+    }
+
+    private static int[] expectedBuildValues(RemoteGameState.BuildPileView[] piles) {
+        int count = piles == null ? 0 : piles.length;
+        int[] expected = new int[count];
+        for (int i = 0; i < count; i++) {
+            int size = piles[i] == null ? 0 : Math.max(0, piles[i].size);
+            int next = size + 1;
+            expected[i] = next > 12 ? 1 : next;
+        }
+        return expected;
+    }
+
+    private static boolean canPlaceToken(String token, int expected) {
+        if (token == null) {
+            return false;
+        }
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.isEmpty() || value.equals("X")) {
+            return false;
+        }
+        if (value.startsWith("SB")) {
+            return true;
+        }
+        try {
+            return Integer.parseInt(value) == expected;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static int pickDiscardCardIndex(List<String> hand) {
+        int bestIdx = 1;
+        int bestVal = Integer.MIN_VALUE;
+        for (int i = 0; i < hand.size(); i++) {
+            String token = hand.get(i);
+            int val = discardValue(token);
+            if (val > bestVal) {
+                bestVal = val;
+                bestIdx = i + 1;
+            }
+        }
+        return bestIdx;
+    }
+
+    private static int discardValue(String token) {
+        if (token == null) {
+            return -100;
+        }
+        String value = token.trim().toUpperCase(Locale.ROOT);
+        if (value.isEmpty() || value.equals("X") || value.startsWith("SB")) {
+            return -100;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return -100;
+        }
+    }
+
+    private static int pickDiscardPileIndex(List<List<String>> stacks) {
+        if (stacks == null || stacks.isEmpty()) {
+            return 1;
+        }
+        int bestIdx = 1;
+        int bestSize = stacks.get(0) == null ? 0 : stacks.get(0).size();
+        for (int i = 1; i < stacks.size(); i++) {
+            int size = stacks.get(i) == null ? 0 : stacks.get(i).size();
+            if (size < bestSize) {
+                bestSize = size;
+                bestIdx = i + 1;
+            }
+        }
+        return bestIdx;
     }
 
     private enum UpdateStatus {
