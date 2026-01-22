@@ -534,33 +534,6 @@ public class TuiViewAdvanced2 {
     }
 
     /**
-     * Render a card inline (compact single-line for simple cases)
-     */
-    private static String renderCard(Card card) {
-        if (card == null) {
-            return renderEmptyCard();
-        }
-
-        String colorCode = card.isWild()
-                ? AnsiColors.MAGENTA
-                : AnsiColors.getCardColor(card.getCardColor());
-
-        String cardValue = card.isWild() ? "SB" : String.valueOf(card.getCardNumber());
-
-        // Compact single-line: [SB] or [ 5] with colored brackets
-        return colorCode + "[" +
-                String.format("%-2s", cardValue) +
-                "]" + AnsiColors.RESET;
-    }
-
-    /**
-     * Render an empty card slot (single line)
-     */
-    private static String renderEmptyCard() {
-        return AnsiColors.WHITE + "[ ]" + AnsiColors.RESET;
-    }
-
-    /**
      * Render empty card lines (multi-line)
      */
     private static String[] renderEmptyCardLines() {
@@ -584,13 +557,6 @@ public class TuiViewAdvanced2 {
         lines[1] = white + "│###│" + reset;
         lines[2] = white + "└───┘" + reset;
         return lines;
-    }
-
-    /**
-     * Render the draw pile (single line version)
-     */
-    private static String renderDrawPile() {
-        return AnsiColors.WHITE + "[#]" + AnsiColors.RESET;
     }
 
     /**
