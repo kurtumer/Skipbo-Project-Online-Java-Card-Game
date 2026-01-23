@@ -27,13 +27,6 @@ public class AnsiColors {
     public static final String BOX_BOTTOM_RIGHT = "┘";
 
     // Utility methods
-    public static String colorize(String text, String color) {
-        return color + text + RESET;
-    }
-
-    public static String bold(String text) {
-        return BOLD_WHITE + text + RESET;
-    }
 
     /**
      * Get the ANSI color code for a card color
