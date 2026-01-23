@@ -60,14 +60,9 @@ public class DiscardPileTest {
     }
 
     @Test
-    void takeTopOnEmptyShouldEitherReturnNullOrThrow() {
-        try {
-            Card result = pile.takeTop();
-            assertNull(result, "If empty piles return a card, it should be null.");
-        } catch (RuntimeException e) {
-
-            assertTrue(true);
-        }
+    void takeTopOnEmptyShouldReturnNull() {
+        Card result = pile.takeTop();
+        assertNull(result, "Empty discard pile should return null.");
     }
 
     @Test

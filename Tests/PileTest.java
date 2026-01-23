@@ -188,6 +188,28 @@ public class PileTest {
         assertEquals(10, pile.size());
     }
 
+    @Test
+    void moveAllToShouldTransferAllCardsAndEmptySource() {
+        TestPile target = new TestPile();
+        Card c1 = card(1);
+        Card c2 = card(2);
+        Card c3 = card(3);
+        pile.addCardOnTop(c1);
+        pile.addCardOnTop(c2);
+        pile.addCardOnTop(c3);
+
+        pile.moveAllTo(target);
+
+        assertTrue(pile.isEmpty());
+        assertEquals(3, target.size());
+        assertSame(c1, target.peekTopCard(), "Top card should be original bottom due to top-to-top transfer.");
+    }
+
+    @Test
+    void moveAllToShouldThrowForNullTarget() {
+        assertThrows(NullPointerException.class, () -> pile.moveAllTo(null));
+    }
+
     private Map<Integer, Integer> countByNumber(List<Card> cards) {
         Map<Integer, Integer> counts = new HashMap<>();
         for (Card c : cards) {

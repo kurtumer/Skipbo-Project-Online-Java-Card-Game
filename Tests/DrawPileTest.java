@@ -2,6 +2,7 @@ package Tests;
 
 import Local.Model.Card;
 import Local.Model.piles.DrawPile;
+import Local.Model.piles.CompletedPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -123,5 +124,39 @@ class DrawPileTest {
         // Your deepCopy uses addAll -> it copies references (shallow copy of cards)
         assertSame(drawPile.getPile().get(0), copy.getPile().get(0),
                 "Current deepCopy copies Card references (shallow copy).");
+    }
+
+    @Test
+    void refillFromMovesAllCardsAndEmptiesSource() {
+        drawPile.clear();
+        CompletedPile source = new CompletedPile();
+        Card c1 = new Card(1, Card.CardColor.BLUE);
+        Card c2 = new Card(2, Card.CardColor.RED);
+        Card c3 = new Card(-1, Card.CardColor.WILD);
+        source.draw(c1);
+        source.draw(c2);
+        source.draw(c3);
+
+        drawPile.refillFrom(source);
+
+        assertEquals(0, source.size());
+        assertEquals(3, drawPile.size());
+        assertTrue(drawPile.getPile().contains(c1));
+        assertTrue(drawPile.getPile().contains(c2));
+        assertTrue(drawPile.getPile().contains(c3));
+    }
+
+    @Test
+    void takeTopCardReturnsLastAddedCard() {
+        drawPile.clear();
+        Card c1 = new Card(1, Card.CardColor.GREEN);
+        Card c2 = new Card(2, Card.CardColor.YELLOW);
+        drawPile.addCardOnTop(c1);
+        drawPile.addCardOnTop(c2);
+
+        assertSame(c2, drawPile.takeTopCard());
+        assertEquals(1, drawPile.size());
+        assertSame(c1, drawPile.takeTopCard());
+        assertTrue(drawPile.isEmpty());
     }
 }
