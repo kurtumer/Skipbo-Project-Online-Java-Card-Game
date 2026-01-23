@@ -169,5 +169,4 @@ public abstract class Player {
     protected void renderBoard(Game game) {
         TuiViewAdvanced2.printBoard(System.out, game);
     }
-
 }

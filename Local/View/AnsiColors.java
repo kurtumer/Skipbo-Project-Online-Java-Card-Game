@@ -14,15 +14,9 @@ public class AnsiColors {
 
     public static final String WHITE = "\033[0;37m";
 
-    //hu
     // Bold colors
 
     public static final String BOLD_WHITE = "\033[1;37m";
-
-
-
-
-
 
     // Box drawing characters
     public static final String BOX_HORIZONTAL = "─";
@@ -33,13 +27,6 @@ public class AnsiColors {
     public static final String BOX_BOTTOM_RIGHT = "┘";
 
     // Utility methods
-    public static String colorize(String text, String color) {
-        return color + text + RESET;
-    }
-
-    public static String bold(String text) {
-        return BOLD_WHITE + text + RESET;
-    }
 
     /**
      * Get the ANSI color code for a card color
