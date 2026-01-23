@@ -65,6 +65,6 @@ public class Card {
      * @return true if the card color is WILD
      */
     public boolean isWild(){
-        return getCardColor() == CardColor.WILD;
+        return getCardColor() == CardColor.WILD; // color defines wild, not number
     }
 }

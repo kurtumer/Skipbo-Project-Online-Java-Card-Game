@@ -54,4 +54,17 @@ public class GameScoringTest {
         assertEquals(result.getPointsAwarded(), resultAgain.getPointsAwarded());
     }
 
+    @Test
+    void resolveStalemateAwardsPointsToSmallestStockPile() {
+        game.startNewRound(p1);
+        TestSupport.setStockSize(p1.getStockPile(), 2);
+        TestSupport.setStockSize(p2.getStockPile(), 5);
+
+        Game.RoundResult result = game.resolveStalemate();
+
+        assertSame(p1, result.getWinner());
+        assertEquals(25 + 5 * 5, result.getPointsAwarded());
+        assertEquals(result.getPointsAwarded(), game.getScore(p1));
+    }
+
 }

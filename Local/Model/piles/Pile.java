@@ -50,7 +50,7 @@ public abstract class Pile {
      * @return the backing list for this pile
      */
     public List<Card> getPile() {
-        return pile;
+        return pile; // top card is at end of list
     }
 
     /**
@@ -101,7 +101,7 @@ public abstract class Pile {
         if (pile.isEmpty()) {
             return null;
         }
-        return pile.remove(pile.size() - 1);
+        return pile.remove(pile.size() - 1); // treat list as stack
     }
 
     /**
@@ -139,7 +139,7 @@ public abstract class Pile {
     public void moveAllTo(Pile target) {
         Objects.requireNonNull(target, "target");
         while (!pile.isEmpty()) {
-            target.addCardOnTop(drawTopCard());
+            target.addCardOnTop(drawTopCard()); // move top-to-top
         }
     }
 

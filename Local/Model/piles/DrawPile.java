@@ -42,7 +42,7 @@ public class DrawPile extends Pile {
     public void createMainDeck(){
         pile.clear();
 
-        for (int set = 0; set < NUMBER_SETS; set++) {
+        for (int set = 0; set < NUMBER_SETS; set++) { // 3 copies of 1..12 in 4 colors
             for (int i = 1; i <= CARD_NUMBERS; i++){
                 pile.add(new Card(i, Card.CardColor.BLUE));
                 pile.add(new Card(i, Card.CardColor.RED));
@@ -51,7 +51,7 @@ public class DrawPile extends Pile {
             }
         }
 
-        for (int i = 0; i < WILD_CARDS; i++){
+        for (int i = 0; i < WILD_CARDS; i++){ // extra wilds in the deck
             pile.add(new Card(-1, Card.CardColor.WILD));
         }
 
@@ -80,7 +80,8 @@ public class DrawPile extends Pile {
         while (!source.isEmpty()) {
             addCardOnTop(source.drawTopCard());
         }
-        shuffle(); }
+        shuffle(); // keep random order after refill
+    }
 
     /**
      * Removes and returns the top card of this draw pile.

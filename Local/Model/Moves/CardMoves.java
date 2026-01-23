@@ -72,7 +72,7 @@ public class CardMoves implements Moves {
      */
     @Override
     public boolean endTurn() {
-        return fromPile == 'h' && toPile == 'd';
+        return fromPile == 'h' && toPile == 'd'; // discard from hand always ends turn
     }
 
 }

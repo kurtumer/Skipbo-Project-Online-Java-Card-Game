@@ -92,6 +92,15 @@ public class BuildPileTest {
     }
 
     @Test
+    void placeCardShouldThrowWhenPileIsFull() {
+        for (int i = 1; i <= 12; i++) {
+            pile.placeCard(normalCard(i));
+        }
+
+        assertThrows(InvalidPlacementException.class, () -> pile.placeCard(wildCard()));
+    }
+
+    @Test
     void deepCopyShouldCreateIndependentPile() {
         BuildPile original = new BuildPile();
         original.placeCard(normalCard(1));

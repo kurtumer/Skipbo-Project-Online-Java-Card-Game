@@ -108,7 +108,7 @@ public class NaiveStrategy implements Strategy{
         for (int i = 1; i <= hand.size(); i++) {
             Card c = hand.getCard(i);
 
-            int val = c.isWild() ? -100 : c.getCardNumber();
+            int val = c.isWild() ? -100 : c.getCardNumber(); // avoid discarding wild
 
             if (val > bestVal) {
                 bestVal = val;
@@ -126,11 +126,11 @@ public class NaiveStrategy implements Strategy{
      */
     private int pickDiscardPileIndex(Player player) {
         int bestPile = 1;
-        int bestSize = player.getDiscardPile(1).size();
+        int bestSize = player.getDiscardPile(1).size(); // start with first pile
 
         for (int i = 2; i <= player.SIZE; i++) {
             int s = player.getDiscardPile(i).size();
-            if (s < bestSize) {
+            if (s < bestSize) { // keep discard piles balanced
                 bestSize = s;
                 bestPile = i;
             }

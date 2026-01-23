@@ -2,6 +2,7 @@ package Tests;
 
 import Local.Model.Board;
 import Local.Model.Card;
+import Local.Model.exceptions.BuildPileIndexOutOfRangeException;
 import Local.Model.piles.DrawPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,5 +64,30 @@ class BoardTest {
 
         assertFalse(fresh.putCard(0, new Card(2, Card.CardColor.RED)));
         assertEquals(0, fresh.getBuildPile(0).size());
+    }
+
+    @Test
+    void putCardThrowsForInvalidIndex() {
+        Board fresh = new Board(new DrawPile());
+
+        assertThrows(BuildPileIndexOutOfRangeException.class,
+                () -> fresh.putCard(-1, new Card(1, Card.CardColor.RED)));
+        assertThrows(BuildPileIndexOutOfRangeException.class,
+                () -> fresh.putCard(Board.BUILD_PILE_COUNT, new Card(1, Card.CardColor.RED)));
+    }
+
+    @Test
+    void drawReturnsNullWhenNoCardsAvailable() {
+        Board fresh = new Board(new DrawPile());
+        fresh.clearDrawPile();
+
+        assertNull(fresh.draw());
+    }
+
+    @Test
+    void drawPileViewIsUnmodifiable() {
+        Board fresh = new Board(new DrawPile());
+        assertThrows(UnsupportedOperationException.class,
+                () -> fresh.getDrawPile().add(new Card(1, Card.CardColor.GREEN)));
     }
 }

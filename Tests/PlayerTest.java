@@ -186,4 +186,20 @@ public class PlayerTest {
 
         assertEquals(1, game.refillHandCallCount);
     }
+
+    @Test
+    void resetForNewRoundClearsHandStockAndDiscards() {
+        Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMoves(true)));
+        hand.draw(new Local.Model.Card(1, Local.Model.Card.CardColor.BLUE));
+        stock.draw(new Local.Model.Card(2, Local.Model.Card.CardColor.RED));
+        p.getDiscardPile(1).discard(new Local.Model.Card(3, Local.Model.Card.CardColor.GREEN));
+
+        p.resetForNewRound();
+
+        assertTrue(hand.isEmpty());
+        assertTrue(stock.isEmpty());
+        for (int i = 1; i <= p.SIZE; i++) {
+            assertTrue(p.getDiscardPile(i).isEmpty());
+        }
+    }
 }

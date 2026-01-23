@@ -22,7 +22,7 @@ public class Game {
     public static final int WINNING_SCORE = 500;
     private static final int ROUND_WIN_POINTS = 25;
     private static final int STOCK_CARD_POINTS = 5;
-    private static final int MAX_ROUNDS = readIntProperty("skipbo.match.rounds", 0);
+    private static final int MAX_ROUNDS = readIntProperty("skipbo.match.rounds", 0); // 0 = no round limit
     private int currentPlayerIndex;
     private List<Player> players;
     private Map<Player, Integer> scores;
@@ -32,7 +32,7 @@ public class Game {
 
     private Board board;
     private long stateVersion;
-    private long progressVersion;
+    private long progressVersion; // bumps on visible gameplay changes
 
     /**
      * Creates a new game with the provided players and starts the first round.
@@ -96,7 +96,7 @@ public class Game {
         Objects.requireNonNull(p, "player");
 
         if (move == null) {
-            return MoveResult.endTurn("Turn ended.");
+            return MoveResult.endTurn("Turn ended."); // no move chosen (ends turn)
         }
 
         try {
@@ -114,7 +114,7 @@ public class Game {
                     throw new IllegalMoveException("Cannot place stock card on build pile " + (b + 1) + ".");
                 }
 
-                if (!board.putCard(b, top)) {
+                if (!board.putCard(b, top)) { // board handles completion/recycle
                     throw new IllegalMoveException("Move rejected by build pile.");
                 }
                 p.getStockPile().playCard();
@@ -147,7 +147,7 @@ public class Game {
                                 throw new IllegalMoveException("Cannot place that card on build pile " + (buildIndex + 1) + ".");
                             }
 
-                            if (!board.putCard(buildIndex, peek)) {
+                            if (!board.putCard(buildIndex, peek)) { // validate + auto-recycle
                                 throw new IllegalMoveException("Move rejected by build pile.");
                             }
                             p.getHand().takeCard(cm.getFromIndex());
@@ -175,7 +175,7 @@ public class Game {
                             throw new IllegalMoveException("Cannot place discard card on build pile " + (buildIndex + 1) + ".");
                         }
 
-                        if (!board.putCard(buildIndex, top)) {
+                        if (!board.putCard(buildIndex, top)) { // validate + auto-recycle
                             throw new IllegalMoveException("Move rejected by build pile.");
                         }
                         dp.takeTop();
@@ -186,7 +186,7 @@ public class Game {
                         throw new InvalidMoveException("Unknown source pile: " + from);
                 }
             }
-        } catch (InvalidMoveException | IllegalMoveException e) {
+        } catch (SkipBoException e) {
             return MoveResult.illegal(e.getMessage());
         } catch (RuntimeException e) {
             return MoveResult.illegal("Move failed: " + e.getMessage());
@@ -239,7 +239,7 @@ public class Game {
      * @param startingPlayer the player to start, or null to start with index 0
      */
     public void startNewRound(Player startingPlayer) {
-        this.board = new Board(new DrawPile());
+        this.board = new Board(new DrawPile()); // fresh shuffled deck every round
         for (Player player : players) {
             player.resetForNewRound();
         }
@@ -413,7 +413,7 @@ public class Game {
      * Deals initial stock and hand cards for a new round.
      */
     private void dealInitialCards() {
-        int cardsToHandout = players.size() <= 4 ? 30 : 20;
+        int cardsToHandout = players.size() <= 4 ? 30 : 20; // official Skip-Bo setup rule
         for (int i = 0; i < cardsToHandout; i++) {
             for (Player player : players) {
                 player.getStockPile().draw(drawCardOrThrow());
@@ -433,12 +433,12 @@ public class Game {
      * @return the points awarded
      */
     private int calculateRoundScore(Player winner) {
-        int points = ROUND_WIN_POINTS;
+        int points = ROUND_WIN_POINTS; // base points for round winner
         for (Player player : players) {
             if (player == winner) {
                 continue;
             }
-            points += player.getStockPile().size() * STOCK_CARD_POINTS;
+            points += player.getStockPile().size() * STOCK_CARD_POINTS; // penalty for others
         }
         return points;
     }
@@ -458,7 +458,7 @@ public class Game {
                 best = player;
             }
         }
-        if (best == null && !players.isEmpty()) {
+        if (best == null && !players.isEmpty()) { // fallback if all piles empty
             return players.get(0);
         }
         return best;
@@ -471,12 +471,12 @@ public class Game {
      * @return the round result
      */
     private RoundResult scoreRound(Player winner) {
-        if (roundScored && lastRoundResult != null) {
+        if (roundScored && lastRoundResult != null) { // avoid double scoring
             return lastRoundResult;
         }
         int points = calculateRoundScore(winner);
         addScore(winner, points);
-        if (!roundScored) {
+        if (!roundScored) { // only count once per round
             completedRounds++;
         }
         roundScored = true;
@@ -525,7 +525,7 @@ public class Game {
      * Marks progress and state versions as changed.
      */
     private void markProgress() {
-        progressVersion++;
+        progressVersion++; // used by UI/network to refresh
         stateVersion++;
     }
 
@@ -533,7 +533,7 @@ public class Game {
      * Marks a state change without progress.
      */
     private void markStateChange() {
-        stateVersion++;
+        stateVersion++; // state changed but no "move progress"
     }
 
     /**
@@ -562,7 +562,7 @@ public class Game {
         if (player.getHand().isEmpty()) {
             throw new IllegalMoveException("Hand is empty.");
         }
-        if (index < 1 || index > player.getHand().size()) {
+        if (index < 1 || index > player.getHand().size()) { // UI uses 1-based indices
             throw new InvalidMoveException("Hand index out of range: " + index);
         }
     }
@@ -575,7 +575,7 @@ public class Game {
      * @throws InvalidMoveException if the index is out of range
      */
     private void validateDiscardIndex(Player player, int index) {
-        if (index < 1 || index > player.SIZE) {
+        if (index < 1 || index > player.SIZE) { // discard piles are 1..4
             throw new InvalidMoveException("Discard pile index out of range: " + index);
         }
     }
@@ -589,11 +589,11 @@ public class Game {
      */
     private static int readIntProperty(String key, int defaultValue) {
         String value = System.getProperty(key);
-        if (value == null || value.isBlank()) {
+        if (value == null || value.isBlank()) { // missing property -> default
             return defaultValue;
         }
         try {
-            return Math.max(0, Integer.parseInt(value.trim()));
+            return Math.max(0, Integer.parseInt(value.trim())); // negative treated as 0
         } catch (NumberFormatException e) {
             return defaultValue;
         }
