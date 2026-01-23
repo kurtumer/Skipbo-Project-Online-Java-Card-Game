@@ -50,9 +50,7 @@ public final class RemoteTuiView {
         }
 
         String statusLine = state.isYourTurn() ? "Your turn." : statusForTurn(currentTurn);
-        if (statusLine != null) {
-            out.println("State: " + statusLine);
-        }
+        out.println("State: " + statusLine);
 
         String lastMove = state.getLastMove();
         if (lastMove != null) {
@@ -61,8 +59,8 @@ public final class RemoteTuiView {
 
         String lastEvent = state.getLastEvent();
         if (lastEvent != null
-                && (lastMove == null || !lastEvent.equals(lastMove))
-                && (statusLine == null || !lastEvent.equals(statusLine))) {
+                && (!lastEvent.equals(lastMove))
+                && (!lastEvent.equals(statusLine))) {
             out.println("Info: " + lastEvent);
         }
 
@@ -255,7 +253,7 @@ public final class RemoteTuiView {
         }
 
         out.println();
-        out.println(sb.toString());
+        out.println(sb);
     }
 
     private static String formatRemoteName(String name) {
@@ -281,44 +279,11 @@ public final class RemoteTuiView {
     private static String[] renderRemoteStockLines(RemoteGameState.PlayerView view) {
         String token = view.stockTop;
         if ((token == null || token.equals("X")) && view.stockCount != null && view.stockCount > 0) {
-            return renderCardLines("??", AnsiColors.GREEN);
+            return TuiRenderUtil.renderCardLines("??", AnsiColors.GREEN);
+            // or with static import: return renderCardLines("??", AnsiColors.GREEN);
         }
         return renderTokenLines(token, AnsiColors.GREEN);
     }
 
-    /**
-     * Local copy of the 2-arg box renderer to avoid depending on util having it.
-     * (Same trick as in LocalTuiView.)
-     */
-    private static String[] renderCardLines(String value, String colorCode) {
-        if (value == null) return renderEmptyCardLines();
-
-        String[] lines = new String[3];
-        int width = 5;
-
-        lines[0] = colorCode +
-                AnsiColors.BOX_TOP_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_TOP_RIGHT +
-                AnsiColors.RESET;
-
-        int padding = (width - 2 - value.length()) / 2;
-        String spacesBefore = " ".repeat(Math.max(0, padding));
-        String spacesAfter = " ".repeat(Math.max(0, width - 2 - padding - value.length()));
-
-        lines[1] = colorCode + AnsiColors.BOX_VERTICAL +
-                spacesBefore +
-                colorCode + value +
-                spacesAfter +
-                AnsiColors.BOX_VERTICAL +
-                AnsiColors.RESET;
-
-        lines[2] = colorCode +
-                AnsiColors.BOX_BOTTOM_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_BOTTOM_RIGHT +
-                AnsiColors.RESET;
-
-        return lines;
-    }
 }
+
