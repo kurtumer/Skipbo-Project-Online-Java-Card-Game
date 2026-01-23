@@ -8,7 +8,8 @@ import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.Player;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiViewAdvanced2;
+import Local.View.LocalTuiView;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +62,7 @@ public class MainAdvanced {
                 boolean shouldRender = progressVersion != lastRenderedProgress
                         || game.getCurrentPlayer() instanceof HumanPlayer;
                 if (shouldRender) {
-                    TuiViewAdvanced2.printBoard(System.out, game);
+                    LocalTuiView.printBoard(System.out, game);
                     lastRenderedProgress = progressVersion;
                 }
                 long progressBefore = game.getProgressVersion();
@@ -70,7 +71,7 @@ public class MainAdvanced {
                 if (progressAfter == progressBefore) {
                     noProgressTurns++;
                     if (noProgressTurns >= maxNoProgressTurns) {
-                        TuiViewAdvanced2.printBoard(System.out, game);
+                        LocalTuiView.printBoard(System.out, game);
                         System.out.println("\nStalemate detected for " + maxNoProgressTurns
                                 + " turns. Ending round.");
                         forcedResult = game.resolveStalemate();

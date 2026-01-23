@@ -3,7 +3,7 @@ package Local.Model.Players;
 import Local.Model.Game;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiViewAdvanced2;
+import Local.View.LocalTuiView;
 
 /**
  * Human player that renders the advanced TUI view.
@@ -28,6 +28,6 @@ public class HumanPlayerAdvanced extends HumanPlayer {
      */
     @Override
     protected void renderBoard(Game game) {
-        TuiViewAdvanced2.printBoard(System.out, game);
+        LocalTuiView.printBoard(System.out, game);
     }
 }

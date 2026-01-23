@@ -5,7 +5,8 @@ import Local.Model.Moves.Moves;
 import Local.Model.piles.DiscardPile;
 import Local.Model.piles.Hand;
 import Local.Model.piles.StockPile;
-import Local.View.TuiViewAdvanced2;
+import Local.View.LocalTuiView;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -167,6 +168,6 @@ public abstract class Player {
      * @param game the current game state
      */
     protected void renderBoard(Game game) {
-        TuiViewAdvanced2.printBoard(System.out, game);
+        LocalTuiView.printBoard(System.out, game);
     }
 }
