@@ -186,7 +186,7 @@ public class Game {
                         throw new InvalidMoveException("Unknown source pile: " + from);
                 }
             }
-        } catch (InvalidMoveException | IllegalMoveException e) {
+        } catch (SkipBoException e) {
             return MoveResult.illegal(e.getMessage());
         } catch (RuntimeException e) {
             return MoveResult.illegal("Move failed: " + e.getMessage());
