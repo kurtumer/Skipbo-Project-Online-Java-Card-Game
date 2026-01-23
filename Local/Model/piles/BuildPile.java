@@ -5,7 +5,9 @@ import Local.Model.exceptions.InvalidPlacementException;
 
 import java.util.Objects;
 
-
+/**
+ * Build pile that accepts cards in ascending order from 1 to 12 (wilds allowed).
+ */
 public class BuildPile extends Pile {
     private final int MAX_SIZE = 12;
 
@@ -26,17 +28,18 @@ public class BuildPile extends Pile {
     }
 
     /**
-     * Copy constructor that creates a deep copy of another BuildPile.
+     * Copy constructor that clones the pile structure.
+     * Card objects are not copied.
      *
      * @param other the build pile to copy
-     *
      */
     public BuildPile(BuildPile other) {super(other);}
 
     /**
-     * Creates a deep copy of this BuildPile.
+     * Creates a structural copy of this BuildPile.
+     * Card objects are not copied.
      *
-     * @return a new BuildPile containing the same cards
+     * @return a new BuildPile containing the same card references
      */
     public BuildPile deepCopy() {
         return new BuildPile(this);

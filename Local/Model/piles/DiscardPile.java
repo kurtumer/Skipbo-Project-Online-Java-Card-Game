@@ -3,6 +3,9 @@ package Local.Model.piles;
 import Local.Model.Card;
 import java.util.Objects;
 
+/**
+ * Discard pile for a single player; only the top card is playable.
+ */
 public class DiscardPile extends Pile {
 
     /**
@@ -27,10 +30,10 @@ public class DiscardPile extends Pile {
     }
 
     /**
-     * Copy constructor that creates a deep copy of another DiscardPile.
+     * Copy constructor that clones the pile structure.
+     * Card objects are not copied.
      *
      * @param other the discard pile to copy
-     *
      */
     public DiscardPile(DiscardPile other) {
         super(other);

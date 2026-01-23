@@ -1,7 +1,7 @@
 package Local.Model.Moves;
 
 /**
- * Represents a single card move between piles.
+ * Represents a single card move between hand/discard piles and build/discard piles.
  * Hand and discard pile indices are 1-based; build pile indices are 0-based.
  */
 public class CardMoves implements Moves {
@@ -13,10 +13,10 @@ public class CardMoves implements Moves {
     /**
      * Constructs a new CardMoves instance describing a card transfer.
      *
-     * @param fromPile  the source pile type (e.g. 'h', 'd', 's')
-     * @param fromIndex the index of the source pile
-     * @param toPile    the destination pile type (e.g. 'b', 'd')
-     * @param toIndex   the index of the destination pile
+     * @param fromPile  the source pile type ('h' for hand, 'd' for discard)
+     * @param fromIndex the 1-based index of the source pile/card
+     * @param toPile    the destination pile type ('b' for build, 'd' for discard)
+     * @param toIndex   the destination index (0-based for build, 1-based for discard)
      */
     public CardMoves(char fromPile, int fromIndex, char toPile, int toIndex){
         this.fromPile = fromPile;
