@@ -6,7 +6,6 @@ import Local.Model.Moves.StockMoves;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.SmartStrategy;
 import Local.View.RemoteTuiView;
-import Local.View.TuiViewAdvanced2;
 
 import protocol.ProtocolCodec;
 import protocol.ProtocolException;
