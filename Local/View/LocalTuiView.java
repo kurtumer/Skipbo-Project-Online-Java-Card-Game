@@ -221,34 +221,6 @@ public final class LocalTuiView {
      * signature mismatch.
      */
     private static String[] renderCardLines(String value, String colorCode) {
-        if (value == null) return renderEmptyCardLines();
-
-        String[] lines = new String[3];
-        int width = 5;
-
-        lines[0] = colorCode +
-                AnsiColors.BOX_TOP_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_TOP_RIGHT +
-                AnsiColors.RESET;
-
-        int padding = (width - 2 - value.length()) / 2;
-        String spacesBefore = " ".repeat(Math.max(0, padding));
-        String spacesAfter = " ".repeat(Math.max(0, width - 2 - padding - value.length()));
-
-        lines[1] = colorCode + AnsiColors.BOX_VERTICAL +
-                spacesBefore +
-                colorCode + value +
-                spacesAfter +
-                AnsiColors.BOX_VERTICAL +
-                AnsiColors.RESET;
-
-        lines[2] = colorCode +
-                AnsiColors.BOX_BOTTOM_LEFT +
-                AnsiColors.BOX_HORIZONTAL.repeat(width - 2) +
-                AnsiColors.BOX_BOTTOM_RIGHT +
-                AnsiColors.RESET;
-
-        return lines;
+        return TuiRenderUtil.renderCardLines(value, colorCode);
     }
 }

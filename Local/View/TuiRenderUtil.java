@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import static java.io.File.separator;
 
 public final class TuiRenderUtil {
     private TuiRenderUtil() { } // prevents instantiation [web:434]
