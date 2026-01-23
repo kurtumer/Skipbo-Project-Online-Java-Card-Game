@@ -208,6 +208,18 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Executes the main bot loop for interacting with the game autonomously.
+     * The bot optionally initializes a game request, continuously checks the
+     * game state, and plays its turn when it is allowed to do so. The loop runs
+     * until the game is finished or the running flag is set to false.
+     *
+     * @param connection The client connection used to interact with the game server.
+     * @param state The remote game state that represents the current state of the game.
+     * @param localName The name of the local bot player.
+     * @param players The number of players for the game. If null, no game request is made.
+     * @param running A flag indicating whether the bot loop should continue running.
+     */
     private static void runBot(ClientConnection connection, RemoteGameState state, String localName,
                                Integer players, AtomicBoolean running) {
         if (players != null) {
@@ -230,15 +242,25 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Plays a single turn for the current Bot in the game, managing moves, synchronization,
+     * and state updates as needed. The method ensures valid gameplay by handling errors,
+     * waiting for updates, and maintaining synchronization with the game server.
+     *
+     * @param connection The client connection used to send and receive messages from the game server.
+     * @param state The remote game state that tracks the current state of the game, used for validation and updates.
+     * @param localName The name of the local player currently taking the turn.
+     */
     private static void playTurn(ClientConnection connection, RemoteGameState state, String localName) {
         if (state.isFinished()) {
             return;
         }
-        syncState(connection, state);
+        syncState(connection, state); //sync bot with server
         while (state.isYourTurn()) {
             long version = state.getVersion();
             String lastEvent = state.getLastEvent();
             Moves move = determineNaiveMove(state, localName);
+            // if no legal move available -> do random discard
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
                     connection.send(end());
@@ -277,6 +299,20 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Processes a player's move command and determines the corresponding action to perform.
+     * Validates the input command, parses necessary details, and sends appropriate messages
+     * to the game server for executing the move. The method supports moves such as playing
+     * cards from the stock, hand, or discard piles, and handles scenarios where input commands
+     * are incomplete or invalid.
+     *
+     * @param connection The client connection used to send game actions to the server.
+     * @param state The current remote game state used for validating the move and checking the game rules.
+     * @param line The input command provided by the player to perform a move.
+     * @param localName The name of the local player issuing the move command.
+     * @return true if the move command was successfully processed and sent; false if the command
+     *         was invalid or could not be executed.
+     */
     private static boolean handleMove(ClientConnection connection, RemoteGameState state,
                                       String line, String localName) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
@@ -537,6 +573,7 @@ public class SkipBoClient {
         }
     }
 
+    /** Prints a help menu outlining the available commands for interacting with the game.*/
     private static void printHelp() {
         System.out.println("Commands:");
         System.out.println("  s <build#>      - play stock top to build pile (1-4)");
