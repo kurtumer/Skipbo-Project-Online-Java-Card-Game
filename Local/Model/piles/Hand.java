@@ -8,7 +8,7 @@ import Local.Model.exceptions.HandIndexOutOfRangeException;
  * Hand of up to five cards for a player.
  */
 public class Hand extends Pile {
-    private final int MAX_SIZE = 5;
+    private final int MAX_SIZE = 5; // Skip-Bo hand size
 
     /**
      * Constructs an empty Hand.
@@ -74,7 +74,7 @@ public class Hand extends Pile {
         if (index1based < 1 || index1based > pile.size()) {
             throw new HandIndexOutOfRangeException("Hand index out of range: " + index1based);
         }
-        return pile.remove(index1based - 1);
+        return pile.remove(index1based - 1); // UI uses 1-based indices
     }
 
     /**
@@ -88,7 +88,7 @@ public class Hand extends Pile {
         if (index1based < 1 || index1based > pile.size()) {
             throw new HandIndexOutOfRangeException("Hand index out of range: " + index1based);
         }
-        return pile.get(index1based - 1);
+        return pile.get(index1based - 1); // UI uses 1-based indices
     }
 
     /**
@@ -98,6 +98,6 @@ public class Hand extends Pile {
      */
     @Override
     public void draw(Card card) {
-        pile.add(card);
+        pile.add(card); // no size check here (caller enforces)
     }
 }

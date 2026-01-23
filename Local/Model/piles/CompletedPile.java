@@ -36,7 +36,7 @@ public class CompletedPile extends Pile {
      */
     @Override
     public void draw(Card card) {
-        addCardOnTop(Objects.requireNonNull(card, "card"));
+        addCardOnTop(Objects.requireNonNull(card, "card")); // no ordering rules here
     }
 
     /**

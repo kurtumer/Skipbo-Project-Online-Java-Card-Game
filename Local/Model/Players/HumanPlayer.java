@@ -16,7 +16,7 @@ import java.util.Scanner;
  */
 public class HumanPlayer extends Player{
 
-    private static final Scanner INPUT = new Scanner(System.in);
+    private static final Scanner INPUT = new Scanner(System.in); // shared stdin scanner
 
     /**
      * Constructs a new HumanPlayer.
@@ -89,7 +89,7 @@ public class HumanPlayer extends Player{
             if (parts.length < 2) return null;
             int buildIdx = parseIndex(parts[1], 1, Board.BUILD_PILE_COUNT);
             if (buildIdx < 0) return null;
-            return new StockMoves('s', buildIdx - 1);
+            return new StockMoves('s', buildIdx - 1); // convert to 0-based build index
         }
 
         // hand <index> build <build>
@@ -102,14 +102,14 @@ public class HumanPlayer extends Player{
                 if (parts.length < 4) return null;
                 int buildIdx = parseIndex(parts[3], 1, Board.BUILD_PILE_COUNT);
                 if (buildIdx < 0) return null;
-                return new CardMoves('h', handIdx, 'b', buildIdx - 1);
+                return new CardMoves('h', handIdx, 'b', buildIdx - 1); // UI is 1-based
             }
 
             if (parts[2].equals("d") || parts[2].equals("discard")) {
                 if (parts.length < 4) return null;
                 int discardIdx = parseIndex(parts[3], 1, SIZE);
                 if (discardIdx < 0) return null;
-                return new CardMoves('h', handIdx, 'd', discardIdx);
+                return new CardMoves('h', handIdx, 'd', discardIdx); // discard piles stay 1-based
             }
         }
 
@@ -124,7 +124,7 @@ public class HumanPlayer extends Player{
                 if (parts.length < 4) return null;
                 int buildIdx = parseIndex(parts[3], 1, Board.BUILD_PILE_COUNT);
                 if (buildIdx < 0) return null;
-                return new CardMoves('d', discardIdx, 'b', buildIdx - 1);
+                return new CardMoves('d', discardIdx, 'b', buildIdx - 1); // build is 0-based
             }
         }
 

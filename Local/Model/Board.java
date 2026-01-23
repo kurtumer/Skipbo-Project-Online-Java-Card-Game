@@ -13,7 +13,7 @@ import java.util.*;
 public class Board {
     public static final int BUILD_PILE_COUNT = 4;
 
-    private final List<BuildPile> buildPiles =  new ArrayList<>();
+    private final List<BuildPile> buildPiles =  new ArrayList<>(); // shared build piles (4 total)
     private final DrawPile drawPile;
     private final CompletedPile completedPile;
 
@@ -51,7 +51,7 @@ public class Board {
      * @return a copied board instance
      */
     public Board deepCopy() {
-        DrawPile drawCopy = drawPile.deepCopy();
+        DrawPile drawCopy = drawPile.deepCopy(); // cards are same refs, but piles are new
         CompletedPile completedCopy = completedPile.deepCopy();
 
         List<BuildPile> buildCopies = new ArrayList<>();
@@ -69,7 +69,7 @@ public class Board {
      * @return the draw pile list (top card is the last element)
      */
     public List<Card> getDrawPile() {
-        return Collections.unmodifiableList(drawPile.getPile());
+        return Collections.unmodifiableList(drawPile.getPile()); // read-only view for UI/tests
     }
 
     /** Clears the draw pile (primarily for tests). */
@@ -91,7 +91,7 @@ public class Board {
 
         bp.placeCard(card);
         if (bp.isComplete()) {
-            recycleBuildPile(bp);
+            recycleBuildPile(bp); // completed build pile goes to recycling pile
         }
         return true;
     }
@@ -131,7 +131,7 @@ public class Board {
      */
     public Card draw() {
         if (drawPile.isEmpty() && !completedPile.isEmpty()) {
-            drawPile.refillFrom(completedPile);
+            drawPile.refillFrom(completedPile); // shuffle completed pile back into draw
         }
         return drawPile.takeTopCard();
     }

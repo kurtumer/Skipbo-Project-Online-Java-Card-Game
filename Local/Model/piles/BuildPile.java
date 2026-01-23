@@ -60,7 +60,7 @@ public class BuildPile extends Pile {
      * @return the expected next card number
      */
     public int expectedNextValue() {
-        return size() + 1;
+        return size() + 1; // build piles start at 1 and grow to 12
     }
 
     /**
@@ -83,7 +83,7 @@ public class BuildPile extends Pile {
         if (isFull()) return false;
 
         int expected = expectedNextValue();
-        return card.isWild() || card.getCardNumber() == expected;
+        return card.isWild() || card.getCardNumber() == expected; // wild = any value
     }
 
     /**

@@ -83,15 +83,16 @@ public abstract class Player {
             Moves move = determineMove(game);
 
             Game.MoveResult result = game.applyMove(move, this);
-            if (!result.isApplied()) {
+            if (!result.isApplied()) { // illegal or end-turn
                 if (result.isEndTurn()) {
-                    game.refillHand(this);
+                    game.refillHand(this); // draw back to 5
                     if (this instanceof HumanPlayer) {
                         renderBoard(game);
                     }
                     break;
                 }
                 if (this instanceof HumanPlayer) {
+                    // players get another try if move was illegal
                     String message = result.getMessage();
                     if (message != null && !message.isBlank()) {
                         System.out.println(message);
@@ -105,7 +106,7 @@ public abstract class Player {
             }
 
             if (result.isEndTurn()) {
-                game.refillHand(this);
+                game.refillHand(this); // end turn: refill then stop
                 if (this instanceof HumanPlayer) {
                     renderBoard(game);
                 }
@@ -120,7 +121,7 @@ public abstract class Player {
             }
 
             if (getHand().isEmpty()) {
-                game.refillHand(this);
+                game.refillHand(this); // auto-refill if you used all hand cards
             }
 
             if (this instanceof HumanPlayer) {

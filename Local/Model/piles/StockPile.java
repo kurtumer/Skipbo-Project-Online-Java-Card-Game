@@ -30,7 +30,7 @@ public class StockPile extends Pile{
      * @return true if the stock pile is empty, false otherwise
      */
     public boolean isCompleted() {
-        return isEmpty();
+        return isEmpty(); // round ends when stock pile hits 0
     }
 
     /**

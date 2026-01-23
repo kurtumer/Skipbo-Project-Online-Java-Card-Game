@@ -46,7 +46,7 @@ public class DiscardPile extends Pile {
      *
      */
     public void discard(Card card) {
-        addCardOnTop(Objects.requireNonNull(card, "card"));
+        addCardOnTop(Objects.requireNonNull(card, "card")); // top card is the only playable one
     }
 
     /**
