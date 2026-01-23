@@ -5,6 +5,7 @@ import Local.Model.Moves.Moves;
 import Local.Model.Moves.StockMoves;
 import Local.Model.Players.NaiveStrategy;
 import Local.Model.Players.SmartStrategy;
+import Local.View.RemoteTuiView;
 import Local.View.TuiViewAdvanced2;
 
 import protocol.ProtocolCodec;
@@ -111,7 +112,7 @@ public class SkipBoClient {
                             System.out.println(update.notice);
                         }
                         if (!botEnabled && update.shouldRender && state.isStarted()) {
-                            TuiViewAdvanced2.printBoard(System.out, state, name);
+                            RemoteTuiView.printBoard(System.out, state, name);
                         }
                     }
                 } catch (IOException ignored) {
@@ -183,7 +184,7 @@ public class SkipBoClient {
                 connection.send(end());
                 state.setLocalEvent("Turn ended. Waiting for next player.");
                 if (state.isStarted()) {
-                    TuiViewAdvanced2.printBoard(System.out, state, localName);
+                    RemoteTuiView.printBoard(System.out, state, localName);
                 }
                 continue;
             }
@@ -399,7 +400,7 @@ public class SkipBoClient {
                 connection.send(end());
                 state.setLocalEvent("Turn ended. Waiting for next player.");
                 if (state.isStarted()) {
-                    TuiViewAdvanced2.printBoard(System.out, state, localName);
+                    RemoteTuiView.printBoard(System.out, state, localName);
                 }
                 return true;
             }
