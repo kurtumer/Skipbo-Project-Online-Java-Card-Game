@@ -320,6 +320,9 @@ public class GameRoom {
         if (player == null || handler == null) {
             return;
         }
+        if (player.getHand().isEmpty() && !game.gameOver()) {
+            game.refillHand(player);
+        }
         String[] cards = handToStrings(player.getHand());
         handler.send(new protocol.server.Hand(cards).transformToProtocolString());
     }

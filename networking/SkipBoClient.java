@@ -85,10 +85,14 @@ public class SkipBoClient {
                 connection.send(game(players));
             }
 
+            java.util.concurrent.atomic.AtomicBoolean deferLocalPlayRender = new java.util.concurrent.atomic.AtomicBoolean(false);
+            java.util.concurrent.atomic.AtomicBoolean awaitTurnRender = new java.util.concurrent.atomic.AtomicBoolean(false);
             Thread reader = new Thread(() -> {
                 try {
                     String line;
                     while ((line = connection.readLine()) != null) {
+                        String[] parts = line.split(java.util.regex.Pattern.quote(protocol.Command.SEPERATOR), -1);
+                        String command = parts.length > 0 ? parts[0].trim().toUpperCase(Locale.ROOT) : "";
                         boolean disconnectNotice = line.startsWith("ERROR" + protocol.Command.SEPERATOR + "103");
                         RemoteGameState.Update update = state.applyMessage(line);
                         if (disconnectNotice && state.isStarted() && state.getPlayers().size() > 1) {
@@ -98,6 +102,34 @@ public class SkipBoClient {
                             System.out.println(update.notice);
                         }
                         if (!botEnabled && update.shouldRender && state.isStarted()) {
+                            if (awaitTurnRender.get()) {
+                                if ("TURN".equals(command) || "WINNER".equals(command) || "ROUND".equals(command)) {
+                                    awaitTurnRender.set(false);
+                                    RemoteTuiView.printBoard(System.out, state, name);
+                                }
+                                continue;
+                            }
+                            if ("PLAY".equals(command)) {
+                                String player = parts.length > 1 ? parts[1].trim() : "";
+                                if (player.equals(name)) {
+                                    String fromToken = parts.length > 2 ? parts[2].trim() : "";
+                                    ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
+                                    if (from != null
+                                            && (from.kind == ProtocolCodec.PositionKind.HAND
+                                            || from.kind == ProtocolCodec.PositionKind.STOCK)) {
+                                        deferLocalPlayRender.set(true);
+                                        continue;
+                                    }
+                                }
+                                RemoteTuiView.printBoard(System.out, state, name);
+                                continue;
+                            }
+
+                            if (deferLocalPlayRender.get()) {
+                                deferLocalPlayRender.set(false);
+                                RemoteTuiView.printBoard(System.out, state, name);
+                                continue;
+                            }
                             RemoteTuiView.printBoard(System.out, state, name);
                         }
                     }
@@ -113,7 +145,7 @@ public class SkipBoClient {
             if (botEnabled) {
                 runBot(connection, state, name, players, running);
             } else {
-                runHuman(connection, state, name, running);
+                runHuman(connection, state, name, running, awaitTurnRender);
             }
         } catch (IOException e) {
             System.out.println("Connection error: " + e.getMessage());
@@ -132,7 +164,8 @@ public class SkipBoClient {
      *             external control to terminate the loop, effectively stopping gameplay interaction.
      */
     private static void runHuman(ClientConnection connection, RemoteGameState state,
-                                 String localName, AtomicBoolean running) {
+                                 String localName, AtomicBoolean running,
+                                 java.util.concurrent.atomic.AtomicBoolean awaitTurnRender) {
         printHelp();
         Scanner scanner = new Scanner(System.in);
         while (running.get()) {
@@ -179,10 +212,8 @@ public class SkipBoClient {
             }
             if (lower.equals("end")) {
                 connection.send(end());
+                awaitTurnRender.set(true);
                 state.setLocalEvent("Turn ended. Waiting for next player.");
-                if (state.isStarted()) {
-                    RemoteTuiView.printBoard(System.out, state, localName);
-                }
                 continue;
             }
             if (lower.startsWith("game")) {
@@ -202,7 +233,7 @@ public class SkipBoClient {
                 continue;
             }
 
-            if (!handleMove(connection, state, line, localName)) {
+            if (!handleMove(connection, state, line, localName, awaitTurnRender)) {
                 System.out.println("Invalid command. Type 'help' for options.");
             }
         }
@@ -314,13 +345,14 @@ public class SkipBoClient {
      *         was invalid or could not be executed.
      */
     private static boolean handleMove(ClientConnection connection, RemoteGameState state,
-                                      String line, String localName) {
+                                      String line, String localName,
+                                      java.util.concurrent.atomic.AtomicBoolean awaitTurnRender) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
             return false;
         }
 
-        if (parts[0].equals("s") || parts[0].equals("stock")) {
+        if (parts[0].equals("s")) {
             if (parts.length < 2) {
                 return false;
             }
@@ -337,7 +369,7 @@ public class SkipBoClient {
             return true;
         }
 
-        if (parts[0].equals("h") || parts[0].equals("hand")) {
+        if (parts[0].equals("h")) {
             if (parts.length < 3) {
                 return false;
             }
@@ -353,7 +385,7 @@ public class SkipBoClient {
             }
             HandPosition from = new HandPosition(card);
 
-            if (parts[2].equals("b") || parts[2].equals("build")) {
+            if (parts[2].equals("b")) {
                 if (parts.length < 4) {
                     return false;
                 }
@@ -369,7 +401,7 @@ public class SkipBoClient {
                 return true;
             }
 
-            if (parts[2].equals("d") || parts[2].equals("discard")) {
+            if (parts[2].equals("d")) {
                 if (parts.length < 4) {
                     return false;
                 }
@@ -383,15 +415,13 @@ public class SkipBoClient {
                 );
                 connection.send(play(from, to));
                 connection.send(end());
+                awaitTurnRender.set(true);
                 state.setLocalEvent("Turn ended. Waiting for next player.");
-                if (state.isStarted()) {
-                    RemoteTuiView.printBoard(System.out, state, localName);
-                }
                 return true;
             }
         }
 
-        if (parts[0].equals("d") || parts[0].equals("discard")) {
+        if (parts[0].equals("d")) {
             if (parts.length < 3) {
                 return false;
             }
@@ -399,7 +429,7 @@ public class SkipBoClient {
             if (discardIdx == null) {
                 return false;
             }
-            if (parts[2].equals("b") || parts[2].equals("build")) {
+            if (parts[2].equals("b")) {
                 if (parts.length < 4) {
                     return false;
                 }
@@ -419,10 +449,20 @@ public class SkipBoClient {
                 return true;
             }
         }
-
         return false;
     }
 
+    /**
+     * Sends a Bots move to the game server and returns whether the move was successfully processed.
+     * The method prepares and determines the appropriate game action based on the type of move (stock pile,
+     * hand pile, or discard pile) and executes the corresponding server interaction. Validations are performed
+     * to ensure the move adheres to the game rules.
+     *
+     * @param connection The client connection used to communicate with the game server.
+     * @param state The current remote game state, which is used for validating and managing the move.
+     * @param move The move to be executed, specifying the origin and destination piles.
+     * @return true if the move was successfully processed and sent; false if the move was invalid or could not be executed.
+     */
     private static boolean sendMove(ClientConnection connection, RemoteGameState state, Moves move) {
         if (move instanceof StockMoves sm) {
             StockPilePosition from = new StockPilePosition();
