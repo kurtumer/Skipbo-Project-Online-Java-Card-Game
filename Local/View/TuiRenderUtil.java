@@ -7,7 +7,11 @@ import java.util.regex.Pattern;
 
 
 public final class TuiRenderUtil {
-    private TuiRenderUtil() { } // prevents instantiation [web:434]
+
+    public static final int DIVIDER_WIDTH = 80;
+
+
+    private TuiRenderUtil() { }
 
     public static void clearScreen(PrintStream out) {
         out.print("\033[2J\033[H");
@@ -134,7 +138,7 @@ public final class TuiRenderUtil {
         return " ".repeat(prefix == null ? 0 : prefix.length());
     }
 
-    public static void printBlocksWrapped(PrintStream out, java.util.List<String[]> blocks, int maxCols, String separator) {
+    public static void printBlocksWrapped(PrintStream out, List<String[]> blocks, int maxCols, String separator) {
         if (blocks == null || blocks.isEmpty()) return;
 
         maxCols = Math.max(1, maxCols);

@@ -10,7 +10,6 @@ import static Local.View.TuiRenderUtil.*;
 
 public final class RemoteTuiView {
 
-    private static final int DIVIDER_WIDTH = 80;
 
     private RemoteTuiView() { }
 

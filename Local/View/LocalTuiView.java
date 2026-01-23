@@ -11,14 +11,10 @@ import Local.Model.piles.StockPile;
 
 import java.io.PrintStream;
 
-import static Local.View.TuiRenderUtil.clearScreen;
-import static Local.View.TuiRenderUtil.indent;
-import static Local.View.TuiRenderUtil.printCardsSideBySide;
-import static Local.View.TuiRenderUtil.renderDrawPileLines;
-import static Local.View.TuiRenderUtil.renderEmptyCardLines;
+import static Local.View.TuiRenderUtil.*;
 
 public final class LocalTuiView {
-    private static final int DIVIDER_WIDTH = 80;
+
 
     private LocalTuiView() { }
 
