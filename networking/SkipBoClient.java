@@ -120,6 +120,17 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Executes the main loop for a human player's gameplay interaction
+     * Handles user commands and routes them to the game server or performs local actions
+     *
+     * @param connection The client connection used to send commands to the game server
+     * @param state The remote game state, which represents the current state of the game and is used to
+     *            validate actions and manage updates
+     * @param localName The name of the local player
+     * @param running A flag indicating whether the game loop should continue running. This allows
+     *             external control to terminate the loop, effectively stopping gameplay interaction.
+     */
     private static void runHuman(ClientConnection connection, RemoteGameState state,
                                  String localName, AtomicBoolean running) {
         printHelp();
