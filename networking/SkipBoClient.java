@@ -27,6 +27,7 @@ import java.net.SocketException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 public class SkipBoClient {
 
@@ -83,13 +84,13 @@ public class SkipBoClient {
                 connection.send(game(players));
             }
 
-            java.util.concurrent.atomic.AtomicBoolean deferLocalPlayRender = new java.util.concurrent.atomic.AtomicBoolean(false);
-            java.util.concurrent.atomic.AtomicBoolean awaitTurnRender = new java.util.concurrent.atomic.AtomicBoolean(false);
+            AtomicBoolean deferLocalPlayRender = new AtomicBoolean(false);
+            AtomicBoolean awaitTurnRender = new AtomicBoolean(false);
             Thread reader = new Thread(() -> {
                 try {
                     String line;
                     while ((line = connection.readLine()) != null) {
-                        String[] parts = line.split(java.util.regex.Pattern.quote(protocol.Command.SEPERATOR), -1);
+                        String[] parts = line.split(Pattern.quote(protocol.Command.SEPERATOR), -1);
                         String command = parts.length > 0 ? parts[0].trim().toUpperCase(Locale.ROOT) : "";
                         boolean disconnectNotice = line.startsWith("ERROR" + protocol.Command.SEPERATOR + "103");
                         RemoteGameState.Update update = state.applyMessage(line);
@@ -163,7 +164,7 @@ public class SkipBoClient {
      */
     private static void runHuman(ClientConnection connection, RemoteGameState state,
                                  String localName, AtomicBoolean running,
-                                 java.util.concurrent.atomic.AtomicBoolean awaitTurnRender) {
+                                 AtomicBoolean awaitTurnRender) {
         printHelp();
         Scanner scanner = new Scanner(System.in);
         while (running.get()) {

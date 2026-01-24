@@ -323,6 +323,16 @@ public class ServerState {
         }
     }
 
+
+    /**
+     * Starts a new game room when enough human players are connected and the total player count
+     * (humans + bots) has been specified. The method is safe to call repeatedly; it only starts
+     * a room once and leaves if a game is already running or requirements are not met.
+     *
+     * <p>This method takes a synchronized snapshot of the current join order to choose the first
+     * {@code requiredHumans} handlers, then clears disconnect flags and launches the room in a
+     * dedicated daemon thread outside the lock.</p>
+     */
     private void maybeStartGame() {
         GameRoom roomToStart = null;
         List<ClientHandler> handlersSnapshot = null;
