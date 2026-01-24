@@ -1,16 +1,16 @@
 package networking;
 
-import Local.Model.Card;
-import Local.Model.Game;
-import Local.Model.Moves.CardMoves;
-import Local.Model.Moves.Moves;
-import Local.Model.Moves.StockMoves;
-import Local.Model.Players.ComputerPlayer;
-import Local.Model.Players.NaiveStrategy;
-import Local.Model.Players.Player;
-import Local.Model.piles.BuildPile;
-import Local.Model.piles.Hand;
-import Local.Model.piles.StockPile;
+import local.model.Card;
+import local.model.Game;
+import local.model.moves.CardMoves;
+import local.model.moves.Moves;
+import local.model.moves.StockMoves;
+import local.model.players.ComputerPlayer;
+import local.model.players.NaiveStrategy;
+import local.model.players.Player;
+import local.model.piles.BuildPile;
+import local.model.piles.Hand;
+import local.model.piles.StockPile;
 
 import protocol.ProtocolCodec;
 import protocol.ProtocolException;
