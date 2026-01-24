@@ -117,6 +117,19 @@ public class ServerState {
         room.handleCommand(handler, command, parts);
     }
 
+    /**
+     * Handles a "HELLO" command from a client to join the server. This method validates the player's name
+     * and features, checks for various constraints such as duplicate names and room capacity, and adds the
+     * player to the server's state upon successful validation. If any validation fails, the appropriate error
+     * message is sent back to the client.
+     *
+     * @param handler The {@code ClientHandler} instance representing the client sending the "HELLO" command.
+     *                This object is used to send responses or errors to the client and manage client state.
+     * @param parts An array of command parameters sent by the client. The array is expected to include the
+     *              player's name and optional feature string, adhering to the protocol's format.
+     * @return {@code true} if the client is successfully added to the server; {@code false} if the command
+     *         fails validation or is otherwise not allowed.
+     */
     public boolean handleHello(ClientHandler handler, String[] parts) {
         String name = parts.length > 1 ? parts[1].trim() : "";
         String featureRaw = parts.length > 2 ? parts[2].trim() : "";
@@ -161,6 +174,19 @@ public class ServerState {
         return true;
     }
 
+    /**
+     * Handles a game join request from a client. This method validates the request parameters
+     * such as the number of requested players, ensures that the request complies with server rules,
+     * checks the current game state, and determines if the request can be accepted. If valid, it
+     * informs the client and potentially starts the game. If invalid, appropriate error messages
+     * are sent to the client.
+     *
+     * @param handler The {@code ClientHandler} instance representing the client that sent
+     *                the game join request. It is used for sending responses back to the client.
+     * @param parts   An array of command parameters included in the request. The second element
+     *                (if present) is expected to specify the number of players requested for
+     *                the game. It is validated to ensure it conforms to server settings.
+     */
     public void handleGameRequest(ClientHandler handler, String[] parts) {
         int requested;
         try {
@@ -211,6 +237,15 @@ public class ServerState {
         }
     }
 
+    /**
+     * Broadcasts a message to all connected clients except the sender.
+     * This method retrieves a snapshot of the currently connected clients
+     * to avoid issues with concurrent modifications while iterating through the list.
+     *
+     * @param sender  The {@code ClientHandler} instance representing the client
+     *                sending the message. This client will be excluded from receiving the broadcast.
+     * @param message The message to be broadcast to all other clients.
+     */
     private void broadcastToOthers(ClientHandler sender, String message) {
         List<ClientHandler> snapshot;
         synchronized (this) {
@@ -228,6 +263,16 @@ public class ServerState {
         return gameRoom;
     }
 
+    /**
+     * Handles the disconnection of a client from the server. This involves removing
+     * the client from the server's internal tracking structures, updating the list
+     * of connected players, and notifying the game room (if any) about the player's
+     * disconnection. If the client is not found, the method exits without further action.
+     *
+     * @param handler The {@code ClientHandler} instance representing the disconnected client.
+     *                This object is used to identify and remove the client from the server's
+     *                internal state and to perform any necessary cleanup.
+     */
     public void handleDisconnect(ClientHandler handler) {
         String name;
         synchronized (this) {
@@ -245,6 +290,15 @@ public class ServerState {
         }
     }
 
+    /**
+     * Ends the current game room session by clearing the associated server state.
+     * This method synchronizes access to ensure thread safety while modifying
+     * shared resources related to the game room state.
+     *
+     * After this method is invoked, the game room and expected players state
+     * are set to {@code null}, effectively marking the end of the room lifecycle
+     * in the server.
+     */
     public void endRoom() {
         synchronized (this) {
             gameRoom = null;
@@ -252,6 +306,13 @@ public class ServerState {
         }
     }
 
+    /**
+     * Broadcasts a message to all connected clients.
+     * This method takes a synchronized snapshot of the current client list
+     * to avoid concurrent modification issues during iteration.
+     *
+     * @param message The message to be broadcast to all connected clients.
+     */
     public void broadcast(String message) {
         List<ClientHandler> snapshot;
         synchronized (this) {
