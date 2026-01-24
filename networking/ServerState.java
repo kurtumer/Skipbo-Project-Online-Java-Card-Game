@@ -26,6 +26,14 @@ public class ServerState {
     private final int botCount;
     private GameRoom gameRoom;
 
+    /**
+     * Constructor for the ServerState class.
+     * Initializes the server state with a specified number of expected players and bot count.
+     * Also checks if the game can be started immediately based on the provided player and bot details.
+     *
+     * @param expectedPlayers the number of players expected to join the game; can be null if unspecified
+     * @param botCount the number of bot players to be used in the game; must be 0 or greater
+     */
     public ServerState(Integer expectedPlayers, int botCount) {
         this.expectedPlayers = expectedPlayers;
         this.botCount = Math.max(0, botCount);
@@ -34,6 +42,18 @@ public class ServerState {
         }
     }
 
+    /**
+     * Routes a command line received from a client to the appropriate handling logic,
+     * based on the command contained in the line. The method processes the command,
+     * validates it, and executes the corresponding actions or sends appropriate error
+     * responses if the command is invalid or not allowed in the current state.
+     *
+     * @param handler The {@code ClientHandler} instance representing the client sending the command.
+     *                This object provides information about the client and methods to send responses
+     *                back to it.
+     * @param line The command line sent by the client, which is expected to follow a predefined
+     *             protocol format. The line is parsed to determine the command and its parameters.
+     */
     public void routeLine(ClientHandler handler, String line) {
         String[] parts = line.split(Pattern.quote(Command.SEPERATOR), -1);
         if (parts.length == 0) {
