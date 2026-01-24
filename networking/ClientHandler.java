@@ -188,7 +188,6 @@ public class ClientHandler implements Runnable {
         state.routeLine(this, line);
     }
 
-
     /**
      * Logs one inbound/outbound protocol line if server logging is enabled.
      * Logging is controlled via the JVM system property skipbo.server.log.
