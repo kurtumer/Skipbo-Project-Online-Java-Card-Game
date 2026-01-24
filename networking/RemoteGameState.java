@@ -59,10 +59,21 @@ public class RemoteGameState {
     private boolean handSynced;
     private boolean turnSynced;
 
+    /**
+     * Constructor for the RemoteGameState class.
+     *
+     * @param localPlayer The name of the local player in the game.
+     */
     public RemoteGameState(String localPlayer) {
         this(localPlayer, false);
     }
 
+    /**
+     * Constructor for the RemoteGameState class.
+     *
+     * @param localPlayer        The name of the local player in the game.
+     * @param assumeStockCounts  A boolean indicating whether stock counts should be assumed.
+     */
     public RemoteGameState(String localPlayer, boolean assumeStockCounts) {
         this.localPlayer = localPlayer;
         this.assumeStockCounts = assumeStockCounts;
@@ -70,11 +81,22 @@ public class RemoteGameState {
         Arrays.fill(buildCounts, 0);
     }
 
+    /**
+     * Applies a single server message to the local cached state.
+     * This method is synchronized to keep state updates atomic across threads.
+     *
+     * @param line raw protocol line from the server
+     * @return an {@link Update} describing whether a re-render is needed and any user-facing notice
+     */
     public synchronized Update applyMessage(String line) {
+        if (line == null) {
+            return new Update(false, null);
+        }
         String[] parts = line.split(SEP, -1);
         if (parts.length == 0) {
             return new Update(false, null);
         }
+        // Normalize command token for consistent handling.
         String command = parts[0].trim().toUpperCase(Locale.ROOT);
         boolean changed = false;
         String notice = null;
@@ -141,12 +163,14 @@ public class RemoteGameState {
                 if (errorChanged) {
                     version++;
                 }
+                // Errors can be informational; update version only when state is changed.
                 return buildUpdate(errorChanged, notice);
             }
             default -> {
                 return new Update(false, null);
             }
         }
+        // Version increments only when state mutations occurred.
         if (changed) {
             version++;
         }
@@ -181,6 +205,12 @@ public class RemoteGameState {
         lastEvent = event;
     }
 
+    /**
+     * Determines if it is the local player's turn in the game.
+     *
+     * @return true if the game is not finished, the local player is set, and the local player
+     *         matches the player whose turn it currently is; otherwise, false.
+     */
     public synchronized boolean isYourTurn() {
         return !finished && localPlayer != null && localPlayer.equals(currentTurn);
     }
@@ -193,11 +223,26 @@ public class RemoteGameState {
         return version;
     }
 
+    /**
+     * Retrieves the score of a player by their name.
+     * If the player does not exist in the game state, a default score of 0 is returned.
+     *
+     * @param name the name of the player whose score is to be retrieved
+     * @return the score of the specified player, or 0 if the player is not found
+     */
     public synchronized Integer getScore(String name) {
         PlayerState state = playerStates.get(name);
         return state == null ? 0 : state.score;
     }
 
+    /**
+     * Retrieves the discard stacks for a specified player by their name.
+     * If the player does not exist in the current game state, an empty list is returned.
+     *
+     * @param name the name of the player whose discard stacks are to be retrieved
+     * @return a list of lists representing the discard stacks of the specified player,
+     *         where each inner list is a copy of the respective discard stack
+     */
     public synchronized List<List<String>> getDiscardStacks(String name) {
         PlayerState state = playerStates.get(name);
         List<List<String>> stacks = new ArrayList<>();
