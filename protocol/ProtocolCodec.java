@@ -8,7 +8,15 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Shared protocol parsing/validation helpers to keep client/server aligned.
+ * Shared encoder/decoder for the Skip-Bo wire protocol.
+ *
+ * <p>This class centralizes parsing and validation of player names, feature flags,
+ * card tokens, and position tokens so the client and server always interpret
+ * messages the same way.</p>
+ *
+ * <p>Keeping these rules in one place avoids duplicate parsing logic, prevents
+ * subtle protocol drift between client and server, and makes it easier to update
+ * the protocol without touching every caller.</p>
  */
 public final class ProtocolCodec {
     private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,30}$");
