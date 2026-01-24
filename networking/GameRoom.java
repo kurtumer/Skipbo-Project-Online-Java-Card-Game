@@ -213,7 +213,7 @@ public class GameRoom {
             toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
         }
 
-        if (move == null || fromPosition == null || toPosition == null) {
+        if (move == null) {
             handler.sendError(ErrorCode.INVALID_MOVE);
             return;
         }
@@ -506,21 +506,17 @@ public class GameRoom {
     }
 
     private synchronized void playBotTurn(ComputerPlayer bot) {
-        boolean turnOver = false;
-        while (!turnOver && !game.gameOver()) {
+        while (!game.gameOver()) {
             Moves move = bot.determineMove(game);
             if (move == null) {
-                turnOver = true;
                 break;
             }
             MoveTokens tokens = buildMoveTokens(bot, move);
             if (tokens == null) {
-                turnOver = true;
                 break;
             }
             Game.MoveResult result = game.applyMove(move, bot);
             if (!result.isApplied()) {
-                turnOver = true;
                 break;
             }
 
@@ -536,7 +532,6 @@ public class GameRoom {
 
             if (result.isEndTurn()) {
                 game.refillHand(bot);
-                turnOver = true;
                 break;
             }
 
@@ -638,7 +633,7 @@ public class GameRoom {
             return null;
         }
         if (card.isWild()) {
-            return new protocol.common.Card((Integer) null);
+            return new protocol.common.Card( null);
         }
         try {
             return new protocol.common.Card(card.getCardNumber());
