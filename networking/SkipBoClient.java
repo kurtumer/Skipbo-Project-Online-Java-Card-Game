@@ -118,13 +118,18 @@ public class SkipBoClient {
             // Reader thread applies server updates and triggers rendering.
             AtomicBoolean deferLocalPlayRender = new AtomicBoolean(false);
             AtomicBoolean awaitTurnRender = new AtomicBoolean(false);
+            // Background reader keeps state in sync and drives rendering.
             Thread reader = new Thread(() -> {
                 try {
+                    // Read lines until the server closes the connection.
                     String line;
                     while ((line = connection.readLine()) != null) {
+                        // Split command for lightweight routing (render decisions use it).
                         String[] parts = line.split(Pattern.quote(protocol.Command.SEPERATOR), -1);
                         String command = parts.length > 0 ? parts[0].trim().toUpperCase(Locale.ROOT) : "";
+                        // Special-case disconnect to force a table refresh if the match continues.
                         boolean disconnectNotice = line.startsWith("ERROR" + protocol.Command.SEPERATOR + "103");
+                        // Apply message to cached state.
                         RemoteGameState.Update update = state.applyMessage(line);
                         if (disconnectNotice && state.isStarted() && state.getPlayers().size() > 1) {
                             connection.send(table());
@@ -133,6 +138,7 @@ public class SkipBoClient {
                             System.out.println(update.notice);
                         }
                         if (!botEnabled && update.shouldRender && state.isStarted()) {
+                            // Delay render until TURN/WINNER/ROUND after local END.
                             if (awaitTurnRender.get()) {
                                 if ("TURN".equals(command) || "WINNER".equals(command) || "ROUND".equals(command)) {
                                     awaitTurnRender.set(false);
@@ -140,6 +146,7 @@ public class SkipBoClient {
                                 }
                                 continue;
                             }
+                            // Defer render for local plays from hand/stock to avoid double draw.
                             if ("PLAY".equals(command)) {
                                 String player = parts.length > 1 ? parts[1].trim() : "";
                                 if (player.equals(name)) {
@@ -157,6 +164,7 @@ public class SkipBoClient {
                             }
 
                             if (deferLocalPlayRender.get()) {
+                                // Render once after the follow-up server update arrives.
                                 deferLocalPlayRender.set(false);
                                 RemoteTuiView.printBoard(System.out, state, name);
                                 continue;

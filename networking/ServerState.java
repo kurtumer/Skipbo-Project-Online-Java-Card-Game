@@ -27,11 +27,17 @@ import java.util.regex.Pattern;
  * </p>
  */
 public class ServerState {
+    // Connected clients indexed by player name.
     private final Map<String, ClientHandler> clientsByName = new HashMap<>();
+    // Reverse lookup from handler to player name.
     private final Map<ClientHandler, String> namesByHandler = new HashMap<>();
+    // Join order used to choose who enters a game first.
     private final List<ClientHandler> joinOrder = new ArrayList<>();
+    // Total players requested (humans + bots); null until specified.
     private Integer expectedPlayers;
+    // Number of bot seats configured for the server.
     private final int botCount;
+    // Active game room, if a match is running.
     private GameRoom gameRoom;
 
     /**

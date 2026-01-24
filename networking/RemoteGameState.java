@@ -36,35 +36,70 @@ import java.util.regex.Pattern;
  * </p>
  */
 public class RemoteGameState {
+    // Number of piles for building in the game
     public static final int BUILD_PILES = 4;
+
+    // Number of piles for discarding in the game
     public static final int DISCARD_PILES = 4;
 
+    // Regular expression for separating commands
     private static final String SEP = Pattern.quote(Command.SEPERATOR);
+
+    // Regular expression for separating list elements
     private static final String LIST = Pattern.quote(Command.LIST_SEPERATOR);
+
+    // Regular expression for separating values
     private static final String VALUE = Pattern.quote(Command.VALUE_SEPERATOR);
 
+    // Name of the local player
     private final String localPlayer;
+
+    // Indicates whether to assume stock counts are available
     private final boolean assumeStockCounts;
 
-    private boolean started;
-    private boolean queued;
-    private boolean finished;
-    private boolean syncing;
+    // Game state flags
+    private boolean started; // Whether the game has started
+    private boolean queued;  // Whether the game is queued
+    private boolean finished; // Whether the game has ended
+    private boolean syncing;  // Whether syncing is in progress
 
+    // List of all players in the game
     private final List<String> players = new ArrayList<>();
+
+    // State of each player, keyed by player name
     private final Map<String, PlayerState> playerStates = new HashMap<>();
+
+    // Cards in the local player's hand
     private final List<String> hand = new ArrayList<>();
+
+    // Build pile counts, one for each pile
     private final int[] buildCounts = new int[BUILD_PILES];
+
+    // Top cards of each build pile
     private final String[] buildTops = new String[BUILD_PILES];
 
+    // The player whose turn it currently is
     private String currentTurn;
+
+    // The last move made in the game
     private String lastMove;
+
+    // The last significant event in the game
     private String lastEvent;
+
+    // Version of the game state
     private long version;
 
+    // Number of stock syncs expected
     private int expectedStockSync;
+
+    // Set of players who have synced their stocks
     private final Set<String> stockSynced = new HashSet<>();
+
+    // Sync state for the local player's hand
     private boolean handSynced;
+
+    // Sync state for the current turn
     private boolean turnSynced;
 
     /**
