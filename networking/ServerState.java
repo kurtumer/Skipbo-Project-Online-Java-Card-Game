@@ -18,6 +18,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+/**
+ * Owns the server-side lobby and connection state.
+ * <p>
+ * It validates incoming commands, tracks connected clients and their names, and
+ * starts a {@link GameRoom} when the required number of human players are present.
+ * The server supports bots by reducing the required human count accordingly.
+ * </p>
+ */
 public class ServerState {
     private final Map<String, ClientHandler> clientsByName = new HashMap<>();
     private final Map<ClientHandler, String> namesByHandler = new HashMap<>();
@@ -358,5 +366,4 @@ public class ServerState {
             runner.start();
         }
     }
-
 }

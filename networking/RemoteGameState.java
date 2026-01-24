@@ -27,6 +27,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Client-side cached view of the game state, reconstructed from server messages.
+ * <p>
+ * The state is updated by {@link #applyMessage(String)}, which parses protocol lines
+ * and maintains derived information used for rendering and bot decisions. The class
+ * also tracks synchronization progress during initial state hydration.
+ * </p>
+ */
 public class RemoteGameState {
     public static final int BUILD_PILES = 4;
     public static final int DISCARD_PILES = 4;
