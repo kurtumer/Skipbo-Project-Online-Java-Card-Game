@@ -24,9 +24,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
-import java.util.List;
-import java.util.Locale;
-import java.util.Scanner;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -356,7 +354,7 @@ public class SkipBoClient {
             if (parts.length < 2) {
                 return false;
             }
-            Integer buildIdx = parseIndex(parts[1], 1, RemoteGameState.BUILD_PILES);
+            Integer buildIdx = parseIndex(parts[1], RemoteGameState.BUILD_PILES);
             if (buildIdx == null) {
                 return false;
             }
@@ -374,7 +372,7 @@ public class SkipBoClient {
                 return false;
             }
             List<String> hand = state.getHand();
-            Integer handIdx = parseIndex(parts[1], 1, hand.size());
+            Integer handIdx = parseIndex(parts[1], hand.size());
             if (handIdx == null) {
                 return false;
             }
@@ -389,7 +387,7 @@ public class SkipBoClient {
                 if (parts.length < 4) {
                     return false;
                 }
-                Integer buildIdx = parseIndex(parts[3], 1, RemoteGameState.BUILD_PILES);
+                Integer buildIdx = parseIndex(parts[3], RemoteGameState.BUILD_PILES);
                 if (buildIdx == null) {
                     return false;
                 }
@@ -405,7 +403,7 @@ public class SkipBoClient {
                 if (parts.length < 4) {
                     return false;
                 }
-                Integer discardIdx = parseIndex(parts[3], 1, RemoteGameState.DISCARD_PILES);
+                Integer discardIdx = parseIndex(parts[3], RemoteGameState.DISCARD_PILES);
                 if (discardIdx == null) {
                     return false;
                 }
@@ -425,7 +423,7 @@ public class SkipBoClient {
             if (parts.length < 3) {
                 return false;
             }
-            Integer discardIdx = parseIndex(parts[1], 1, RemoteGameState.DISCARD_PILES);
+            Integer discardIdx = parseIndex(parts[1], RemoteGameState.DISCARD_PILES);
             if (discardIdx == null) {
                 return false;
             }
@@ -433,7 +431,7 @@ public class SkipBoClient {
                 if (parts.length < 4) {
                     return false;
                 }
-                Integer buildIdx = parseIndex(parts[3], 1, RemoteGameState.BUILD_PILES);
+                Integer buildIdx = parseIndex(parts[3], RemoteGameState.BUILD_PILES);
                 if (buildIdx == null) {
                     return false;
                 }
@@ -518,6 +516,15 @@ public class SkipBoClient {
         return false;
     }
 
+    /**
+     * Waits for the game state to be updated while ensuring that the current player's turn is monitored.
+     * If a new event with an error is detected or the thread is interrupted, the method will terminate.
+     *
+     * @param state The remote game state which represents the current state of the game and tracks changes;
+     * @param version The version number of the game state to compare against for updates;
+     * @param lastEvent The last recorded event to monitor for changes or new error events;
+     * @return true if an error event is detected or the thread is interrupted; false otherwise.
+     */
     private static boolean waitForUpdate(RemoteGameState state, long version, String lastEvent) {
         while (state.getVersion() == version && state.isYourTurn()) {
             String event = state.getLastEvent();
@@ -534,6 +541,16 @@ public class SkipBoClient {
         return false;
     }
 
+    /**
+     * Selects a random card from the player's hand and sends a discard action to the game server.
+     * The method chooses a random card from the hand, determines a random discard pile,
+     * and sends the discard move if valid. If the hand is empty or the card is invalid, the action fails.
+     *
+     * @param connection The client connection used to send the discard action to the game server;
+     * @param state The current remote game state, used to access the player's hand and validate moves;
+     * @return true if a valid discard action was successfully sent; false if the hand is empty
+     *         or the card could not be parsed and the action failed.
+     */
     private static boolean sendRandomDiscard(ClientConnection connection, RemoteGameState state) {
         List<String> hand = state.getHand();
         if (hand.isEmpty()) {
@@ -554,6 +571,15 @@ public class SkipBoClient {
         return true;
     }
 
+    /**
+     * Attempts to request a game if the current game state is neither started nor queued within
+     * a specified time frame. If the game state remains unchanged after the deadline, a game
+     * request is sent to the server.
+     *
+     * @param connection The client connection used to send the game request to the server;
+     * @param state The remote game state used to determine if the game has started or is queued;
+     * @param players The number of players for the requested game.
+     */
     private static void maybeRequestGame(ClientConnection connection, RemoteGameState state, int players) {
         long deadline = System.currentTimeMillis() + 800L;
         while (System.currentTimeMillis() < deadline) {
@@ -572,6 +598,15 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Synchronizes the current game state with the client connection to update the player's
+     * view of the game. This method sends the current table and hand state to the client
+     * and waits for any updates to ensure consistency.
+     *
+     * @param connection The client connection used to send game state updates;
+     * @param state The remote game state representing the current state of the game,
+     *              including version and event tracking.
+     */
     private static void syncState(ClientConnection connection, RemoteGameState state) {
         long version = state.getVersion();
         String lastEvent = state.getLastEvent();
@@ -580,11 +615,21 @@ public class SkipBoClient {
         waitForUpdate(state, version, lastEvent);
     }
 
-    private static Integer parseIndex(String token, int min, int max) {
+    /**
+     * Parses a given string token into an integer and validates it against specified minimum
+     * and maximum bounds. If the token is not a valid integer or falls outside the range,
+     * a message will be printed, and null is returned.
+     *
+     * @param token The string to be parsed as an integer;
+     * @param max   The maximum allowable value for the parsed integer;
+     * @return The parsed integer if valid; null if the input is not a valid integer or does
+     * not fall within the specified range.
+     */
+    private static Integer parseIndex(String token, int max) {
         try {
             int value = Integer.parseInt(token);
-            if (value < min || value > max) {
-                System.out.printf("Index must be between %d and %d.%n", min, max);
+            if (value < 1 || value > max) {
+                System.out.printf("Index must be between %d and %d.%n", 1, max);
                 return null;
             }
             return value;
@@ -594,6 +639,15 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Parses the input string to extract the number of players for a game.
+     * Validates that the number of players is within the allowed range (2 to 6).
+     * If the input is invalid or out of range, appropriate error messages will
+     * be printed, and null will be returned.
+     *
+     * @param input The input string to be parsed, expected to contain the command and player count;
+     * @return The number of players if the input is valid; null if the input is invalid or out of range.
+     */
     private static Integer parseGameCount(String input) {
         String[] parts = input.split("\\s+");
         if (parts.length < 2) {
@@ -613,7 +667,7 @@ public class SkipBoClient {
         }
     }
 
-    /** Prints a help menu outlining the available commands for interacting with the game.*/
+    /** Prints a help menu outlining the available commands for interacting with the game*/
     private static void printHelp() {
         System.out.println("Commands:");
         System.out.println("  s <build#>      - play stock top to build pile (1-4)");
@@ -628,45 +682,60 @@ public class SkipBoClient {
         System.out.println("  quit            - exit client");
     }
 
+    /** Checks if the given event represents an error condition*/
     private static boolean isErrorEvent(String event) {
         String value = event == null ? "" : event.trim();
         return value.startsWith("Error ") || value.startsWith("Server error");
     }
 
+    /** Creates a protocol string for a hello message with the specified name and features*/
     private static String hello(String name, Feature[] features) {
         return new Hello(name, features).transformToProtocolString();
     }
 
+    /** Creates a protocol string for a game with the specified number of players*/
     private static String game(int players) {
         return new Game(players).transformToProtocolString();
     }
 
+    /** Creates a protocol string for a play move from one position to another */
     private static String play(protocol.common.position.Position from, protocol.common.position.Position to) {
         return new Play(from, to).transformToProtocolString();
     }
 
+    /** Creates a protocol string to signal the end of a game */
     private static String end() {
         return new End().transformToProtocolString();
     }
 
+    /** Creates a protocol string for retrieving the game table */
     private static String table() {
         return new Table().transformToProtocolString();
     }
 
+    /** Creates a protocol string for retrieving the current hand */
     private static String hand() {
         return new Hand().transformToProtocolString();
     }
 
+    /** Creates a protocol string for sending a chat message */
     private static String chat(String message) {
         return new Chat(message).transformToProtocolString();
     }
 
-    private static Feature[] parseFeatures(String raw) {
-        if (raw == null || raw.isBlank()) {
+    /**
+     * Parses a rawFeature string representing feature flags and converts it into an array of Feature objects.
+     *
+     * @param rawFeature the input string containing feature flags, where each character corresponds to a specific feature
+     * @return an array of Feature objects representing the enabled features; returns an empty array if the input is
+     *         null or blank
+     */
+    private static Feature[] parseFeatures(String rawFeature) {
+        if (rawFeature == null || rawFeature.isBlank()) {
             return new Feature[0];
         }
-        java.util.Set<Feature> features = new java.util.HashSet<>();
-        for (char c : raw.toUpperCase(Locale.ROOT).toCharArray()) {
+        Set<Feature> features = new HashSet<>();
+        for (char c : rawFeature.toUpperCase(Locale.ROOT).toCharArray()) {
             if (c == Feature.CHAT.getLetter()) {
                 features.add(Feature.CHAT);
             } else if (c == Feature.LOBBY.getLetter()) {
@@ -678,6 +747,13 @@ public class SkipBoClient {
         return features.toArray(new Feature[0]);
     }
 
+    /**
+     * Parses a card token and converts it into a Card object.
+     *
+     * @param token the token representing card information to be parsed
+     * @return a Card object if the token is successfully parsed and valid,
+     *         or null if the token is invalid, parsing fails, or specific conditions are encountered
+     */
     private static Card parseCardToken(String token) {
         ProtocolCodec.CardToken parsed = ProtocolCodec.parseCardToken(token, false);
         if (parsed == null) {
@@ -693,6 +769,14 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Determines if the provided host represents a local host address.
+     * A host is considered local if it is a loopback address, a local network interface address,
+     * or explicitly named "localhost".
+     *
+     * @param host the host name or IP address to check, can be null or blank
+     * @return true if the host is a representation of the local machine, false otherwise
+     */
     private static boolean isLocalHost(String host) {
         if (host == null) {
             return false;
@@ -717,6 +801,13 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Determines the next move in a naive manner based on the current state of the game.
+     *
+     * @param state The current state of the remote game, including player and pile information.
+     * @param localName The name of the local player whose move is to be determined.
+     * @return A {@code Moves} object representing the next move to be made, or {@code null} if no valid move exists.
+     */
     private static Moves determineNaiveMove(RemoteGameState state, String localName) {
         RemoteGameState.PlayerView view = state.getPlayerView(localName);
         if (view == null) {
@@ -764,6 +855,12 @@ public class SkipBoClient {
         return null;
     }
 
+    /**
+     * Computes an array of expected build values for each pile based on the provided build pile views.
+     *
+     * @param piles an array of RemoteGameState.BuildPileView objects representing the build piles; may be null
+     * @return an array of integers where each value represents the next valid build value for the corresponding pile
+     */
     private static int[] expectedBuildValues(RemoteGameState.BuildPileView[] piles) {
         int count = piles == null ? 0 : piles.length;
         int[] expected = new int[count];
@@ -775,6 +872,13 @@ public class SkipBoClient {
         return expected;
     }
 
+    /**
+     * Determines if a given token can be placed based on certain conditions and an expected value.
+     *
+     * @param token the input string token to be verified; may represent a numeric value or other specific patterns
+     * @param expected the integer value that the token is compared against in certain cases
+     * @return true if the token meets the required conditions and can be placed, false otherwise
+     */
     private static boolean canPlaceToken(String token, int expected) {
         if (token == null) {
             return false;
@@ -793,6 +897,13 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Determines the index of the card in the hand that should be discarded
+     * based on a calculated value for each card.
+     *
+     * @param hand a list of strings representing the cards in the player's hand
+     * @return the 1-based index of the card to discard from the hand
+     */
     private static int pickDiscardCardIndex(List<String> hand) {
         int bestIdx = 1;
         int bestVal = Integer.MIN_VALUE;
@@ -807,9 +918,19 @@ public class SkipBoClient {
         return bestIdx;
     }
 
+    /**
+     * Discards or processes the given string token and returns an integer value.
+     * If the input token is null, empty, represents a specific discarded value
+     * (e.g., "X" or those starting with "SB"), or is not a valid integer, it
+     * returns -100 as the default discarded value.
+     *
+     * @param token the string input to be processed; can be null, empty, or any string.
+     * @return an integer parsed from the valid token, or -100 if the input is null,
+     *         empty, matches discard criteria, or cannot be parsed into an integer.
+     */
     private static int discardValue(String token) {
         if (token == null) {
-            return -100;
+            return -100; // Return -100 to indicate an invalid or discarded input
         }
         String value = token.trim().toUpperCase(Locale.ROOT);
         if (value.isEmpty() || value.equals("X") || value.startsWith("SB")) {
@@ -822,6 +943,14 @@ public class SkipBoClient {
         }
     }
 
+    /**
+     * Determines the discard pile index with the smallest stack size
+     * from a given list of stacks. If the stacks are null or empty,
+     * defaults to returning index 1.
+     *
+     * @param stacks a list of lists where each inner list represents a stack of strings
+     * @return the 1-based index of the discard pile with the smallest stack size
+     */
     private static int pickDiscardPileIndex(List<List<String>> stacks) {
         if (stacks == null || stacks.isEmpty()) {
             return 1;

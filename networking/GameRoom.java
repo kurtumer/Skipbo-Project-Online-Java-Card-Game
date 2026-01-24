@@ -262,7 +262,6 @@ public class GameRoom {
             handler.sendError(ErrorCode.COMMAND_NOT_ALLOWED);
             return;
         }
-
         Player player = playersByName.get(playerName);
         game.refillHand(player);
         sendHandTo(playerName);
