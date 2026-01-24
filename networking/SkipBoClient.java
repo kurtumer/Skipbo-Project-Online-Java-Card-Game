@@ -29,9 +29,37 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
+/**
+ * Command-line entry point for the Skip-Bo client.
+ * <p>
+ * This class establishes a TCP connection, performs the initial HELLO/GAME handshake,
+ * and then runs either a human-driven input loop or a naive bot loop. It also renders
+ * the remote state to the terminal by applying incoming protocol messages to
+ * {@link RemoteGameState}.
+ * </p>
+ */
 public class SkipBoClient {
 
+    /**
+     * Entry point for the Skip-Bo client application.
+     *
+     * <p>Arguments:</p>
+     * <ul>
+     *   <li>{@code args[0]}: server host</li>
+     *   <li>{@code args[1]}: server port</li>
+     *   <li>{@code args[2]}: player name</li>
+     *   <li>{@code args[3]}: optional player count</li>
+     *   <li>{@code --bot}: run in naive bot mode</li>
+     *   <li>{@code --assume-stock}: assume correct stock counts</li>
+     * </ul>
+     *
+     * <p>Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
+     * then runs either a human input loop or a bot loop until the connection ends.</p>
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
+        // Parse basic CLI arguments and optional flags.
         if (args.length < 3) {
             System.out.println("Usage: java networking.SkipBoClient <host> <port> <name> [players] [--bot] [--assume-stock]");
             return;
@@ -68,22 +96,26 @@ public class SkipBoClient {
             return;
         }
 
+        // Localhost runs typically keep stock counts in sync, so allow it by default.
         if (!assumeStockCounts && isLocalHost(host)) {
             assumeStockCounts = true;
         }
 
         final boolean botEnabled = botMode;
 
+        // Connect to server and initialize local state.
         try (ClientConnection connection = new ClientConnection(host, port)) {
             RemoteGameState state = new RemoteGameState(name, assumeStockCounts);
             AtomicBoolean running = new AtomicBoolean(true);
 
+            // HELLO handshake (and optional GAME request for humans).
             Feature[] features = parseFeatures("");
             connection.send(hello(name, features));
             if (!botMode && players != null) {
                 connection.send(game(players));
             }
 
+            // Reader thread applies server updates and triggers rendering.
             AtomicBoolean deferLocalPlayRender = new AtomicBoolean(false);
             AtomicBoolean awaitTurnRender = new AtomicBoolean(false);
             Thread reader = new Thread(() -> {
@@ -141,6 +173,7 @@ public class SkipBoClient {
             reader.setDaemon(true);
             reader.start();
 
+            // Run either the bot loop or the interactive human loop.
             if (botEnabled) {
                 runBot(connection, state, name, players, running);
             } else {
