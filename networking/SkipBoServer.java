@@ -4,7 +4,27 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 
+/**
+ * Command-line entry point for the Skip-Bo server.
+ * <p>
+ * Parses CLI options, configures logging, opens a server socket, and spawns a
+ * {@link ClientHandler} thread for each incoming connection.
+ * </p>
+ */
 public class SkipBoServer {
+    /**
+     * Starts the server and begins accepting client connections.
+     *
+     * <p>Arguments:</p>
+     * <ul>
+     *   <li>{@code args[0]}: server port</li>
+     *   <li>{@code args[1]}: optional total player count</li>
+     *   <li>{@code args[2]}: optional bot count</li>
+     *   <li>{@code --log} or {@code --log=true|false}: enable or disable server logging</li>
+     * </ul>
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         if (args.length < 1) {
             System.out.println("Usage: java networking.SkipBoServer <port> [players] [bots] [--log]");
@@ -16,6 +36,7 @@ public class SkipBoServer {
         int bots = 0;
         boolean logEnabled = false;
         java.util.List<String> numericArgs = new java.util.ArrayList<>();
+        // Split numeric args from flags (currently only --log).
         for (String arg : args) {
             if (arg.startsWith("--log")) {
                 String value = null;
@@ -42,6 +63,7 @@ public class SkipBoServer {
         }
         try {
             port = Integer.parseInt(numericArgs.get(0));
+            // Validate optional players and bots.
             if (numericArgs.size() > 1) {
                 players = Integer.parseInt(numericArgs.get(1));
                 if (players < 2 || players > 6) {
@@ -70,6 +92,7 @@ public class SkipBoServer {
             while (true) {
                 Socket socket = serverSocket.accept();
                 socket.setTcpNoDelay(true);
+                // Handle each connection on its own thread.
                 ClientHandler handler = new ClientHandler(socket, state);
                 new Thread(handler, "client-" + socket.getPort()).start();
             }
@@ -78,6 +101,12 @@ public class SkipBoServer {
         }
     }
 
+    /**
+     * Parses a boolean flag value for CLI options.
+     *
+     * @param value raw string value
+     * @return {@code true} for "true", "1", or "yes" (case-insensitive)
+     */
     private static boolean parseBoolean(String value) {
         String normalized = value.trim().toLowerCase(java.util.Locale.ROOT);
         return normalized.equals("true") || normalized.equals("1") || normalized.equals("yes");
