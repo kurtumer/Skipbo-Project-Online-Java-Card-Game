@@ -9,6 +9,11 @@ import java.util.*;
 
 /**
  * Holds the shared board state: build piles, the draw pile, and the completed pile.
+ *
+ * @invariant buildPiles != null
+ * @invariant buildPiles.size() == BUILD_PILE_COUNT
+ * @invariant drawPile != null
+ * @invariant completedPile != null
  */
 public class Board {
     public static final int BUILD_PILE_COUNT = 4;
@@ -21,6 +26,9 @@ public class Board {
      * Creates a new board with the provided draw pile and four empty build piles.
      *
      * @param drawPile the draw pile to use
+     * @requires drawPile != null
+     * @ensures buildPiles.size() == BUILD_PILE_COUNT
+     * @ensures completedPile is empty
      */
     public Board(DrawPile drawPile) {
         this.drawPile = Objects.requireNonNull(drawPile, "drawPile");
@@ -49,6 +57,9 @@ public class Board {
      * Card objects are not cloned.
      *
      * @return a copied board instance
+     * @ensures result != null
+     * @ensures the returned board has BUILD_PILE_COUNT build piles
+     * @ensures result != this
      */
     public Board deepCopy() {
         DrawPile drawCopy = drawPile.deepCopy(); // cards are same refs, but piles are new
@@ -81,6 +92,10 @@ public class Board {
      * Attempts to place a card onto a build pile.
      *
      * @return true if placed, false if illegal
+     * @requires 0 <= pileIndex && pileIndex < BUILD_PILE_COUNT
+     * @requires card != null
+     * @ensures result == true implies the card is now on the build pile or has been recycled
+     * @ensures result == false implies no build pile state changes
      */
     public boolean putCard(int pileIndex, Card card) {
         Objects.requireNonNull(card, "card");
@@ -102,6 +117,8 @@ public class Board {
      *
      * @param index the 0-based build pile index
      * @return the requested build pile
+     * @requires 0 <= index && index < BUILD_PILE_COUNT
+     * @ensures result != null
      */
     public BuildPile getBuildPile(int index) {
         checkIndex(index);
@@ -128,6 +145,8 @@ public class Board {
      * Draws a card from the draw pile, refilling from the completed pile if needed.
      *
      * @return the drawn card, or null if no cards are available
+     * @ensures result == null implies drawPile and completedPile are empty after refill attempt
+     * @ensures result != null implies exactly one card was removed from the draw pile
      */
     public Card draw() {
         if (drawPile.isEmpty() && !completedPile.isEmpty()) {

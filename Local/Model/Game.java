@@ -17,6 +17,14 @@ import java.util.HashMap;
 
 /**
  * Core Skip-Bo game engine that manages turns, rounds, and scoring.
+ *
+ * @invariant players != null
+ * @invariant players.size() >= 2 && players.size() <= 6
+ * @invariant scores != null && scores.keySet().containsAll(players)
+ * @invariant board != null
+ * @invariant currentPlayerIndex >= 0 && currentPlayerIndex < players.size()
+ * @invariant completedRounds >= 0
+ * @invariant stateVersion >= 0 && progressVersion >= 0
  */
 public class Game {
     public static final int WINNING_SCORE = 500;
@@ -38,6 +46,11 @@ public class Game {
      * Creates a new game with the provided players and starts the first round.
      *
      * @param players the players participating in the game
+     * @requires players != null
+     * @requires players.size() >= 2 && players.size() <= 6
+     * @ensures this.players contains the provided players in the same order
+     * @ensures scores contains an entry for each player with score 0
+     * @ensures board is initialized for a new round
      * @throws IllegalNumberOfPlayersException if the player count is not between 2 and 6
      */
     public Game(List<Player> players) {
@@ -90,6 +103,11 @@ public class Game {
      *
      * @param move the move to apply (null ends the turn)
      * @param p the player making the move
+     * @requires p != null
+     * @requires players.contains(p)
+     * @requires p == getCurrentPlayer()
+     * @ensures result.isApplied() implies the move was applied to the board and player piles
+     * @ensures result.isEndTurn() implies the turn should end after this call
      * @return the result of applying the move
      */
     public MoveResult applyMove(Moves move, Player p) {
@@ -237,6 +255,10 @@ public class Game {
      * Starts a new round, dealing fresh cards and optionally setting the starting player.
      *
      * @param startingPlayer the player to start, or null to start with index 0
+     * @requires players != null && !players.isEmpty()
+     * @ensures board is reset with a fresh draw pile and empty build piles
+     * @ensures each player's hand, stock, and discard piles are reset and refilled
+     * @ensures currentPlayerIndex corresponds to startingPlayer if present, otherwise 0
      */
     public void startNewRound(Player startingPlayer) {
         this.board = new Board(new DrawPile()); // fresh shuffled deck every round
@@ -303,6 +325,9 @@ public class Game {
      * Scores the round and returns its result.
      *
      * @return the round result
+     * @requires gameOver()
+     * @ensures roundScored == true
+     * @ensures lastRoundResult != null
      * @throws RoundNotOverException if the round is not finished
      */
     public RoundResult finishRound() {
@@ -393,6 +418,9 @@ public class Game {
      * Refills the player's hand up to five cards.
      *
      * @param player the player to refill
+     * @requires player != null
+     * @ensures player.getHand().size() <= 5
+     * @ensures player.getHand().size() >= 0
      */
     public void refillHand(Player player) {
         int drawnCount = 0;

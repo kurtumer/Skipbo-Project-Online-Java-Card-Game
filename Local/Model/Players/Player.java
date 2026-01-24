@@ -13,6 +13,11 @@ import java.util.List;
 
 /**
  * Base class for human and computer players.
+ *
+ * @invariant name != null
+ * @invariant hand != null
+ * @invariant stockPile != null
+ * @invariant discardPiles != null && discardPiles.size() == SIZE
  */
 public abstract class Player {
     public final int SIZE = 4;
@@ -28,6 +33,11 @@ public abstract class Player {
      * @param name      the player's name
      * @param hand      the player's hand
      * @param stockPile the player's stock pile
+     * @requires name != null
+     * @requires hand != null
+     * @requires stockPile != null
+     * @ensures discardPiles.size() == SIZE
+     * @ensures all discard piles are empty
      */
     public Player(String name, Hand hand, StockPile stockPile) {
         this.name = name;
@@ -60,7 +70,8 @@ public abstract class Player {
      *
      * @param index the discard pile index (1..SIZE)
      * @return the requested discard pile
-     *
+     * @requires index >= 1 && index <= SIZE
+     * @ensures result != null
      */
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
@@ -136,7 +147,8 @@ public abstract class Player {
      *
      * @param index the discard pile index (1..SIZE)
      * @return the requested discard pile
-     *
+     * @requires index >= 1 && index <= SIZE
+     * @ensures result != null
      */
     public DiscardPile getDiscardPile(int index) {
         return discardPiles.get(index-1);
@@ -154,6 +166,9 @@ public abstract class Player {
     /**
      * Clears this player's piles in preparation for a new round.
      *
+     * @ensures hand.isEmpty()
+     * @ensures stockPile.isEmpty()
+     * @ensures all discard piles are empty
      */
     public void resetForNewRound() {
         hand.clear();
