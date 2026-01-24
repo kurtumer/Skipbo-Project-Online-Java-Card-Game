@@ -8,7 +8,6 @@ import java.util.regex.Pattern;
 /**
  * Shared rendering utilities for the Skip-Bo text user interface (TUI).
  * This class contains only static helper methods used by both the local and remote TUI views to:
-
  *   Clear the terminal screen using ANSI escape sequences.
  *   Render cards as fixed-size 3-line boxes (empty, draw pile, or value cards).
  *   Render remote "tokens" (like "7", "SB", "SB3", "??", or "X") into card boxes with colors.

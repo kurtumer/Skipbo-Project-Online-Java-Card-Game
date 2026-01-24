@@ -18,8 +18,9 @@ public class ClientHandler implements Runnable {
     private final PrintWriter writer;
     private volatile boolean running = true;
     private String playerName;
-    private String features;
+    
     private volatile boolean endedByDisconnect;
+    private String features;
 
     public ClientHandler(Socket socket, ServerState state) throws IOException {
         this.socket = socket;
@@ -35,10 +36,7 @@ public class ClientHandler implements Runnable {
     void setPlayerName(String playerName) {
         this.playerName = playerName;
     }
-
-    public String getFeatures() {
-        return features;
-    }
+    
 
     void setFeatures(String features) {
         this.features = features;
