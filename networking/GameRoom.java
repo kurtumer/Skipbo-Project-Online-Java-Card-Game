@@ -828,16 +828,27 @@ public class GameRoom {
                 game.refillHand(bot);
                 break;
             }
+            // If bot emptied its hand mid-turn, refill so it can continue (model rule).
 
             if (bot.getHand().isEmpty()) {
                 game.refillHand(bot);
             }
         }
     }
+    /**
+     * Checks if the current model turn belongs to a bot player.
+     * @return true if current player is a bot, false otherwise
+     */
 
     private boolean isCurrentPlayerBot() {
         return botNames.contains(getCurrentPlayerName());
     }
+
+    /**
+     * Generates a unique bot name that does not collide with existing player names.
+     * @param index bot index (for default naming)
+     * @return unique bot name
+     */
 
     private String uniqueBotName(int index) {
         String base = "BOT" + index;
@@ -849,6 +860,10 @@ public class GameRoom {
         }
         return name;
     }
+    /**
+     * Logs bot actions if server logging is enabled.
+     * @param message protocol message to print (may be null)
+     */
 
     private void logBotLine(String message) {
         if (!Boolean.getBoolean("skipbo.server.log") || message == null) {
@@ -857,23 +872,38 @@ public class GameRoom {
         System.out.println("BOT " + message);
     }
 
+    /**
+     * Builds protocol position tokens for a model Moves instance.
+     * This is used when broadcasting bot PLAY messages so clients can interpret the move in protocol terms.
+     * @param player bot player (needed for looking up actual hand card values)
+     * @param move model move
+     * @return  MoveTokens containing protocol from/to positions, or null if move cannot be encoded
+     */
+
     private MoveTokens buildMoveTokens(Player player, Moves move) {
+        // STOCK -> BUILD
         if (move instanceof StockMoves stockMoves) {
             return new MoveTokens(
                     new StockPilePosition(),
                     new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, stockMoves.getBuildIndex())
             );
         }
+
+        // HAND/DISCARD -> BUILD/DISCARD
         if (move instanceof CardMoves cardMoves) {
             protocol.common.position.Position fromPosition;
             if (cardMoves.getFromPile() == 'h') {
+
+                // For HAND moves, protocol "from" includes the card value (HandPosition).
                 Card card = player.getHand().getCard(cardMoves.getFromIndex());
                 protocol.common.Card protocolCard = toProtocolCard(card);
                 if (protocolCard == null) {
                     return null;
                 }
                 fromPosition = new HandPosition(protocolCard);
+
             } else if (cardMoves.getFromPile() == 'd') {
+                // For DISCARD moves, protocol uses numbered discard pile position (0-based).
                 fromPosition = new NumberedPilePosition(
                         NumberedPilePosition.Pile.DISCARD_PILE,
                         cardMoves.getFromIndex() - 1
@@ -901,6 +931,11 @@ public class GameRoom {
         return null;
     }
 
+    /**
+     * Simple holder for protocol positions used in a PLAY message.
+     * This is used primarily for bot broadcasting (convert model move -> protocol from/to positions).
+     */
+
     private static final class MoveTokens {
         private final protocol.common.position.Position from;
         private final protocol.common.position.Position to;
@@ -910,6 +945,11 @@ public class GameRoom {
             this.to = to;
         }
     }
+
+    /**
+     * Lightweight server-side player object representing a connected human client.
+     * Its determineMove(Game) returns null because moves are driven by client commands.
+     */
 
     private static final class ClientPlayer extends Player {
         private ClientPlayer(String name) {
@@ -921,12 +961,19 @@ public class GameRoom {
             return null;
         }
     }
+    /**
+     * Converts a model Card} into a protocol.
+     * Wild cards are encoded as a protocol card with a null number.
+     * @param card model card
+     * @return protocol card, or null if conversion fails
+     */
 
     private protocol.common.Card toProtocolCard(Card card) {
         if (card == null) {
             return null;
         }
         if (card.isWild()) {
+            // Wild card in protocol is represented by a Card with null value.
             return new protocol.common.Card( null);
         }
         try {
