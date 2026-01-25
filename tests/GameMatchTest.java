@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests match-ending conditions in Game.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameMatchTest {
@@ -24,13 +23,11 @@ public class GameMatchTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -41,7 +38,6 @@ public class GameMatchTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -54,7 +50,6 @@ public class GameMatchTest {
 
     /**
      * Creates a two-player game for match tests.
-     *
      * @ensures game is initialized with two players.
      */
     @BeforeEach
@@ -66,7 +61,6 @@ public class GameMatchTest {
 
     /**
      * Verifies the match ends when a player reaches the winning score.
-     *
      * @requires A round is started and opponent stock is sized to push score to 500.
      * @ensures Match is over and winner is set.
      */

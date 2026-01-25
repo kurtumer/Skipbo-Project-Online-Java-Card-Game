@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests DiscardPile push/pop behavior and copying.
- *
  * @ensures Only test-local discard piles are mutated.
  */
 public class DiscardPileTest {
@@ -17,7 +16,6 @@ public class DiscardPileTest {
 
     /**
      * Creates an empty discard pile for each test.
-     *
      * @ensures pile is empty.
      */
     @BeforeEach
@@ -27,7 +25,6 @@ public class DiscardPileTest {
 
     /**
      * Creates a red card with the given number.
-     *
      * @param number card number to assign
      * @return a red card instance
      * @requires number is valid for the test case.
@@ -39,7 +36,6 @@ public class DiscardPileTest {
 
     /**
      * Verifies a new pile starts empty.
-     *
      * @requires pile is initialized.
      * @ensures Size is zero.
      */
@@ -50,7 +46,6 @@ public class DiscardPileTest {
 
     /**
      * Verifies discard adds a card and increments size.
-     *
      * @requires pile is empty.
      * @ensures Size increases by one.
      */
@@ -63,7 +58,6 @@ public class DiscardPileTest {
 
     /**
      * Ensures discarding a null card throws.
-     *
      * @requires pile is initialized.
      * @ensures A NullPointerException is thrown.
      */
@@ -75,7 +69,6 @@ public class DiscardPileTest {
 
     /**
      * Confirms top removal follows LIFO ordering.
-     *
      * @requires pile contains multiple cards.
      * @ensures Cards are returned in reverse insertion order.
      */
@@ -103,7 +96,6 @@ public class DiscardPileTest {
 
     /**
      * Verifies taking from an empty pile returns null.
-     *
      * @requires pile is empty.
      * @ensures null is returned.
      */
@@ -115,7 +107,6 @@ public class DiscardPileTest {
 
     /**
      * Ensures the copy constructor creates an independent pile.
-     *
      * @requires Original pile has cards.
      * @ensures Mutating the original does not change the copy.
      */

@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests move application paths in Game.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameMoveTest {
@@ -29,13 +28,11 @@ public class GameMoveTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -46,7 +43,6 @@ public class GameMoveTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -59,7 +55,6 @@ public class GameMoveTest {
 
     /**
      * Initializes a two-player game and starts a new round.
-     *
      * @ensures Game is started and both players are cleared.
      */
     @BeforeEach
@@ -74,7 +69,6 @@ public class GameMoveTest {
 
     /**
      * Verifies a legal stock move places a card on a build pile.
-     *
      * @requires Stock pile contains a playable card.
      * @ensures Stock is reduced and build pile size increases.
      */
@@ -93,7 +87,6 @@ public class GameMoveTest {
 
     /**
      * Ensures stock moves are rejected when the stock pile is empty.
-     *
      * @requires Stock pile is empty.
      * @ensures Move is not applied and an error message is returned.
      */
@@ -108,7 +101,6 @@ public class GameMoveTest {
 
     /**
      * Ensures a hand-to-discard move ends the turn and updates piles.
-     *
      * @requires Hand has a card and discard pile is empty.
      * @ensures Hand size decreases, discard pile size increases, and turn ends.
      */
@@ -126,7 +118,6 @@ public class GameMoveTest {
 
     /**
      * Verifies a hand-to-build move places a card without ending the turn.
-     *
      * @requires Hand contains a playable card.
      * @ensures Hand size decreases and build pile size increases.
      */
@@ -144,7 +135,6 @@ public class GameMoveTest {
 
     /**
      * Verifies a discard-to-build move places a card without ending the turn.
-     *
      * @requires Discard pile contains a playable card.
      * @ensures Discard pile size decreases and build pile size increases.
      */
@@ -163,7 +153,6 @@ public class GameMoveTest {
 
     /**
      * Ensures discard moves are rejected when the discard pile is empty.
-     *
      * @requires Discard pile is empty.
      * @ensures Move is not applied and an error message is returned.
      */
@@ -177,7 +166,6 @@ public class GameMoveTest {
 
     /**
      * Ensures invalid build pile indices are rejected.
-     *
      * @requires Stock contains a playable card.
      * @ensures Move is not applied and an error message is returned.
      */
@@ -193,7 +181,6 @@ public class GameMoveTest {
 
     /**
      * Ensures invalid hand indices are rejected.
-     *
      * @requires Hand contains a card.
      * @ensures Move is not applied and an error message is returned.
      */
@@ -209,7 +196,6 @@ public class GameMoveTest {
 
     /**
      * Ensures unknown move types are rejected.
-     *
      * @ensures Move is not applied and an "Unknown move" message is returned.
      */
     @Test
@@ -217,7 +203,6 @@ public class GameMoveTest {
         Move unknown = new Move() {
             /**
              * Indicates this unknown move does not end the turn.
-             *
              * @return false
              * @ensures Always returns false.
              */

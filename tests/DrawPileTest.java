@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests DrawPile deck composition, copy behavior, and refill logic.
- *
  * @ensures Only test-local piles are mutated.
  */
 class DrawPileTest {
@@ -21,7 +20,6 @@ class DrawPileTest {
 
     /**
      * Creates a fresh draw pile for each test.
-     *
      * @ensures drawPile is empty and ready for setup.
      */
     @BeforeEach
@@ -31,7 +29,6 @@ class DrawPileTest {
 
     /**
      * Verifies the main deck size is correct after initialization.
-     *
      * @ensures The deck contains 162 cards.
      */
     @Test
@@ -43,7 +40,6 @@ class DrawPileTest {
 
     /**
      * Ensures the main deck contains the expected color distribution.
-     *
      * @ensures Each color appears the expected number of times.
      */
     @Test
@@ -81,7 +77,6 @@ class DrawPileTest {
 
     /**
      * Ensures non-wild cards have numbers within the allowed range.
-     *
      * @ensures All non-wild cards have numbers in [1..12].
      */
     @Test
@@ -96,7 +91,6 @@ class DrawPileTest {
 
     /**
      * Confirms deep copy preserves size and order.
-     *
      * @requires drawPile is populated in a known order.
      * @ensures Copy size and order match the original.
      */
@@ -128,7 +122,6 @@ class DrawPileTest {
 
     /**
      * Ensures the copied list is independent of the original.
-     *
      * @requires drawPile has cards.
      * @ensures Adding to the original does not change the copy size.
      */
@@ -151,7 +144,6 @@ class DrawPileTest {
 
     /**
      * Documents the current shallow-copy behavior for card references.
-     *
      * @requires drawPile contains a shared card instance.
      * @ensures The copied pile references the same card object.
      */
@@ -171,7 +163,6 @@ class DrawPileTest {
 
     /**
      * Verifies refill moves all cards from a completed pile.
-     *
      * @requires Source completed pile contains cards; draw pile is empty.
      * @ensures Source is empty and draw pile contains those cards.
      */
@@ -197,7 +188,6 @@ class DrawPileTest {
 
     /**
      * Confirms taking the top card returns the most recently added card.
-     *
      * @requires Draw pile has a known order.
      * @ensures Cards are returned in LIFO order.
      */
