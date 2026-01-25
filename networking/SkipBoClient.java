@@ -225,6 +225,19 @@ public class SkipBoClient {
                 printHelp();
                 continue;
             }
+            if (lower.startsWith("game")) {
+                Integer count = parseGameCount(lower);
+                if (count != null) {
+                    connection.send(game(count));
+                }
+                continue;
+            }
+
+            if (!state.isStarted()) {
+                System.out.println("Game has not started yet.");
+                continue;
+            }
+
             if (lower.equals("table")) {
                 connection.send(table());
                 continue;
@@ -252,18 +265,7 @@ public class SkipBoClient {
                 state.setLocalEvent("Turn ended. Waiting for next player.");
                 continue;
             }
-            if (lower.startsWith("game")) {
-                Integer count = parseGameCount(lower);
-                if (count != null) {
-                    connection.send(game(count));
-                }
-                continue;
-            }
 
-            if (!state.isStarted()) {
-                System.out.println("Game has not started yet.");
-                continue;
-            }
             if (!state.isYourTurn()) {
                 System.out.println("Not your turn.");
                 continue;
@@ -379,7 +381,7 @@ public class SkipBoClient {
      */
     private static boolean handleMove(ClientConnection connection, RemoteGameState state,
                                       String line,
-                                      java.util.concurrent.atomic.AtomicBoolean awaitTurnRender) {
+                                      AtomicBoolean awaitTurnRender) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
             return false;
@@ -580,7 +582,7 @@ public class SkipBoClient {
     }
 
     /**
-     * Selects a random card from the player's hand and sends a discard action to the game server.
+     * Selects a random card from the bots hand and sends a discard action to the game server.
      * The method chooses a random card from the hand, determines a random discard pile,
      * and sends the discard move if valid. If the hand is empty or the card is invalid, the action fails.
      * @param connection The client connection used to send the discard action to the game server;
@@ -635,7 +637,7 @@ public class SkipBoClient {
     }
 
     /**
-     * Synchronizes the current game state with the client connection to update the player's
+     * Synchronizes the current game state with the client connection to update the bot's
      * view of the game. This method sends the current table and hand state to the client
      * and waits for any updates to ensure consistency.
      * @param connection The client connection used to send game state updates;
@@ -896,7 +898,7 @@ public class SkipBoClient {
         for (int i = 0; i < count; i++) {
             int size = piles[i] == null ? 0 : Math.max(0, piles[i].size);
             int next = size + 1;
-            expected[i] = next > 12 ? 1 : next;
+            expected[i] = next > model.Card.MAX_VALUE ? model.Card.MIN_VALUE : next;
         }
         return expected;
     }
@@ -981,7 +983,7 @@ public class SkipBoClient {
             return 1;
         }
         int bestIdx = 1;
-        int bestSize = stacks.get(0) == null ? 0 : stacks.get(0).size();
+        int bestSize = stacks.getFirst() == null ? 0 : stacks.getFirst().size();
         for (int i = 1; i < stacks.size(); i++) {
             int size = stacks.get(i) == null ? 0 : stacks.get(i).size();
             if (size < bestSize) {

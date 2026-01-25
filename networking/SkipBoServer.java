@@ -3,6 +3,8 @@ package networking;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Command-line entry point for the Skip-Bo server.
@@ -29,7 +31,7 @@ public class SkipBoServer {
         Integer players = null;
         int bots = 0;
         boolean logEnabled = false;
-        java.util.List<String> numericArgs = new java.util.ArrayList<>();
+        List<String> numericArgs = new ArrayList<>();
         // Split numeric args from flags (currently only --log).
         for (String arg : args) {
             if (arg.startsWith("--log")) {
