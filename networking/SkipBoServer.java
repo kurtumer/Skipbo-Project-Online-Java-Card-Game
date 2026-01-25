@@ -71,9 +71,6 @@ public class SkipBoServer {
                         return;
                     }
                 }
-            } else if (numericArgs.size() > 2) {
-                System.out.println("Players must be provided when using bots.");
-                return;
             }
         } catch (NumberFormatException e) {
             System.out.println("Port, players, and bots must be numbers.");
