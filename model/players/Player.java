@@ -65,19 +65,6 @@ public abstract class  Player {
     }
 
     /**
-     * Returns the player's discard pile at the given index (1-based).
-     *
-     * @param index the discard pile index (1..SIZE)
-     * @return the requested discard pile
-     * @requires index >= 1 && index <= SIZE
-     * @ensures result != null
-     */
-    // TODO: remove, used only in tests, it's an duplicate code
-    public DiscardPile getIndexedDiscardPile(int index) {
-        return discardPiles.get(index - 1);
-    }
-
-    /**
      * Determines the next move for this player.
      *
      * @param game the current game state

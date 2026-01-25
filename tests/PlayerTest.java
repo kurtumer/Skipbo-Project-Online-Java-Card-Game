@@ -197,8 +197,8 @@ public class PlayerTest {
         assertNotSame(d2, d3);
         assertNotSame(d3, d4);
 
-        assertSame(d1, p.getIndexedDiscardPile(1));
-        assertSame(d4, p.getIndexedDiscardPile(4));
+        assertSame(d1, p.getDiscardPile(1));
+        assertSame(d4, p.getDiscardPile(4));
     }
 
     /**

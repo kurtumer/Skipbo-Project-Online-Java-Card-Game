@@ -13,10 +13,10 @@ public class SkipBoServer {
     /**
      * Starts the server and begins accepting client connections.
      * Arguments:
-     *   args[0]: server port
-     *   args[1]: optional total player counting
-     *   args[2]: optional bot count
-     *   >--log or --log=true|false: enable or disable server logging
+     *   args[0]: server port;
+     *   args[1]: optional total player counting;
+     *   args[2]: optional bot count;
+     *   >--log or --log=true|false: enable or disable server logging;
      * @param args command-line arguments
      */
     public static void main(String[] args) {
