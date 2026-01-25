@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests Player initialization, move loop behavior, and round resets.
- *
  * @ensures Only test-local player/game state is mutated.
  */
 public class PlayerTest {
@@ -26,7 +25,6 @@ public class PlayerTest {
 
     /**
      * Creates fresh piles for each test.
-     *
      * @ensures hand and stock are empty.
      */
     @BeforeEach
@@ -37,7 +35,6 @@ public class PlayerTest {
 
     /**
      * Simple move implementation with configurable end-turn behavior.
-     *
      * @ensures #endTurn() returns the configured value.
      */
     private static class DummyMove implements Move {
@@ -45,7 +42,6 @@ public class PlayerTest {
 
         /**
          * Creates a move with the given end-turn flag.
-         *
          * @param endTurn whether the move ends the turn
          * @ensures endTurn() returns the provided value.
          */
@@ -55,7 +51,6 @@ public class PlayerTest {
 
         /**
          * Indicates whether the move ends the turn.
-         *
          * @return true if the move ends the turn
          * @ensures Returns the value provided at construction.
          */
@@ -67,7 +62,6 @@ public class PlayerTest {
 
     /**
      * Player stub that returns a scripted list of moves.
-     *
      * @ensures #determineMove(Game) returns scripted moves in order.
      */
     private static class TestPlayer extends Player {
@@ -76,7 +70,6 @@ public class PlayerTest {
 
         /**
          * Creates a test player with scripted moves.
-         *
          * @param name player name
          * @param hand player hand
          * @param stockPile player stock pile
@@ -91,7 +84,6 @@ public class PlayerTest {
 
         /**
          * Returns the next scripted move or an end-turn move when exhausted.
-         *
          * @param game game context
          * @return next scripted move
          * @ensures Returns a move; returns end-turn when scripts are exhausted.
@@ -108,7 +100,6 @@ public class PlayerTest {
 
     /**
      * Game stub that records move application and refill calls.
-     *
      * @ensures Call counters and applied move lists are updated on use.
      */
     private static class FakeGame extends Game {
@@ -121,7 +112,6 @@ public class PlayerTest {
 
         /**
          * Creates a fake game backed by the provided board.
-         *
          * @param board board instance to return
          * @ensures The game is initialized with two dummy players.
          */
@@ -132,7 +122,6 @@ public class PlayerTest {
 
         /**
          * Builds two dummy players for the fake game.
-         *
          * @return list of two players
          * @ensures Returned list contains two players.
          */
@@ -144,7 +133,6 @@ public class PlayerTest {
 
         /**
          * Returns the configured board.
-         *
          * @return board instance
          * @ensures Returns the board passed to the constructor.
          */
@@ -155,7 +143,6 @@ public class PlayerTest {
 
         /**
          * Records applied moves and returns an appropriate MoveResult.
-         *
          * @param move move to apply
          * @param player player applying the move
          * @return applied or end-turn result
@@ -174,7 +161,6 @@ public class PlayerTest {
 
         /**
          * Records a hand refill call.
-         *
          * @param player player to refill
          * @ensures refillHandCallCount is incremented.
          */
@@ -186,7 +172,6 @@ public class PlayerTest {
 
     /**
      * Verifies constructor initializes name, piles, and discard piles.
-     *
      * @requires Piles are provided at construction.
      * @ensures Name and piles are set and four discard piles are created.
      */
@@ -218,7 +203,6 @@ public class PlayerTest {
 
     /**
      * Verifies stock pile reference is preserved from construction.
-     *
      * @requires A stock pile is provided at construction.
      * @ensures Player#getStockPile() returns the same instance.
      */
@@ -231,7 +215,6 @@ public class PlayerTest {
 
     /**
      * Ensures makeMove stops after a move that ends the turn.
-     *
      * @requires Scripted moves include an end-turn move.
      * @ensures Only moves up to the end-turn move are applied.
      */
@@ -257,7 +240,6 @@ public class PlayerTest {
 
     /**
      * Ensures makeMove continues until a move ends the turn.
-     *
      * @requires Scripted moves eventually include an end-turn move.
      * @ensures All moves up to the end-turn move are applied.
      */
@@ -282,7 +264,6 @@ public class PlayerTest {
 
     /**
      * Ensures makeMove handles a null move without throwing.
-     *
      * @requires Player#determineMove(Game) returns null.
      * @ensures The game applies a null move and refills the hand.
      */
@@ -305,7 +286,6 @@ public class PlayerTest {
 
     /**
      * Verifies resetForNewRound clears all player piles.
-     *
      * @requires Player piles contain cards.
      * @ensures Hand, stock, and discard piles are empty.
      */

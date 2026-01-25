@@ -25,14 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Tests protocol command serialization for client and server command types.
- *
  * @ensures Only protocol command instances are created and serialized.
  */
 public class ProtocolCommandTest {
 
     /**
      * Verifies hello/welcome commands sort feature flags.
-     *
      * @requires Features are provided in arbitrary order.
      * @ensures Serialized strings list features in sorted order.
      */
@@ -45,7 +43,6 @@ public class ProtocolCommandTest {
 
     /**
      * Verifies client command serialization matches the protocol.
-     *
      * @requires Command arguments are valid.
      * @ensures Serialized strings match the expected protocol format.
      */
@@ -64,7 +61,6 @@ public class ProtocolCommandTest {
 
     /**
      * Verifies server command serialization matches the protocol.
-     *
      * @requires Command arguments are valid.
      * @ensures Serialized strings match the expected protocol format.
      */
@@ -102,7 +98,6 @@ public class ProtocolCommandTest {
 
     /**
      * Verifies position and card token serialization.
-     *
      * @requires Card values are within valid protocol ranges.
      * @ensures String tokens match the expected protocol encoding.
      */
@@ -119,7 +114,6 @@ public class ProtocolCommandTest {
 
     /**
      * Ensures invalid card numbers are rejected by the protocol card type.
-     *
      * @ensures Creating cards with invalid numbers throws ProtocolException.
      */
     @Test
@@ -130,7 +124,6 @@ public class ProtocolCommandTest {
 
     /**
      * Verifies ProtocolException preserves the provided message.
-     *
      * @requires A non-null message is supplied to the constructor.
      * @ensures ProtocolException#getMessage() returns the original message.
      */
