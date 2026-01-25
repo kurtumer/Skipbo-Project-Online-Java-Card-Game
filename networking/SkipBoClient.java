@@ -42,20 +42,15 @@ public class SkipBoClient {
 
     /**
      * Entry point for the Skip-Bo client application.
-     *
-     * <p>Arguments:</p>
-     * <ul>
-     *   <li>args[0]: server host</li>
-     *   <li>args[1]: server port</li>
-     *   <li>args[2]: player name</li>
-     *   <li>args[3]: optional player count</li>
-     *   <li>--bot: run in naive bot mode</li>
-     *   <li>--assume-stock: assume correct stock counts</li>
-     * </ul>
-     *
-     * <p>Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
-     * then runs either a human input loop or a bot loop until the connection ends.</p>
-     *
+     * Arguments:
+     *   args[0]: server host
+     *   args[1]: server port
+     *   args[2]: player name
+     *   args[3]: optional player count
+     *   bot: run in naive bot mode
+     *   assume-stock: assume correct stock counts<
+     * Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
+     * then runs either a human input loop or a bot loop until the connection ends.
      * @param args command-line arguments
      */
     public static void main(String[] args) {
@@ -857,7 +852,7 @@ public class SkipBoClient {
      *
      * @param state The current state of the remote game, including player and pile information.
      * @param localName The name of the local player whose move is to be determined.
-     * @return A Moves object representing the next move to be made, or null if no valid move exists.
+     * @return A {@code Moves} object representing the next move to be made, or {@code null} if no valid move exists.
      */
     private static Move determineNaiveMove(RemoteGameState state, String localName) {
         RemoteGameState.PlayerView view = state.getPlayerView(localName);

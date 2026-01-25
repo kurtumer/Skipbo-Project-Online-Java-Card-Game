@@ -42,7 +42,6 @@ public final class LocalTuiView {
      *  Building piles + draw pile
      *  Divider<
      *  Current player (stock + discard piles + hand)
-     *
      * @param out the stream to print to
      * @param game the local game state to render
      * @throws NullPointerException if out or game is null
@@ -136,7 +135,6 @@ public final class LocalTuiView {
 
     /**
      * Prints the draw pile and all build piles in the center "board" section.
-     *
      * @param out the stream to print to
      * @param game the local game state
      */
@@ -263,10 +261,7 @@ public final class LocalTuiView {
 
     /**
      * Renders the top card of a stockpile as a 3-line card box with a green border.
-     * <p>
      * Stockpiles are special in the UI because the border color stays green, independent of card color.
-     * </p>
-     *
      * @param card the stock top card
      * @return a 3-element array representing the rendered card lines
      */
