@@ -146,22 +146,26 @@ public class SkipBoClient {
                                 }
                                 continue;
                             }
-                            // Defer render for local plays from hand/stock to avoid double draw.
-                            if ("PLAY".equals(command)) {
-                                String player = parts.length > 1 ? parts[1].trim() : "";
-                                if (player.equals(name)) {
-                                    String fromToken = parts.length > 2 ? parts[2].trim() : "";
-                                    ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
-                                    if (from != null
-                                            && (from.kind == ProtocolCodec.PositionKind.HAND
-                                            || from.kind == ProtocolCodec.PositionKind.STOCK)) {
-                                        deferLocalPlayRender.set(true);
-                                        continue;
-                                    }
-                                }
-                                RemoteTuiView.printBoard(System.out, state, name);
+                        // Defer render for plays from hand/stock to avoid double draw.
+                        // Stock plays always have a STOCK message following, so we defer
+                        // for all players (not just local) to avoid showing "??" briefly.
+                        if ("PLAY".equals(command)) {
+                            String player = parts.length > 1 ? parts[1].trim() : "";
+                            String fromToken = parts.length > 2 ? parts[2].trim() : "";
+                            ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
+                            // Defer for any stock play (STOCK message follows) or local hand play
+                            if (from != null && from.kind == ProtocolCodec.PositionKind.STOCK) {
+                                deferLocalPlayRender.set(true);
                                 continue;
                             }
+                            if (player.equals(name) && from != null
+                                    && from.kind == ProtocolCodec.PositionKind.HAND) {
+                                deferLocalPlayRender.set(true);
+                                continue;
+                            }
+                            RemoteTuiView.printBoard(System.out, state, name);
+                            continue;
+                        }
 
                             if (deferLocalPlayRender.get()) {
                                 // Render once after the follow-up server update arrives.
