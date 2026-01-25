@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests scoring rules for finished rounds and stalemates.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameScoringTest {
@@ -24,13 +23,11 @@ public class GameScoringTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -41,7 +38,6 @@ public class GameScoringTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -54,7 +50,6 @@ public class GameScoringTest {
 
     /**
      * Initializes a two-player game.
-     *
      * @ensures game is ready for scoring tests.
      */
     @BeforeEach
@@ -66,7 +61,6 @@ public class GameScoringTest {
 
     /**
      * Verifies finishRound awards points based on opponent stock size.
-     *
      * @requires Round is started and stock sizes are configured.
      * @ensures Winner receives 25 + 5 * opponent stock cards.
      */
@@ -91,7 +85,6 @@ public class GameScoringTest {
 
     /**
      * Ensures stalemates award points to the player with the smallest stock.
-     *
      * @requires Round is started and both players have stock.
      * @ensures Player with smaller stock receives the points.
      */

@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests ComputerPlayer delegation to strategies and strategy updates.
- *
  * @ensures Only test-local player instances are mutated.
  */
 public class ComputerPlayerTest {
@@ -24,7 +23,6 @@ public class ComputerPlayerTest {
 
     /**
      * Initializes empty hand and stock pile for each test.
-     *
      * @ensures hand and stockPile are empty.
      */
     @BeforeEach
@@ -35,13 +33,11 @@ public class ComputerPlayerTest {
 
     /**
      * Minimal move implementation that never ends a turn.
-     *
      * @ensures #endTurn() always returns false.
      */
     private static class DummyMove implements Move {
         /**
          * Indicates that the turn should continue.
-         *
          * @return false
          * @ensures Always returns false.
          */
@@ -53,7 +49,6 @@ public class ComputerPlayerTest {
 
     /**
      * Strategy that records the last game/player and returns a predefined move.
-     *
      * @ensures #determineMove(Game, Player) captures its inputs.
      */
     private static class RecordingStrategy implements Strategy {
@@ -63,7 +58,6 @@ public class ComputerPlayerTest {
 
         /**
          * Creates a recording strategy that returns the given move.
-         *
          * @param toReturn move to return from #determineMove(Game, Player)
          * @ensures toReturn is stored for later use.
          */
@@ -73,7 +67,6 @@ public class ComputerPlayerTest {
 
         /**
          * Returns the strategy name.
-         *
          * @return strategy name
          * @ensures Returns a non-null name.
          */
@@ -84,7 +77,6 @@ public class ComputerPlayerTest {
 
         /**
          * Records inputs and returns the preset move.
-         *
          * @param game   game context
          * @param player player making the move
          * @return the move configured at construction time
@@ -100,7 +92,6 @@ public class ComputerPlayerTest {
 
     /**
      * Verifies determineMove delegates to the strategy.
-     *
      * @requires A RecordingStrategy is installed.
      * @ensures Returned move and captured inputs match the call.
      */
@@ -138,7 +129,6 @@ public class ComputerPlayerTest {
 
     /**
      * Ensures setStrategy swaps the strategy used by determineMove.
-     *
      * @requires A new strategy instance is provided.
      * @ensures determineMove delegates to the new strategy only.
      */

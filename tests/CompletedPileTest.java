@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests CompletedPile stacking behavior and copy semantics.
- *
  * @ensures Only test-local pile instances are mutated.
  */
 public class CompletedPileTest {
@@ -17,7 +16,6 @@ public class CompletedPileTest {
 
     /**
      * Creates a fresh completed pile for each test.
-     *
      * @ensures pile is empty.
      */
     @BeforeEach
@@ -27,7 +25,6 @@ public class CompletedPileTest {
 
     /**
      * Creates a colored test card.
-     *
      * @param number card number to use
      * @return green card with the given number
      * @requires number is in a valid range for the test case.
@@ -39,7 +36,6 @@ public class CompletedPileTest {
 
     /**
      * Verifies draw adds cards on top of the pile.
-     *
      * @requires pile is empty.
      * @ensures The last drawn card is the top card.
      */
@@ -54,7 +50,6 @@ public class CompletedPileTest {
 
     /**
      * Ensures drawing a null card throws an error.
-     *
      * @requires pile is initialized.
      * @ensures A NullPointerException is thrown.
      */
@@ -66,7 +61,6 @@ public class CompletedPileTest {
 
     /**
      * Confirms deep copy uses an independent list with shared card references.
-     *
      * @requires pile contains cards.
      * @ensures Mutating the original does not change the copy's size.
      */

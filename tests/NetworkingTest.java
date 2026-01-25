@@ -45,7 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Integration-style tests for networking handshake and gameplay protocol flows.
- *
  * @ensures Server/client interactions are validated using test sockets.
  */
 public class NetworkingTest {
@@ -53,7 +52,6 @@ public class NetworkingTest {
 
     /**
      * Closes the test server if it was started.
-     *
      * @ensures Server sockets and threads are shut down.
      */
     @AfterEach
@@ -65,7 +63,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HELLO handshake receives WELCOME.
-     *
      * @requires Server is running and a client connects.
      * @ensures WELCOME is received after HELLO.
      */
@@ -82,7 +79,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HELLO without a feature field is accepted.
-     *
      * @requires Server is running and a client connects.
      * @ensures WELCOME is received for HELLO without features.
      */
@@ -99,7 +95,6 @@ public class NetworkingTest {
 
     /**
      * Verifies duplicate player names are rejected.
-     *
      * @requires One client has already claimed a name.
      * @ensures Second client receives NAME_IN_USE error.
      */
@@ -120,7 +115,6 @@ public class NetworkingTest {
 
     /**
      * Verifies invalid player names are rejected.
-     *
      * @requires Client sends an invalid name token.
      * @ensures INVALID_PLAYER_NAME error is returned.
      */
@@ -137,7 +131,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HELLO rejects unsorted features.
-     *
      * @requires Client sends features out of order.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -154,7 +147,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HELLO rejects duplicate features.
-     *
      * @requires Client sends duplicate feature flags.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -171,7 +163,6 @@ public class NetworkingTest {
 
     /**
      * Verifies the second client can start the game without COMMAND_NOT_ALLOWED.
-     *
      * @requires Two clients connect and request a 2-player game.
      * @ensures START is delivered without a COMMAND_NOT_ALLOWED error for the second client.
      */
@@ -201,7 +192,6 @@ public class NetworkingTest {
 
     /**
      * Verifies welcome broadcasts and START delivery for lobby game creation.
-     *
      * @requires Two clients connect and request a game.
      * @ensures WELCOME and START are broadcast to both clients.
      */
@@ -237,7 +227,6 @@ public class NetworkingTest {
 
     /**
      * Verifies game requests are rejected when too many players are connected.
-     *
      * @requires More clients are connected than the requested game size.
      * @ensures COMMAND_NOT_ALLOWED error is returned.
      */
@@ -264,7 +253,6 @@ public class NetworkingTest {
 
     /**
      * Verifies commands before HELLO are rejected.
-     *
      * @requires Client sends a command before HELLO.
      * @ensures COMMAND_NOT_ALLOWED error is returned.
      */
@@ -281,7 +269,6 @@ public class NetworkingTest {
 
     /**
      * Verifies invalid player counts are rejected on GAME.
-     *
      * @requires Client requests a game with an invalid player count.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -300,7 +287,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HAND is rejected before the game starts.
-     *
      * @requires Client sends HAND before START.
      * @ensures COMMAND_NOT_ALLOWED error is returned.
      */
@@ -319,7 +305,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HAND with extra arguments is rejected.
-     *
      * @requires Client sends HAND with extra payload.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -341,7 +326,6 @@ public class NetworkingTest {
 
     /**
      * Verifies disconnect ends the room and rejects subsequent commands.
-     *
      * @requires Two clients are connected and one disconnects.
      * @ensures Remaining client receives disconnect error and future commands return it.
      */
@@ -367,7 +351,6 @@ public class NetworkingTest {
 
     /**
      * Verifies HELLO is rejected after the game has started.
-     *
      * @requires A game has started with existing clients.
      * @ensures Late HELLO receives COMMAND_NOT_ALLOWED error.
      */
@@ -391,7 +374,6 @@ public class NetworkingTest {
 
     /**
      * Verifies a non-current player cannot PLAY.
-     *
      * @requires Game is started and it is another player's turn.
      * @ensures COMMAND_NOT_ALLOWED error is returned.
      */
@@ -422,7 +404,6 @@ public class NetworkingTest {
 
     /**
      * Verifies invalid commands during a game are rejected.
-     *
      * @requires Game is in progress.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -444,7 +425,6 @@ public class NetworkingTest {
 
     /**
      * Verifies invalid move tokens are rejected for the current player.
-     *
      * @requires Game is in progress and it is the sender's turn.
      * @ensures INVALID_COMMAND error is returned.
      */
@@ -477,7 +457,6 @@ public class NetworkingTest {
 
     /**
      * Verifies discard plays broadcast PLAY and send HAND only to the mover.
-     *
      * @requires Game is in progress and current player discards.
      * @ensures PLAY is broadcast and HAND is only sent to the mover.
      */
@@ -537,7 +516,6 @@ public class NetworkingTest {
 
     /**
      * Verifies stock plays are broadcast to all players.
-     *
      * @requires Game is in progress and a stock play is attempted.
      * @ensures PLAY is broadcast and stock updates are sent.
      */
@@ -591,7 +569,6 @@ public class NetworkingTest {
 
     /**
      * Verifies a seventh player is rejected in a six-player lobby.
-     *
      * @requires Six players are already connected.
      * @ensures Seventh player receives COMMAND_NOT_ALLOWED error.
      */
@@ -626,7 +603,6 @@ public class NetworkingTest {
 
     /**
      * Verifies ROUND messages update scores and trigger render.
-     *
      * @requires RemoteGameState is synchronized.
      * @ensures Scores are updated after a ROUND message.
      */
@@ -648,7 +624,6 @@ public class NetworkingTest {
 
     /**
      * Finds the current turn player from a list of protocol lines.
-     *
      * @param lines lines to search
      * @return player name or null
      * @requires lines is not null.
@@ -666,7 +641,6 @@ public class NetworkingTest {
 
     /**
      * Extracts the first card token from a HAND message.
-     *
      * @param lines lines to search
      * @return card token in upper case or null
      * @requires lines is not null.
@@ -690,7 +664,6 @@ public class NetworkingTest {
 
     /**
      * Parses a protocol card token into a protocol.common.Card.
-     *
      * @param token card token
      * @return parsed card or null if invalid
      * @ensures Returns a card for valid tokens and null otherwise.
@@ -712,7 +685,6 @@ public class NetworkingTest {
 
     /**
      * Invalid position token implementation for negative tests.
-     *
      * @ensures #toString() returns the provided token.
      */
     private static final class InvalidPosition implements Position {
@@ -720,7 +692,6 @@ public class NetworkingTest {
 
         /**
          * Creates an invalid position with the given token.
-         *
          * @param token raw token string
          * @requires token is not null.
          * @ensures #toString() returns token.
@@ -731,7 +702,6 @@ public class NetworkingTest {
 
         /**
          * Returns the raw token.
-         *
          * @return token string
          * @ensures Returns the token passed at construction.
          */
@@ -743,7 +713,6 @@ public class NetworkingTest {
 
     /**
      * Test server that accepts clients and wires them to ServerState.
-     *
      * @ensures Accepts client connections on a local port.
      */
     private static final class TestServer implements AutoCloseable {
@@ -755,7 +724,6 @@ public class NetworkingTest {
 
         /**
          * Creates and starts a test server.
-         *
          * @param expectedPlayers expected number of human players
          * @param bots number of bot players
          * @ensures Server socket is listening and accept thread is started.
@@ -770,7 +738,6 @@ public class NetworkingTest {
 
         /**
          * Returns the local port for the server socket.
-         *
          * @return port number
          * @requires Server socket is open.
          * @ensures Returns the bound local port.
@@ -781,7 +748,6 @@ public class NetworkingTest {
 
         /**
          * Accepts client sockets and starts a ClientHandler per client.
-         *
          * @requires Server is running.
          * @ensures Each accepted socket has a handler thread started.
          */
@@ -807,7 +773,6 @@ public class NetworkingTest {
 
         /**
          * Opens a new client connection to the server.
-         *
          * @return connected TestClient
          * @requires Server is running.
          * @ensures Returned client is connected and configured.
@@ -822,7 +787,6 @@ public class NetworkingTest {
 
         /**
          * Closes all sockets and stops the accept thread.
-         *
          * @ensures Server sockets are closed and accept thread is stopped.
          */
         @Override
@@ -846,7 +810,6 @@ public class NetworkingTest {
 
     /**
      * Simple client wrapper for sending and receiving protocol lines.
-     *
      * @ensures Provides buffered I/O for a connected socket.
      */
     private static final class TestClient implements AutoCloseable {
@@ -856,7 +819,6 @@ public class NetworkingTest {
 
         /**
          * Creates a client wrapper for a connected socket.
-         *
          * @param socket connected socket
          * @requires socket is connected.
          * @ensures Input/output streams are initialized.
@@ -869,7 +831,6 @@ public class NetworkingTest {
 
         /**
          * Sends a line to the server.
-         *
          * @param message protocol line
          * @requires message is not null.
          * @ensures Message is written to the socket output.
@@ -881,7 +842,6 @@ public class NetworkingTest {
 
         /**
          * Drains all available lines until the timeout elapses.
-         *
          * @param timeout maximum time to wait
          * @return list of received lines
          * @requires timeout is non-null and non-negative.
@@ -912,7 +872,6 @@ public class NetworkingTest {
 
         /**
          * Closes the client socket.
-         *
          * @ensures Socket is closed.
          */
         @Override

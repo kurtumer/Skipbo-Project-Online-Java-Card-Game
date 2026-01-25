@@ -24,14 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests RemoteGameState updates when processing protocol messages.
- *
  * @ensures Only test-local remote state is mutated.
  */
 public class RemoteGameStateTest {
 
     /**
      * Builds a ready-to-play remote state with initial sync applied.
-     *
      * @return initialized RemoteGameState
      * @ensures Returned state is started, has two players, and a current turn.
      */
@@ -47,7 +45,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies START requires initial sync before rendering.
-     *
      * @requires A new RemoteGameState instance.
      * @ensures Rendering is delayed until hand/stock/turn are received.
      */
@@ -83,7 +80,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies QUEUE sets queued state and notice.
-     *
      * @requires A new RemoteGameState instance.
      * @ensures Queue state and last event are updated.
      */
@@ -99,7 +95,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies stock plays update build piles and clear stock info.
-     *
      * @requires State is synchronized and it is Alice's turn.
      * @ensures Build pile updates and Alice's stock is cleared.
      */
@@ -124,7 +119,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies hand-to-discard play updates discard top token.
-     *
      * @requires State is synchronized and hand contains a skip-bo card.
      * @ensures Discard top token is updated for the target pile.
      */
@@ -143,7 +137,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies TABLE updates build piles, discard tops, and stock tops.
-     *
      * @requires State is synchronized.
      * @ensures Build piles and player views match the table snapshot.
      */
@@ -180,7 +173,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies TABLE clears stock count when player stock is empty.
-     *
      * @requires State is synchronized with stock count tracking enabled.
      * @ensures Stock count becomes zero for empty stock.
      */
@@ -209,7 +201,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies ROUND/WINNER scores and ERROR notices are tracked.
-     *
      * @requires State is synchronized and round/winner/error messages are applied.
      * @ensures Scores and notices are updated appropriately.
      */
@@ -248,7 +239,6 @@ public class RemoteGameStateTest {
 
     /**
      * Ensures scores persist across a new START message.
-     *
      * @requires Scores are set via a ROUND message.
      * @ensures Scores are preserved after a new START.
      */
@@ -270,7 +260,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies player disconnect removes the other player in a two-player game.
-     *
      * @requires State has two players.
      * @ensures Disconnected player is removed from the player list.
      */
@@ -288,7 +277,6 @@ public class RemoteGameStateTest {
 
     /**
      * Verifies assumed stock counts update on stock plays.
-     *
      * @requires State uses assumed stock counts.
      * @ensures Stock count decreases after a stock play.
      */
@@ -317,7 +305,6 @@ public class RemoteGameStateTest {
 
     /**
      * Builds a PLAY message string with the given positions.
-     *
      * @param player player name
      * @param from source position
      * @param to destination position

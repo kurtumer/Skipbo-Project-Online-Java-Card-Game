@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests Game#refillHand(Player) behavior when draw piles are depleted.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameRefillHandTest {
@@ -26,13 +25,11 @@ public class GameRefillHandTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -43,7 +40,6 @@ public class GameRefillHandTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -56,7 +52,6 @@ public class GameRefillHandTest {
 
     /**
      * Starts a new round and clears both players' piles.
-     *
      * @ensures Game is started and both players are cleared.
      */
     @BeforeEach
@@ -71,7 +66,6 @@ public class GameRefillHandTest {
 
     /**
      * Verifies refillHand draws from completed pile when draw pile is empty.
-     *
      * @requires Draw pile is empty and completed pile has cards.
      * @ensures Hand is refilled and completed pile is cleared.
      */
@@ -94,7 +88,6 @@ public class GameRefillHandTest {
 
     /**
      * Ensures refillHand is a no-op when no cards are available.
-     *
      * @requires Draw pile and completed pile are empty.
      * @ensures Hand remains empty and progress version is unchanged.
      */

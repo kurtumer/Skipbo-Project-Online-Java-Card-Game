@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the base Pile behaviors such as stacking, drawing, and copying.
- *
  * @ensures Only test-local piles are mutated.
  */
 public class PileTest {
@@ -20,7 +19,6 @@ public class PileTest {
 
     /**
      * Creates a fresh test pile for each test.
-     *
      * @ensures pile is empty.
      */
     @BeforeEach
@@ -30,13 +28,11 @@ public class PileTest {
 
     /**
      * Test-specific pile exposing protected behaviors.
-     *
      * @ensures Wraps Pile functionality for testing.
      */
     private static class TestPile extends Pile {
         /**
          * Creates an empty test pile.
-         *
          * @ensures Pile is empty.
          */
         public TestPile() {
@@ -45,7 +41,6 @@ public class PileTest {
 
         /**
          * Creates a copy of another pile.
-         *
          * @param other pile to copy
          * @requires other is not null.
          * @ensures This pile contains copies of the other pile's cards.
@@ -56,7 +51,6 @@ public class PileTest {
 
         /**
          * Adds the card to the top of the pile.
-         *
          * @param card card to add
          * @requires card is not null.
          * @ensures card becomes the top card.
@@ -68,7 +62,6 @@ public class PileTest {
 
         /**
          * Exposes #drawTopCard() for test assertions.
-         *
          * @return the removed top card or null
          * @ensures Top card is removed if present.
          */
@@ -78,7 +71,6 @@ public class PileTest {
 
         /**
          * Exposes #shuffle() for test assertions.
-         *
          * @ensures Pile order may change, but contents remain the same.
          */
         public void publicShuffle() {
@@ -88,7 +80,6 @@ public class PileTest {
 
     /**
      * Creates a red card with the given number.
-     *
      * @param number card number
      * @return a red card instance
      * @requires number is valid for the test case.
@@ -100,7 +91,6 @@ public class PileTest {
 
     /**
      * Verifies a new pile starts empty.
-     *
      * @requires pile is initialized.
      * @ensures Size is zero and underlying list is empty.
      */
@@ -114,7 +104,6 @@ public class PileTest {
 
     /**
      * Ensures adding cards updates the top card and size.
-     *
      * @requires pile is empty.
      * @ensures Top card reflects the last added card.
      */
@@ -133,7 +122,6 @@ public class PileTest {
 
     /**
      * Verifies peeking an empty pile returns null.
-     *
      * @requires pile is empty.
      * @ensures null is returned.
      */
@@ -144,7 +132,6 @@ public class PileTest {
 
     /**
      * Verifies drawing from an empty pile returns null.
-     *
      * @requires pile is empty.
      * @ensures null is returned.
      */
@@ -155,7 +142,6 @@ public class PileTest {
 
     /**
      * Confirms drawing removes cards in LIFO order.
-     *
      * @requires pile contains multiple cards.
      * @ensures Cards are removed from top to bottom.
      */
@@ -176,7 +162,6 @@ public class PileTest {
 
     /**
      * Ensures drawCardsToList transfers up to the requested count.
-     *
      * @requires pile contains at least three cards.
      * @ensures Target list contains the requested number of cards.
      */
@@ -195,7 +180,6 @@ public class PileTest {
 
     /**
      * Ensures drawCardsToList draws all cards when count exceeds size.
-     *
      * @requires pile contains fewer cards than requested.
      * @ensures Target list receives all cards and pile is empty.
      */
@@ -213,7 +197,6 @@ public class PileTest {
 
     /**
      * Verifies zero-count draws do not mutate the pile.
-     *
      * @requires pile contains cards.
      * @ensures Target list remains empty and pile size is unchanged.
      */
@@ -230,7 +213,6 @@ public class PileTest {
 
     /**
      * Ensures a null target list triggers a NullPointerException.
-     *
      * @ensures Exception is thrown.
      */
     @Test
@@ -241,7 +223,6 @@ public class PileTest {
 
     /**
      * Ensures negative counts are rejected.
-     *
      * @requires Target list is non-null.
      * @ensures NegativeCountOfCardsException is thrown.
      */
@@ -255,7 +236,6 @@ public class PileTest {
 
     /**
      * Verifies cardDrawToHand draws exactly five cards.
-     *
      * @requires pile contains at least five cards.
      * @ensures Hand receives five cards and pile size decreases accordingly.
      */
@@ -274,7 +254,6 @@ public class PileTest {
 
     /**
      * Ensures clear removes all cards.
-     *
      * @requires pile contains cards.
      * @ensures Pile is empty and top card is null.
      */
@@ -292,7 +271,6 @@ public class PileTest {
 
     /**
      * Verifies the copy constructor produces an independent list.
-     *
      * @requires Original pile has cards.
      * @ensures Mutating the original does not change the copy size.
      */
@@ -315,7 +293,6 @@ public class PileTest {
 
     /**
      * Ensures shuffle retains the same cards and size.
-     *
      * @requires pile contains cards.
      * @ensures The multiset of cards is unchanged.
      */
@@ -336,7 +313,6 @@ public class PileTest {
 
     /**
      * Verifies moveAllTo transfers all cards and empties the source.
-     *
      * @requires Source pile contains cards; target pile is empty.
      * @ensures Source is empty and target contains all cards.
      */
@@ -359,7 +335,6 @@ public class PileTest {
 
     /**
      * Ensures moveAllTo rejects a null target.
-     *
      * @ensures NullPointerException is thrown.
      */
     @Test
@@ -369,7 +344,6 @@ public class PileTest {
 
     /**
      * Counts cards by number for shuffle verification.
-     *
      * @param cards list of cards to count
      * @return map of card number to count
      * @requires cards is not null.

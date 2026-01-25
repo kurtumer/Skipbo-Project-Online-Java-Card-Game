@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests that starting a new round resets piles and deals cards.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameRoundResetTest {
@@ -26,13 +25,11 @@ public class GameRoundResetTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -43,7 +40,6 @@ public class GameRoundResetTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -56,7 +52,6 @@ public class GameRoundResetTest {
 
     /**
      * Initializes a two-player game.
-     *
      * @ensures game is ready for round reset tests.
      */
     @BeforeEach
@@ -68,7 +63,6 @@ public class GameRoundResetTest {
 
     /**
      * Verifies startNewRound resets piles and deals cards to each player.
-     *
      * @requires Players have pre-filled hands and discard piles.
      * @ensures Piles are reset and hands/stock are dealt to full sizes.
      */

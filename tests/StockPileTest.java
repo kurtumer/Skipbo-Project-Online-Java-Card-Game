@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests StockPile play behavior for empty and non-empty piles.
- *
  * @ensures Only test-local stock piles are mutated.
  */
 class StockPileTest {
@@ -18,7 +17,6 @@ class StockPileTest {
 
     /**
      * Creates a fresh stock pile for each test.
-     *
      * @ensures stockPile is empty.
      */
     @BeforeEach
@@ -28,7 +26,6 @@ class StockPileTest {
 
     /**
      * Verifies playCard returns the top card and updates size.
-     *
      * @requires Stock pile has at least two cards.
      * @ensures The last added card is returned and size decreases by one.
      */
@@ -49,7 +46,6 @@ class StockPileTest {
 
     /**
      * Verifies playCard returns null when the pile is empty.
-     *
      * @requires Stock pile is empty.
      * @ensures null is returned and pile remains completed.
      */

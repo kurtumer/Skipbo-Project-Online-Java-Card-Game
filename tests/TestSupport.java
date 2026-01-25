@@ -7,14 +7,12 @@ import model.piles.StockPile;
 
 /**
  * Shared helpers for test setup and common game state mutations.
- *
  * @requires Callers provide non-null model objects.
  * @ensures The provided objects are mutated to the requested state for testing.
  */
 public final class TestSupport {
     /**
      * Prevents instantiation of utility class.
-     *
      * @ensures An instance cannot be created.
      */
     private TestSupport() {
@@ -22,7 +20,6 @@ public final class TestSupport {
 
     /**
      * Clears the player's hand, stock pile, and all discard piles.
-     *
      * @param player player to reset
      * @requires player is not null.
      * @ensures All piles owned by player are empty.
@@ -37,7 +34,6 @@ public final class TestSupport {
 
     /**
      * Sets the stock pile to the requested size using red cards.
-     *
      * @param pile  stock pile to populate
      * @param count number of cards to place in the pile
      * @requires pile is not null and count >= 0.
@@ -49,7 +45,6 @@ public final class TestSupport {
 
     /**
      * Sets the stock pile to the requested size using cards of the given color.
-     *
      * @param pile  stock pile to populate
      * @param count number of cards to place in the pile
      * @param color card color to use
@@ -65,7 +60,6 @@ public final class TestSupport {
 
     /**
      * Builds a build pile up to (but not including) the expected value.
-     *
      * @param board       board containing build piles
      * @param pileIndex   index of the build pile to fill
      * @param expectedValue next expected card value (1..12)
