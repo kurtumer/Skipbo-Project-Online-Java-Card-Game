@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link StockMove} accessors and end-turn behavior.
+ * Tests StockMove accessors and end-turn behavior.
  *
  * @ensures Only test-local move instances are created and asserted.
  */
@@ -17,9 +17,9 @@ public class StockMoveTest {
     private StockMove move;
 
     /**
-     * Initializes a representative {@link StockMove} for accessor tests.
+     * Initializes a representative StockMove for accessor tests.
      *
-     * @ensures {@code move} contains the configured action and build index.
+     * @ensures move contains the configured action and build index.
      */
     @BeforeEach
     void setUp() {
@@ -31,7 +31,7 @@ public class StockMoveTest {
     /**
      * Verifies constructor values are returned by getters.
      *
-     * @requires {@code move} is initialized in {@link #setUp()}.
+     * @requires move is initialized in #setUp().
      * @ensures Getter values match the constructor arguments.
      */
     @Test
@@ -43,7 +43,7 @@ public class StockMoveTest {
     /**
      * Confirms stock moves never end a turn directly.
      *
-     * @ensures {@code endTurn()} returns {@code false} for stock moves.
+     * @ensures endTurn() returns false for stock moves.
      */
     @Test
     void endTurnShouldAlwaysReturnFalse() {

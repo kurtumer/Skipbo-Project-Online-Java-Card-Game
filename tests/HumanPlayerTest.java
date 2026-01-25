@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link HumanPlayer} identity and human flag behavior.
+ * Tests HumanPlayer identity and human flag behavior.
  *
  * @ensures Only test-local player instances are created.
  */
@@ -21,7 +21,7 @@ public class HumanPlayerTest {
     /**
      * Initializes a human player with empty piles.
      *
-     * @ensures {@code player} is created with empty hand and stock pile.
+     * @ensures player is created with empty hand and stock pile.
      */
     @BeforeEach
     void setUp() {
@@ -31,10 +31,10 @@ public class HumanPlayerTest {
     }
 
     /**
-     * Confirms human players report {@code true} for {@link HumanPlayer#isHuman()}.
+     * Confirms human players report true for HumanPlayer#isHuman().
      *
-     * @requires {@code player} is initialized.
-     * @ensures {@code isHuman()} returns {@code true}.
+     * @requires player is initialized.
+     * @ensures isHuman() returns true.
      */
     @Test
     void isHumanReturnsTrue() {
@@ -44,7 +44,7 @@ public class HumanPlayerTest {
     /**
      * Ensures getName returns the name supplied at construction.
      *
-     * @requires {@code player} is initialized.
+     * @requires player is initialized.
      * @ensures Returned name matches the constructor argument.
      */
     @Test

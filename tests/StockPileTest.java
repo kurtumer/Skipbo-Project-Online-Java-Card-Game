@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link StockPile} play behavior for empty and non-empty piles.
+ * Tests StockPile play behavior for empty and non-empty piles.
  *
  * @ensures Only test-local stock piles are mutated.
  */
@@ -19,7 +19,7 @@ class StockPileTest {
     /**
      * Creates a fresh stock pile for each test.
      *
-     * @ensures {@code stockPile} is empty.
+     * @ensures stockPile is empty.
      */
     @BeforeEach
     void setUp() {
@@ -48,10 +48,10 @@ class StockPileTest {
     }
 
     /**
-     * Verifies playCard returns {@code null} when the pile is empty.
+     * Verifies playCard returns null when the pile is empty.
      *
      * @requires Stock pile is empty.
-     * @ensures {@code null} is returned and pile remains completed.
+     * @ensures null is returned and pile remains completed.
      */
     @Test
     void playCardReturnsNullWhenEmpty() {

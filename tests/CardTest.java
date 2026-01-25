@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the {@link Card} model for value storage and wild-card detection.
+ * Tests the Card model for value storage and wild-card detection.
  *
  * @ensures Only test-local card instances are created and asserted.
  */
@@ -17,7 +17,7 @@ public class CardTest {
     /**
      * Initializes a baseline card for mutation tests.
      *
-     * @ensures {@code card} is a blue card with number 1.
+     * @ensures card is a blue card with number 1.
      */
     @BeforeEach
     void setUp() {
@@ -40,7 +40,7 @@ public class CardTest {
     /**
      * Ensures setters update the card state.
      *
-     * @requires {@code card} is initialized in {@link #setUp()}.
+     * @requires card is initialized in #setUp().
      * @ensures Getter values reflect the new number and color.
      */
     @Test
@@ -55,7 +55,7 @@ public class CardTest {
     /**
      * Confirms wild cards are detected.
      *
-     * @ensures {@code isWild()} returns {@code true} for wild color.
+     * @ensures isWild() returns true for wild color.
      */
     @Test
     void isWildReturnsTrueForWild() {
@@ -67,7 +67,7 @@ public class CardTest {
     /**
      * Confirms non-wild cards are not misclassified.
      *
-     * @ensures {@code isWild()} returns {@code false} for colored cards.
+     * @ensures isWild() returns false for colored cards.
      */
     @Test
     void isWildReturnsFalseForNonWild() {
@@ -85,7 +85,7 @@ public class CardTest {
     /**
      * Verifies wild detection depends on color rather than number.
      *
-     * @ensures Wild cards report {@code true} regardless of number.
+     * @ensures Wild cards report true regardless of number.
      */
     @Test
     void wildCardsIgnoreNumber() {

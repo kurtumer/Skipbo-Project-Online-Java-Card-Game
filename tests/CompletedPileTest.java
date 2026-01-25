@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link CompletedPile} stacking behavior and copy semantics.
+ * Tests CompletedPile stacking behavior and copy semantics.
  *
  * @ensures Only test-local pile instances are mutated.
  */
@@ -18,7 +18,7 @@ public class CompletedPileTest {
     /**
      * Creates a fresh completed pile for each test.
      *
-     * @ensures {@code pile} is empty.
+     * @ensures pile is empty.
      */
     @BeforeEach
     void setUp() {
@@ -30,8 +30,8 @@ public class CompletedPileTest {
      *
      * @param number card number to use
      * @return green card with the given number
-     * @requires {@code number} is in a valid range for the test case.
-     * @ensures Returns a new {@link Card} instance.
+     * @requires number is in a valid range for the test case.
+     * @ensures Returns a new Card instance.
      */
     private Card card(int number) {
         return new Card(number, Card.CardColor.GREEN);
@@ -40,7 +40,7 @@ public class CompletedPileTest {
     /**
      * Verifies draw adds cards on top of the pile.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures The last drawn card is the top card.
      */
     @Test
@@ -55,8 +55,8 @@ public class CompletedPileTest {
     /**
      * Ensures drawing a null card throws an error.
      *
-     * @requires {@code pile} is initialized.
-     * @ensures A {@link NullPointerException} is thrown.
+     * @requires pile is initialized.
+     * @ensures A NullPointerException is thrown.
      */
     @Test
     void drawRejectsNullCard() {
@@ -67,7 +67,7 @@ public class CompletedPileTest {
     /**
      * Confirms deep copy uses an independent list with shared card references.
      *
-     * @requires {@code pile} contains cards.
+     * @requires pile contains cards.
      * @ensures Mutating the original does not change the copy's size.
      */
     @Test

@@ -24,8 +24,8 @@ public final class TestSupport {
      * Clears the player's hand, stock pile, and all discard piles.
      *
      * @param player player to reset
-     * @requires {@code player} is not {@code null}.
-     * @ensures All piles owned by {@code player} are empty.
+     * @requires player is not null.
+     * @ensures All piles owned by player are empty.
      */
     public static void clearPlayer(Player player) {
         player.getHand().clear();
@@ -40,8 +40,8 @@ public final class TestSupport {
      *
      * @param pile  stock pile to populate
      * @param count number of cards to place in the pile
-     * @requires {@code pile} is not {@code null} and {@code count >= 0}.
-     * @ensures {@code pile} contains {@code count} red cards with number 1.
+     * @requires pile is not null and count >= 0.
+     * @ensures pile contains count red cards with number 1.
      */
     public static void setStockSize(StockPile pile, int count) {
         setStockSize(pile, count, Card.CardColor.RED);
@@ -53,8 +53,8 @@ public final class TestSupport {
      * @param pile  stock pile to populate
      * @param count number of cards to place in the pile
      * @param color card color to use
-     * @requires {@code pile} and {@code color} are not {@code null}, and {@code count >= 0}.
-     * @ensures {@code pile} contains {@code count} cards of the requested color.
+     * @requires pile and color are not null, and count >= 0.
+     * @ensures pile contains count cards of the requested color.
      */
     public static void setStockSize(StockPile pile, int count, Card.CardColor color) {
         pile.clear();
@@ -69,8 +69,8 @@ public final class TestSupport {
      * @param board       board containing build piles
      * @param pileIndex   index of the build pile to fill
      * @param expectedValue next expected card value (1..12)
-     * @requires {@code board} is not {@code null} and {@code expectedValue} is in 1..12.
-     * @ensures The build pile at {@code pileIndex} contains values 1..{@code expectedValue - 1}.
+     * @requires board is not null and expectedValue is in 1..12.
+     * @ensures The build pile at pileIndex contains values 1..expectedValue - 1.
      */
     public static void buildToExpected(Board board, int pileIndex, int expectedValue) {
         if (expectedValue < 1 || expectedValue > 12) {

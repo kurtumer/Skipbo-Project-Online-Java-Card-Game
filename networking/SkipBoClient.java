@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
  * This class establishes a TCP connection, performs the initial HELLO/GAME handshake,
  * and then runs either a human-driven input loop or a naive bot loop. It also renders
  * the remote state to the terminal by applying incoming protocol messages to
- * {@link RemoteGameState}.
+ * RemoteGameState.
  * </p>
  */
 public class SkipBoClient {
@@ -45,12 +45,12 @@ public class SkipBoClient {
      *
      * <p>Arguments:</p>
      * <ul>
-     *   <li>{@code args[0]}: server host</li>
-     *   <li>{@code args[1]}: server port</li>
-     *   <li>{@code args[2]}: player name</li>
-     *   <li>{@code args[3]}: optional player count</li>
-     *   <li>{@code --bot}: run in naive bot mode</li>
-     *   <li>{@code --assume-stock}: assume correct stock counts</li>
+     *   <li>args[0]: server host</li>
+     *   <li>args[1]: server port</li>
+     *   <li>args[2]: player name</li>
+     *   <li>args[3]: optional player count</li>
+     *   <li>--bot: run in naive bot mode</li>
+     *   <li>--assume-stock: assume correct stock counts</li>
      * </ul>
      *
      * <p>Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
@@ -857,7 +857,7 @@ public class SkipBoClient {
      *
      * @param state The current state of the remote game, including player and pile information.
      * @param localName The name of the local player whose move is to be determined.
-     * @return A {@code Moves} object representing the next move to be made, or {@code null} if no valid move exists.
+     * @return A Moves object representing the next move to be made, or null if no valid move exists.
      */
     private static Move determineNaiveMove(RemoteGameState state, String localName) {
         RemoteGameState.PlayerView view = state.getPlayerView(localName);

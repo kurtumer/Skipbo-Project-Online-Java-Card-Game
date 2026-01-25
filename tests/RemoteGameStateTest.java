@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests {@link RemoteGameState} updates when processing protocol messages.
+ * Tests RemoteGameState updates when processing protocol messages.
  *
  * @ensures Only test-local remote state is mutated.
  */
@@ -32,7 +32,7 @@ public class RemoteGameStateTest {
     /**
      * Builds a ready-to-play remote state with initial sync applied.
      *
-     * @return initialized {@link RemoteGameState}
+     * @return initialized RemoteGameState
      * @ensures Returned state is started, has two players, and a current turn.
      */
     private RemoteGameState readyState() {
@@ -48,7 +48,7 @@ public class RemoteGameStateTest {
     /**
      * Verifies START requires initial sync before rendering.
      *
-     * @requires A new {@link RemoteGameState} instance.
+     * @requires A new RemoteGameState instance.
      * @ensures Rendering is delayed until hand/stock/turn are received.
      */
     @Test
@@ -84,7 +84,7 @@ public class RemoteGameStateTest {
     /**
      * Verifies QUEUE sets queued state and notice.
      *
-     * @requires A new {@link RemoteGameState} instance.
+     * @requires A new RemoteGameState instance.
      * @ensures Queue state and last event are updated.
      */
     @Test

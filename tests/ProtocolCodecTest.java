@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests parsing and validation helpers in {@link ProtocolCodec}.
+ * Tests parsing and validation helpers in ProtocolCodec.
  *
  * @ensures Only protocol parsing helpers are exercised.
  */
@@ -36,7 +36,7 @@ public class ProtocolCodecTest {
      * Verifies card token parsing matches the protocol rules.
      *
      * @requires Input tokens follow protocol formatting rules.
-     * @ensures Valid tokens parse and invalid tokens return {@code null}.
+     * @ensures Valid tokens parse and invalid tokens return null.
      */
     @Test
     void cardTokenParsingMatchesProtocol() {
@@ -52,7 +52,7 @@ public class ProtocolCodecTest {
      * Verifies position token parsing and normalization.
      *
      * @requires Input tokens follow protocol formatting rules.
-     * @ensures Valid tokens are parsed and normalized; invalid tokens return {@code null}.
+     * @ensures Valid tokens are parsed and normalized; invalid tokens return null.
      */
     @Test
     void positionTokenParsingMatchesProtocol() {

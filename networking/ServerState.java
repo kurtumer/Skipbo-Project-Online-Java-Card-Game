@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * Owns the server-side lobby and connection state.
  * <p>
  * It validates incoming commands, tracks connected clients and their names, and
- * starts a {@link GameRoom} when the required number of human players are present.
+ * starts a GameRoom when the required number of human players are present.
  * The server supports bots by reducing the required human count accordingly.
  * </p>
  */
@@ -62,7 +62,7 @@ public class ServerState {
      * validates it, and executes the corresponding actions or sends appropriate error
      * responses if the command is invalid or not allowed in the current state.
      *
-     * @param handler The {@code ClientHandler} instance representing the client sending the command.
+     * @param handler The ClientHandler instance representing the client sending the command.
      *                This object provides information about the client and methods to send responses
      *                back to it.
      * @param line The command line sent by the client, which is expected to follow a predefined
@@ -137,11 +137,11 @@ public class ServerState {
      * player to the server's state upon successful validation. If any validation fails, the appropriate error
      * message is sent back to the client.
      *
-     * @param handler The {@code ClientHandler} instance representing the client sending the "HELLO" command.
+     * @param handler The ClientHandler instance representing the client sending the "HELLO" command.
      *                This object is used to send responses or errors to the client and manage client state.
      * @param parts An array of command parameters sent by the client. The array is expected to include the
      *              player's name and optional feature string, adhering to the protocol's format.
-     * @return {@code true} if the client is successfully added to the server; {@code false} if the command
+     * @return true if the client is successfully added to the server; false if the command
      *         fails validation or is otherwise not allowed.
      */
     public boolean handleHello(ClientHandler handler, String[] parts) {
@@ -194,7 +194,7 @@ public class ServerState {
      * informs the client and potentially starts the game. If invalid, appropriate error messages
      * are sent to the client.
      *
-     * @param handler The {@code ClientHandler} instance representing the client that sent
+     * @param handler The ClientHandler instance representing the client that sent
      *                the game join request. It is used for sending responses back to the client.
      * @param parts   An array of command parameters included in the request. The second element
      *                (if present) is expected to specify the number of players requested for
@@ -254,7 +254,7 @@ public class ServerState {
      * This method retrieves a snapshot of the currently connected clients
      * to avoid issues with concurrent modifications while iterating through the list.
      *
-     * @param sender  The {@code ClientHandler} instance representing the client
+     * @param sender  The ClientHandler instance representing the client
      *                sending the message. This client will be excluded from receiving the broadcast.
      * @param message The message to be broadcast to all other clients.
      */
@@ -281,7 +281,7 @@ public class ServerState {
      * of connected players, and notifying the game room (if any) about the player's
      * disconnection. If the client is not found, the method exits without further action.
      *
-     * @param handler The {@code ClientHandler} instance representing the disconnected client.
+     * @param handler The ClientHandler instance representing the disconnected client.
      *                This object is used to identify and remove the client from the server's
      *                internal state and to perform any necessary cleanup.
      */
@@ -308,7 +308,7 @@ public class ServerState {
      * shared resources related to the game room state.
      *
      * After this method is invoked, the game room and expected players state
-     * are set to {@code null}, effectively marking the end of the room lifecycle
+     * are set to null, effectively marking the end of the room lifecycle
      * in the server.
      */
     public void endRoom() {
@@ -342,7 +342,7 @@ public class ServerState {
      * a room once and leaves if a game is already running or requirements are not met.
      *
      * <p>This method takes a synchronized snapshot of the current join order to choose the first
-     * {@code requiredHumans} handlers, then clears disconnect flags and launches the room in a
+     * requiredHumans handlers, then clears disconnect flags and launches the room in a
      * dedicated daemon thread outside the lock.</p>
      */
     private void maybeStartGame() {

@@ -19,7 +19,7 @@ public class BoardCompletedPileTest {
     /**
      * Initializes a board with an empty draw pile for refill tests.
      *
-     * @ensures {@code board} has an empty draw pile.
+     * @ensures board has an empty draw pile.
      */
     @BeforeEach
     void setUp() {

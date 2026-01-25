@@ -29,7 +29,7 @@ public class ApplyMoveRejectionTest {
      *
      * @param name player name
      * @return a new computer player
-     * @requires {@code name} is not {@code null}.
+     * @requires name is not null.
      * @ensures The returned player has empty piles.
      */
     private Player newPlayer(String name) {

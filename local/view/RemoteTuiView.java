@@ -19,7 +19,7 @@ import static local.view.TuiRenderUtil.*;
  * Local player area (stock, discards, and hand)
  * Scores
  *  Turn / state / last move / info footer
- * The remote renderer differs from the local renderer because it does not have real {@code Card}
+ * The remote renderer differs from the local renderer because it does not have real Card
  * objects. Remote renderer uses token strings from RemoteGamesTate  e.g. "7", "SB", "X", "??")
  * and converts them into colored card boxes via TuiRenderUtil renderTokenLines(String, String)} method.
  */

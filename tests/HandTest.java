@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link Hand} capacity rules, indexing, and copy behavior.
+ * Tests Hand capacity rules, indexing, and copy behavior.
  *
  * @ensures Only test-local hand instances are mutated.
  */
@@ -20,7 +20,7 @@ public class HandTest {
     /**
      * Creates a fresh hand before each test.
      *
-     * @ensures {@code hand} is empty.
+     * @ensures hand is empty.
      */
     @BeforeEach
     void setUp() {
@@ -32,8 +32,8 @@ public class HandTest {
      *
      * @param number card number
      * @return a red card instance
-     * @requires {@code number} is valid for the test case.
-     * @ensures Returns a new {@link Card}.
+     * @requires number is valid for the test case.
+     * @ensures Returns a new Card.
      */
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -42,8 +42,8 @@ public class HandTest {
     /**
      * Verifies a new hand starts empty and not full.
      *
-     * @requires {@code hand} is initialized.
-     * @ensures Size is zero and {@code isFull()} is false.
+     * @requires hand is initialized.
+     * @ensures Size is zero and isFull() is false.
      */
     @Test
     void newHandStartsEmptyAndNotFull() {
@@ -55,8 +55,8 @@ public class HandTest {
     /**
      * Ensures addToHand fills the hand to capacity.
      *
-     * @requires {@code hand} is empty.
-     * @ensures Size is five and {@code isFull()} is true.
+     * @requires hand is empty.
+     * @ensures Size is five and isFull() is true.
      */
     @Test
     void addToHandFillsHand() {
@@ -74,8 +74,8 @@ public class HandTest {
     /**
      * Ensures addToHand rejects additions when full.
      *
-     * @requires {@code hand} contains five cards.
-     * @ensures A {@link FullHandException} is thrown and size remains five.
+     * @requires hand contains five cards.
+     * @ensures A FullHandException is thrown and size remains five.
      */
     @Test
     void addToHandRejectsWhenFull() {
@@ -91,9 +91,9 @@ public class HandTest {
     }
 
     /**
-     * Verifies {@link Hand#getCard(int)} uses 1-based indexing.
+     * Verifies Hand#getCard(int) uses 1-based indexing.
      *
-     * @requires {@code hand} contains three cards.
+     * @requires hand contains three cards.
      * @ensures Returned cards match insertion order using 1-based indices.
      */
     @Test
@@ -114,8 +114,8 @@ public class HandTest {
     /**
      * Ensures out-of-range indices throw an exception.
      *
-     * @requires {@code hand} contains one card.
-     * @ensures {@link HandIndexOutOfRangeException} is thrown for invalid indices.
+     * @requires hand contains one card.
+     * @ensures HandIndexOutOfRangeException is thrown for invalid indices.
      */
     @Test
     void getCardRejectsOutOfRange() {
@@ -127,9 +127,9 @@ public class HandTest {
     }
 
     /**
-     * Verifies {@link Hand#takeCard(int)} uses 1-based indexing and removes the card.
+     * Verifies Hand#takeCard(int) uses 1-based indexing and removes the card.
      *
-     * @requires {@code hand} contains three cards.
+     * @requires hand contains three cards.
      * @ensures The correct card is returned and remaining cards shift.
      */
     @Test
@@ -154,8 +154,8 @@ public class HandTest {
     /**
      * Ensures taking with an invalid index throws an exception.
      *
-     * @requires {@code hand} contains one card.
-     * @ensures {@link HandIndexOutOfRangeException} is thrown.
+     * @requires hand contains one card.
+     * @ensures HandIndexOutOfRangeException is thrown.
      */
     @Test
     void takeCardRejectsOutOfRange() {
@@ -166,10 +166,10 @@ public class HandTest {
     }
 
     /**
-     * Documents current behavior of {@link Hand#draw(Card)} allowing overfill.
+     * Documents current behavior of Hand#draw(Card) allowing overfill.
      *
-     * @requires {@code hand} is empty.
-     * @ensures Size can exceed five and {@code isFull()} is true.
+     * @requires hand is empty.
+     * @ensures Size can exceed five and isFull() is true.
      */
     @Test
     void drawAllowsOverfillCurrentImpl() {

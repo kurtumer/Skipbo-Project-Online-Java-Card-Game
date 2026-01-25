@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link Game#refillHand(Player)} behavior when draw piles are depleted.
+ * Tests Game#refillHand(Player) behavior when draw piles are depleted.
  *
  * @ensures Only test-local game state is mutated.
  */
@@ -27,14 +27,14 @@ public class GameRefillHandTest {
     /**
      * Player stub that returns no moves.
      *
-     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
          *
          * @param name player name
-         * @requires {@code name} is not {@code null}.
+         * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
          */
         TestPlayer(String name) {
@@ -45,8 +45,8 @@ public class GameRefillHandTest {
          * Returns no scripted move.
          *
          * @param game game context
-         * @return {@code null}
-         * @ensures Always returns {@code null}.
+         * @return null
+         * @ensures Always returns null.
          */
         @Override
         public Move determineMove(Game game) {

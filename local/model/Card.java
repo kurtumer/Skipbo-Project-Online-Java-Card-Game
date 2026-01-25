@@ -1,7 +1,7 @@
 package local.model;
 
 /**
- * Represents a Skip-Bo card with a number and color. Wild cards use {@link CardColor#WILD}
+ * Represents a Skip-Bo card with a number and color. Wild cards use CardColor#WILD
  * and their number is not used for sequencing.
  */
 public class Card {

@@ -142,7 +142,7 @@ public class ClientHandler implements Runnable {
      *  the socket input is not closed (readLine() returns non-null)
      * Empty lines are ignored. Non-empty lines are forwarded to
      * handleLine(String)
-     * Any IOException is treated as a disconnect. Cleanup always happens in {@code finally}.
+     * Any IOException is treated as a disconnect. Cleanup always happens in finally.
      */
     @Override
     public void run() {

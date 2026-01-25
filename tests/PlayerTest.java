@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link Player} initialization, move loop behavior, and round resets.
+ * Tests Player initialization, move loop behavior, and round resets.
  *
  * @ensures Only test-local player/game state is mutated.
  */
@@ -27,7 +27,7 @@ public class PlayerTest {
     /**
      * Creates fresh piles for each test.
      *
-     * @ensures {@code hand} and {@code stock} are empty.
+     * @ensures hand and stock are empty.
      */
     @BeforeEach
     void setUp() {
@@ -38,7 +38,7 @@ public class PlayerTest {
     /**
      * Simple move implementation with configurable end-turn behavior.
      *
-     * @ensures {@link #endTurn()} returns the configured value.
+     * @ensures #endTurn() returns the configured value.
      */
     private static class DummyMove implements Move {
         private final boolean endTurn;
@@ -47,7 +47,7 @@ public class PlayerTest {
          * Creates a move with the given end-turn flag.
          *
          * @param endTurn whether the move ends the turn
-         * @ensures {@code endTurn()} returns the provided value.
+         * @ensures endTurn() returns the provided value.
          */
         DummyMove(boolean endTurn) {
             this.endTurn = endTurn;
@@ -56,7 +56,7 @@ public class PlayerTest {
         /**
          * Indicates whether the move ends the turn.
          *
-         * @return {@code true} if the move ends the turn
+         * @return true if the move ends the turn
          * @ensures Returns the value provided at construction.
          */
         @Override
@@ -68,7 +68,7 @@ public class PlayerTest {
     /**
      * Player stub that returns a scripted list of moves.
      *
-     * @ensures {@link #determineMove(Game)} returns scripted moves in order.
+     * @ensures #determineMove(Game) returns scripted moves in order.
      */
     private static class TestPlayer extends Player {
         private final List<Move> scriptedMoves;
@@ -154,7 +154,7 @@ public class PlayerTest {
         }
 
         /**
-         * Records applied moves and returns an appropriate {@link MoveResult}.
+         * Records applied moves and returns an appropriate MoveResult.
          *
          * @param move move to apply
          * @param player player applying the move
@@ -176,7 +176,7 @@ public class PlayerTest {
          * Records a hand refill call.
          *
          * @param player player to refill
-         * @ensures {@code refillHandCallCount} is incremented.
+         * @ensures refillHandCallCount is incremented.
          */
         @Override
         public void refillHand(Player player) {
@@ -220,7 +220,7 @@ public class PlayerTest {
      * Verifies stock pile reference is preserved from construction.
      *
      * @requires A stock pile is provided at construction.
-     * @ensures {@link Player#getStockPile()} returns the same instance.
+     * @ensures Player#getStockPile() returns the same instance.
      */
     @Test
     void stockPileFromConstructor() {
@@ -281,10 +281,10 @@ public class PlayerTest {
 
 
     /**
-     * Ensures makeMove handles a {@code null} move without throwing.
+     * Ensures makeMove handles a null move without throwing.
      *
-     * @requires {@link Player#determineMove(Game)} returns {@code null}.
-     * @ensures The game applies a {@code null} move and refills the hand.
+     * @requires Player#determineMove(Game) returns null.
+     * @ensures The game applies a null move and refills the hand.
      */
     @Test
     void makeMoveHandlesNullMove() {

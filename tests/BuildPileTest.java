@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link BuildPile} placement rules, progression, and copying behavior.
+ * Tests BuildPile placement rules, progression, and copying behavior.
  *
  * @ensures Build piles created in tests are mutated only within test scope.
  */
@@ -19,7 +19,7 @@ public class BuildPileTest {
     /**
      * Initializes a fresh build pile for each test.
      *
-     * @ensures {@code pile} is empty and expects value 1.
+     * @ensures pile is empty and expects value 1.
      */
     @BeforeEach
     void setUp() {
@@ -31,8 +31,8 @@ public class BuildPileTest {
      *
      * @param number card number
      * @return a red card with the specified number
-     * @requires {@code number} is within the valid range for a build pile.
-     * @ensures Returns a new {@link Card} instance.
+     * @requires number is within the valid range for a build pile.
+     * @ensures Returns a new Card instance.
      */
     private Card normalCard(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -42,7 +42,7 @@ public class BuildPileTest {
      * Creates a wild card for testing.
      *
      * @return a wild card instance
-     * @ensures Returns a new wild {@link Card}.
+     * @ensures Returns a new wild Card.
      */
     private Card wildCard() {
 
@@ -52,7 +52,7 @@ public class BuildPileTest {
     /**
      * Verifies a new pile starts empty and expects 1.
      *
-     * @requires {@code pile} is initialized in {@link #setUp()}.
+     * @requires pile is initialized in #setUp().
      * @ensures Expected value is 1 and pile is not complete.
      */
     @Test
@@ -65,7 +65,7 @@ public class BuildPileTest {
     /**
      * Ensures the expected value increments after placements.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures Expected value increases with each placed card.
      */
     @Test
@@ -80,8 +80,8 @@ public class BuildPileTest {
     /**
      * Verifies null cards are rejected for placement checks.
      *
-     * @requires {@code pile} is initialized.
-     * @ensures {@code canPlaceCard(null)} returns {@code false}.
+     * @requires pile is initialized.
+     * @ensures canPlaceCard(null) returns false.
      */
     @Test
     void canPlaceCardRejectsNull() {
@@ -91,7 +91,7 @@ public class BuildPileTest {
     /**
      * Confirms the next sequential number is accepted.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures Only the next expected number is accepted.
      */
     @Test
@@ -106,7 +106,7 @@ public class BuildPileTest {
     /**
      * Confirms wild cards are accepted when the pile is not full.
      *
-     * @requires {@code pile} is not full.
+     * @requires pile is not full.
      * @ensures A wild card advances expected value.
      */
     @Test
@@ -120,8 +120,8 @@ public class BuildPileTest {
     /**
      * Ensures placing a null card throws with a helpful message.
      *
-     * @requires {@code pile} is initialized.
-     * @ensures A {@link NullPointerException} is thrown.
+     * @requires pile is initialized.
+     * @ensures A NullPointerException is thrown.
      */
     @Test
     void placeCardRejectsNull() {
@@ -132,8 +132,8 @@ public class BuildPileTest {
     /**
      * Ensures placing a non-matching number throws an error.
      *
-     * @requires {@code pile} expects value 1.
-     * @ensures An {@link InvalidPlacementException} is thrown and expected value is unchanged.
+     * @requires pile expects value 1.
+     * @ensures An InvalidPlacementException is thrown and expected value is unchanged.
      */
     @Test
     void placeCardRejectsWrongNumber() {
@@ -145,7 +145,7 @@ public class BuildPileTest {
     /**
      * Verifies a pile becomes complete and full after 12 cards.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures Pile reports complete/full and rejects further placements.
      */
     @Test
@@ -166,8 +166,8 @@ public class BuildPileTest {
     /**
      * Ensures placing a card on a full pile throws.
      *
-     * @requires {@code pile} has 12 cards.
-     * @ensures {@link InvalidPlacementException} is thrown.
+     * @requires pile has 12 cards.
+     * @ensures InvalidPlacementException is thrown.
      */
     @Test
     void placeCardRejectsWhenFull() {

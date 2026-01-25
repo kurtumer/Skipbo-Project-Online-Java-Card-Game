@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link CardMove} field access and end-turn semantics.
+ * Tests CardMove field access and end-turn semantics.
  *
  * @ensures Only test-local move instances are created and asserted.
  */
@@ -19,9 +19,9 @@ public class CardMoveTest {
     private CardMove move;
 
     /**
-     * Initializes a representative {@link CardMove} for accessor tests.
+     * Initializes a representative CardMove for accessor tests.
      *
-     * @ensures {@code move} contains the configured from/to fields.
+     * @ensures move contains the configured from/to fields.
      */
     @BeforeEach
     void setUp() {
@@ -35,7 +35,7 @@ public class CardMoveTest {
     /**
      * Verifies constructor values are returned by getters.
      *
-     * @requires {@code move} is initialized in {@link #setUp()}.
+     * @requires move is initialized in #setUp().
      * @ensures Getter values match the constructor arguments.
      */
     @Test
@@ -49,7 +49,7 @@ public class CardMoveTest {
     /**
      * Confirms discard moves from hand end the turn.
      *
-     * @ensures {@code endTurn()} returns {@code true}.
+     * @ensures endTurn() returns true.
      */
     @Test
     void endTurnTrueForHandToDiscard() {
@@ -61,7 +61,7 @@ public class CardMoveTest {
     /**
      * Confirms hand-to-build moves do not end the turn.
      *
-     * @ensures {@code endTurn()} returns {@code false}.
+     * @ensures endTurn() returns false.
      */
     @Test
     void endTurnFalseForHandToBuild() {
@@ -73,7 +73,7 @@ public class CardMoveTest {
     /**
      * Confirms stock-to-build moves do not end the turn.
      *
-     * @ensures {@code endTurn()} returns {@code false}.
+     * @ensures endTurn() returns false.
      */
     @Test
     void endTurnFalseForStockToBuild() {
@@ -85,7 +85,7 @@ public class CardMoveTest {
     /**
      * Confirms discard-to-build moves do not end the turn.
      *
-     * @ensures {@code endTurn()} returns {@code false}.
+     * @ensures endTurn() returns false.
      */
     @Test
     void endTurnFalseForDiscardToBuild() {

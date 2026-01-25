@@ -16,7 +16,7 @@ import static local.view.TuiRenderUtil.*;
 
 /**
  * Text-based user interface for the local Skip-Bo game.
- * This class prints a full "frame" of the game state to a {@link PrintStream} using:
+ * This class prints a full "frame" of the game state to a PrintStream using:
  *ANSI escape codes (colors + clear screen)
  * 3-line "card boxes" that can be printed side-by-side
  * >Sections for other players, building piles, and the current player</li>

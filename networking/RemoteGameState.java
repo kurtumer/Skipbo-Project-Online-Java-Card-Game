@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 /**
  * Client-side cached view of the game state, reconstructed from server messages.
  * <p>
- * The state is updated by {@link #applyMessage(String)}, which parses protocol lines
+ * The state is updated by #applyMessage(String), which parses protocol lines
  * and maintains derived information used for rendering and bot decisions. The class
  * also tracks synchronization progress during initial state hydration.
  * </p>
@@ -131,7 +131,7 @@ public class RemoteGameState {
      * This method is synchronized to keep state updates atomic across threads.
      *
      * @param line raw protocol line from the server
-     * @return an {@link Update} describing whether a re-render is needed and any user-facing notice
+     * @return an Update describing whether a re-render is needed and any user-facing notice
      */
     public synchronized Update applyMessage(String line) {
         if (line == null) {
@@ -225,7 +225,7 @@ public class RemoteGameState {
     /**
      * Checks if the process has started.
      *
-     * @return {@code true} if started, {@code false} otherwise.
+     * @return true if started, false otherwise.
      */
     public synchronized boolean isStarted() {
         return started;
@@ -234,7 +234,7 @@ public class RemoteGameState {
     /**
      * Checks if the process has finished.
      *
-     * @return {@code true} if finished, {@code false} otherwise.
+     * @return true if finished, false otherwise.
      */
     public synchronized boolean isFinished() {
         return finished;
@@ -243,7 +243,7 @@ public class RemoteGameState {
     /**
      * Checks if the process is queued.
      *
-     * @return {@code true} if queued, {@code false} otherwise.
+     * @return true if queued, false otherwise.
      */
     public synchronized boolean isQueued() {
         return queued;
@@ -252,7 +252,7 @@ public class RemoteGameState {
     /**
      * Gets the current turn.
      *
-     * @return the current turn as a {@code String}.
+     * @return the current turn as a String.
      */
     public synchronized String getCurrentTurn() {
         return currentTurn;
@@ -261,7 +261,7 @@ public class RemoteGameState {
     /**
      * Gets the last move made.
      *
-     * @return the last move as a {@code String}.
+     * @return the last move as a String.
      */
     public synchronized String getLastMove() {
         return lastMove;
@@ -270,7 +270,7 @@ public class RemoteGameState {
     /**
      * Gets the last event that occurred.
      *
-     * @return the last event as a {@code String}.
+     * @return the last event as a String.
      */
     public synchronized String getLastEvent() {
         return lastEvent;
@@ -307,7 +307,7 @@ public class RemoteGameState {
     /**
      * Gets the current version.
      *
-     * @return the version as a {@code long}.
+     * @return the version as a long.
      */
     public synchronized long getVersion() {
         return version;
@@ -346,13 +346,13 @@ public class RemoteGameState {
     }
 
     /**
-     * Retrieves a {@link PlayerView} object for the specified player's current state in the game.
+     * Retrieves a PlayerView object for the specified player's current state in the game.
      * This method compiles a summary view of the player's key data, including their name,
      * top card and count of their stock pile, top cards of their discard piles,
      * and their score. If the specified player does not exist, the method returns null.
      *
-     * @param name the name of the player whose {@link PlayerView} is to be retrieved
-     * @return a {@link PlayerView} object representing the player's current game state,
+     * @param name the name of the player whose PlayerView is to be retrieved
+     * @return a PlayerView object representing the player's current game state,
      *         or null if the player does not exist
      */
     public synchronized PlayerView getPlayerView(String name) {
@@ -373,10 +373,10 @@ public class RemoteGameState {
 
     /**
      * Retrieves the current state of the build piles in the game. Each build pile's
-     * size and top card are encapsulated in a {@link BuildPileView} object.
+     * size and top card are encapsulated in a BuildPileView object.
      * The method returns a copy of the build piles to ensure immutability and thread safety.
      *
-     * @return an array of {@link BuildPileView} objects, each representing the size and
+     * @return an array of BuildPileView objects, each representing the size and
      *         top card of a build pile at the time of invocation
      */
     public synchronized BuildPileView[] getBuildPiles() {

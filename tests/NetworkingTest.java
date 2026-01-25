@@ -650,8 +650,8 @@ public class NetworkingTest {
      * Finds the current turn player from a list of protocol lines.
      *
      * @param lines lines to search
-     * @return player name or {@code null}
-     * @requires {@code lines} is not {@code null}.
+     * @return player name or null
+     * @requires lines is not null.
      * @ensures Returns the turn player if present.
      */
     private String findTurnPlayer(List<String> lines) {
@@ -668,8 +668,8 @@ public class NetworkingTest {
      * Extracts the first card token from a HAND message.
      *
      * @param lines lines to search
-     * @return card token in upper case or {@code null}
-     * @requires {@code lines} is not {@code null}.
+     * @return card token in upper case or null
+     * @requires lines is not null.
      * @ensures Returns the first hand token if present.
      */
     private String firstHandToken(List<String> lines) {
@@ -689,11 +689,11 @@ public class NetworkingTest {
     }
 
     /**
-     * Parses a protocol card token into a {@link protocol.common.Card}.
+     * Parses a protocol card token into a protocol.common.Card.
      *
      * @param token card token
-     * @return parsed card or {@code null} if invalid
-     * @ensures Returns a card for valid tokens and {@code null} otherwise.
+     * @return parsed card or null if invalid
+     * @ensures Returns a card for valid tokens and null otherwise.
      */
     private protocol.common.Card parseProtocolCard(String token) {
         if (token == null || token.isBlank()) {
@@ -713,7 +713,7 @@ public class NetworkingTest {
     /**
      * Invalid position token implementation for negative tests.
      *
-     * @ensures {@link #toString()} returns the provided token.
+     * @ensures #toString() returns the provided token.
      */
     private static final class InvalidPosition implements Position {
         private final String token;
@@ -722,8 +722,8 @@ public class NetworkingTest {
          * Creates an invalid position with the given token.
          *
          * @param token raw token string
-         * @requires {@code token} is not {@code null}.
-         * @ensures {@link #toString()} returns {@code token}.
+         * @requires token is not null.
+         * @ensures #toString() returns token.
          */
         private InvalidPosition(String token) {
             this.token = token;
@@ -742,7 +742,7 @@ public class NetworkingTest {
     }
 
     /**
-     * Test server that accepts clients and wires them to {@link ServerState}.
+     * Test server that accepts clients and wires them to ServerState.
      *
      * @ensures Accepts client connections on a local port.
      */
@@ -780,7 +780,7 @@ public class NetworkingTest {
         }
 
         /**
-         * Accepts client sockets and starts a {@link ClientHandler} per client.
+         * Accepts client sockets and starts a ClientHandler per client.
          *
          * @requires Server is running.
          * @ensures Each accepted socket has a handler thread started.
@@ -808,7 +808,7 @@ public class NetworkingTest {
         /**
          * Opens a new client connection to the server.
          *
-         * @return connected {@link TestClient}
+         * @return connected TestClient
          * @requires Server is running.
          * @ensures Returned client is connected and configured.
          */
@@ -858,7 +858,7 @@ public class NetworkingTest {
          * Creates a client wrapper for a connected socket.
          *
          * @param socket connected socket
-         * @requires {@code socket} is connected.
+         * @requires socket is connected.
          * @ensures Input/output streams are initialized.
          */
         private TestClient(Socket socket) throws IOException {
@@ -871,7 +871,7 @@ public class NetworkingTest {
          * Sends a line to the server.
          *
          * @param message protocol line
-         * @requires {@code message} is not {@code null}.
+         * @requires message is not null.
          * @ensures Message is written to the socket output.
          */
         private void send(String message) {
@@ -884,7 +884,7 @@ public class NetworkingTest {
          *
          * @param timeout maximum time to wait
          * @return list of received lines
-         * @requires {@code timeout} is non-null and non-negative.
+         * @requires timeout is non-null and non-negative.
          * @ensures Returns all lines received before the deadline.
          */
         private List<String> drainLines(Duration timeout) throws IOException {

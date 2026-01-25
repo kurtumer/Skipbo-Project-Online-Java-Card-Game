@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link DrawPile} deck composition, copy behavior, and refill logic.
+ * Tests DrawPile deck composition, copy behavior, and refill logic.
  *
  * @ensures Only test-local piles are mutated.
  */
@@ -22,7 +22,7 @@ class DrawPileTest {
     /**
      * Creates a fresh draw pile for each test.
      *
-     * @ensures {@code drawPile} is empty and ready for setup.
+     * @ensures drawPile is empty and ready for setup.
      */
     @BeforeEach
     void setUp() {
@@ -97,7 +97,7 @@ class DrawPileTest {
     /**
      * Confirms deep copy preserves size and order.
      *
-     * @requires {@code drawPile} is populated in a known order.
+     * @requires drawPile is populated in a known order.
      * @ensures Copy size and order match the original.
      */
     @Test
@@ -129,7 +129,7 @@ class DrawPileTest {
     /**
      * Ensures the copied list is independent of the original.
      *
-     * @requires {@code drawPile} has cards.
+     * @requires drawPile has cards.
      * @ensures Adding to the original does not change the copy size.
      */
     @Test
@@ -152,7 +152,7 @@ class DrawPileTest {
     /**
      * Documents the current shallow-copy behavior for card references.
      *
-     * @requires {@code drawPile} contains a shared card instance.
+     * @requires drawPile contains a shared card instance.
      * @ensures The copied pile references the same card object.
      */
     @Test

@@ -120,7 +120,7 @@ public class ProtocolCommandTest {
     /**
      * Ensures invalid card numbers are rejected by the protocol card type.
      *
-     * @ensures Creating cards with invalid numbers throws {@link ProtocolException}.
+     * @ensures Creating cards with invalid numbers throws ProtocolException.
      */
     @Test
     void cardRejectsInvalidNumbers() {
@@ -129,10 +129,10 @@ public class ProtocolCommandTest {
     }
 
     /**
-     * Verifies {@link ProtocolException} preserves the provided message.
+     * Verifies ProtocolException preserves the provided message.
      *
      * @requires A non-null message is supplied to the constructor.
-     * @ensures {@link ProtocolException#getMessage()} returns the original message.
+     * @ensures ProtocolException#getMessage() returns the original message.
      */
     @Test
     void protocolExceptionRetainsMessage() {

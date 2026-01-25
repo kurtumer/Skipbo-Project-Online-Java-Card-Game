@@ -25,14 +25,14 @@ public class GameScoringTest {
     /**
      * Player stub that returns no moves.
      *
-     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
          *
          * @param name player name
-         * @requires {@code name} is not {@code null}.
+         * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
          */
         TestPlayer(String name) {
@@ -43,8 +43,8 @@ public class GameScoringTest {
          * Returns no scripted move.
          *
          * @param game game context
-         * @return {@code null}
-         * @ensures Always returns {@code null}.
+         * @return null
+         * @ensures Always returns null.
          */
         @Override
         public Move determineMove(Game game) {
@@ -55,7 +55,7 @@ public class GameScoringTest {
     /**
      * Initializes a two-player game.
      *
-     * @ensures {@code game} is ready for scoring tests.
+     * @ensures game is ready for scoring tests.
      */
     @BeforeEach
     void setUp() {

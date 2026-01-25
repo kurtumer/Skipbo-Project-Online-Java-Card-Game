@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link ComputerPlayer} delegation to strategies and strategy updates.
+ * Tests ComputerPlayer delegation to strategies and strategy updates.
  *
  * @ensures Only test-local player instances are mutated.
  */
@@ -25,7 +25,7 @@ public class ComputerPlayerTest {
     /**
      * Initializes empty hand and stock pile for each test.
      *
-     * @ensures {@code hand} and {@code stockPile} are empty.
+     * @ensures hand and stockPile are empty.
      */
     @BeforeEach
     void setUp() {
@@ -36,14 +36,14 @@ public class ComputerPlayerTest {
     /**
      * Minimal move implementation that never ends a turn.
      *
-     * @ensures {@link #endTurn()} always returns {@code false}.
+     * @ensures #endTurn() always returns false.
      */
     private static class DummyMove implements Move {
         /**
          * Indicates that the turn should continue.
          *
-         * @return {@code false}
-         * @ensures Always returns {@code false}.
+         * @return false
+         * @ensures Always returns false.
          */
         @Override
         public boolean endTurn() {
@@ -54,7 +54,7 @@ public class ComputerPlayerTest {
     /**
      * Strategy that records the last game/player and returns a predefined move.
      *
-     * @ensures {@link #determineMove(Game, Player)} captures its inputs.
+     * @ensures #determineMove(Game, Player) captures its inputs.
      */
     private static class RecordingStrategy implements Strategy {
         Game lastGame;
@@ -64,8 +64,8 @@ public class ComputerPlayerTest {
         /**
          * Creates a recording strategy that returns the given move.
          *
-         * @param toReturn move to return from {@link #determineMove(Game, Player)}
-         * @ensures {@code toReturn} is stored for later use.
+         * @param toReturn move to return from #determineMove(Game, Player)
+         * @ensures toReturn is stored for later use.
          */
         RecordingStrategy(Move toReturn) {
             this.toReturn = toReturn;
@@ -88,7 +88,7 @@ public class ComputerPlayerTest {
          * @param game   game context
          * @param player player making the move
          * @return the move configured at construction time
-         * @ensures {@code lastGame} and {@code lastPlayer} are updated.
+         * @ensures lastGame and lastPlayer are updated.
          */
         @Override
         public Move determineMove(Game game, Player player) {
@@ -101,7 +101,7 @@ public class ComputerPlayerTest {
     /**
      * Verifies determineMove delegates to the strategy.
      *
-     * @requires A {@link RecordingStrategy} is installed.
+     * @requires A RecordingStrategy is installed.
      * @ensures Returned move and captured inputs match the call.
      */
     @Test

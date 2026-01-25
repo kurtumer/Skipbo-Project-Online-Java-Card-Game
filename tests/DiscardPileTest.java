@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link DiscardPile} push/pop behavior and copying.
+ * Tests DiscardPile push/pop behavior and copying.
  *
  * @ensures Only test-local discard piles are mutated.
  */
@@ -18,7 +18,7 @@ public class DiscardPileTest {
     /**
      * Creates an empty discard pile for each test.
      *
-     * @ensures {@code pile} is empty.
+     * @ensures pile is empty.
      */
     @BeforeEach
     void setUp() {
@@ -30,8 +30,8 @@ public class DiscardPileTest {
      *
      * @param number card number to assign
      * @return a red card instance
-     * @requires {@code number} is valid for the test case.
-     * @ensures Returns a new {@link Card}.
+     * @requires number is valid for the test case.
+     * @ensures Returns a new Card.
      */
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -40,7 +40,7 @@ public class DiscardPileTest {
     /**
      * Verifies a new pile starts empty.
      *
-     * @requires {@code pile} is initialized.
+     * @requires pile is initialized.
      * @ensures Size is zero.
      */
     @Test
@@ -51,7 +51,7 @@ public class DiscardPileTest {
     /**
      * Verifies discard adds a card and increments size.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures Size increases by one.
      */
     @Test
@@ -64,8 +64,8 @@ public class DiscardPileTest {
     /**
      * Ensures discarding a null card throws.
      *
-     * @requires {@code pile} is initialized.
-     * @ensures A {@link NullPointerException} is thrown.
+     * @requires pile is initialized.
+     * @ensures A NullPointerException is thrown.
      */
     @Test
     void discardRejectsNull() {
@@ -76,7 +76,7 @@ public class DiscardPileTest {
     /**
      * Confirms top removal follows LIFO ordering.
      *
-     * @requires {@code pile} contains multiple cards.
+     * @requires pile contains multiple cards.
      * @ensures Cards are returned in reverse insertion order.
      */
     @Test
@@ -102,10 +102,10 @@ public class DiscardPileTest {
     }
 
     /**
-     * Verifies taking from an empty pile returns {@code null}.
+     * Verifies taking from an empty pile returns null.
      *
-     * @requires {@code pile} is empty.
-     * @ensures {@code null} is returned.
+     * @requires pile is empty.
+     * @ensures null is returned.
      */
     @Test
     void takeTopReturnsNullWhenEmpty() {

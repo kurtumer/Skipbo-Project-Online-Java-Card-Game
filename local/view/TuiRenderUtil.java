@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  *   Render remote "tokens" (like "7", "SB", "SB3", "??", or "X") into card boxes with colors.
  *   Print multiple rendered cards side-by-side (using the 3-line representation).
  *   Print multi-line "blocks" (e.g., other-player panels) in wrapped columns while keeping ANSI-colored text aligned.
- * A key idea used throughout the TUI is that a rendered card is represented as a {@code String[3]}:
+ * A key idea used throughout the TUI is that a rendered card is represented as a String[3]:
  * top border, middle content line, bottom border. This makes it easy to print many cards in one row
  * by printing line 0 of each card, then line 1, then line 2.
  */
@@ -37,7 +37,7 @@ public final class TuiRenderUtil {
     /**
      * Clears the terminal screen and moves the cursor to the top-left corner.
      * Uses ANSI escape sequences. Behavior depends on the terminal/console support.
-     * @param out the stream to write the ANSI control codes to (for example {@code System.out})
+     * @param out the stream to write the ANSI control codes to (for example System.out)
      */
 
     public static void clearScreen(PrintStream out) {
@@ -89,7 +89,7 @@ public final class TuiRenderUtil {
      * │ 7 │
      * └───┘
      * @param value the text to display inside the card (e.g., "SB", "7", "??"); if null an empty card is rendered
-     * @param colorCode ANSI color code used for the border/value (e.g., {@code AnsiColors.GREEN})
+     * @param colorCode ANSI color code used for the border/value (e.g., AnsiColors.GREEN)
      * @return a 3-element array representing the card box
      */
 
@@ -143,14 +143,14 @@ public final class TuiRenderUtil {
 
     /**
      * Renders a remote token into a 3-line colored card box.
-     * Remote mode uses string tokens instead of {@code Card} objects. Typical tokens:
-     *   {@code "X"} or {@code null}: treated as empty slot
-     *   {@code "SB"} or {@code "SB3"}: Skip-Bo / wild representation
-     *  {@code "??"}: unknown/hidden card
-     *  {@code "1".."12"}: numeric card values
+     * Remote mode uses string tokens instead of Card objects. Typical tokens:
+     *   "X" or null: treated as empty slot
+     *   "SB" or "SB3": Skip-Bo / wild representation
+     *  "??": unknown/hidden card
+     *  "1".."12": numeric card values
      * @param token the token to render; if null or "X" an empty card is rendered
      * @param colorOverride optional ANSI color to force (for example stock piles often force green);
-     *if null, {@link #colorForToken(String)} is used
+     *if null, #colorForToken(String) is used
      * @return a 3-element array representing the rendered token box
      */
 
@@ -174,8 +174,8 @@ public final class TuiRenderUtil {
      * Special handling:
      * </p>
      * <ul>
-     *   <li>{@code "SB"} stays "SB"</li>
-     *   <li>{@code "SB3"} becomes "3" (so wild cards can visually show a chosen value)</li>
+     *   <li>"SB" stays "SB"</li>
+     *   <li>"SB3" becomes "3" (so wild cards can visually show a chosen value)</li>
      * </ul>
      *
      * @param token the token from the remote state
@@ -201,8 +201,8 @@ public final class TuiRenderUtil {
      * Rules used:
      * </p>
      * <ul>
-     *   <li>{@code "??"} -> white</li>
-     *   <li>{@code "SB..."} -> magenta</li>
+     *   <li>"??" -> white</li>
+     *   <li>"SB..." -> magenta</li>
      *   <li>numeric tokens -> color depends on range</li>
      * </ul>
      *
@@ -242,7 +242,7 @@ public final class TuiRenderUtil {
     /**
      * Prints multiple rendered card boxes side-by-side.
      * <p>
-     * Each card box must be a {@code String[3]} (top, middle, bottom). This method prints:
+     * Each card box must be a String[3] (top, middle, bottom). This method prints:
      * </p>
      * <ol>
      *   <li>All top lines in one row</li>
@@ -278,7 +278,7 @@ public final class TuiRenderUtil {
 
     /**
      * Prints spaces so that subsequent lines align under a given prefix label.
-     * Example: if the prefix is {@code "  Stock Pile: "}, then printing indent will line up the
+     * Example: if the prefix is "  Stock Pile: ", then printing indent will line up the
      * next line under the card box rather than under the label.
      * @param out the stream to print to
      * @param prefix the label whose length determines indentation; null is treated as length 0
@@ -290,14 +290,14 @@ public final class TuiRenderUtil {
     /**
      * Produces a string of spaces to align text after a prefix label.
      * @param prefix the label whose length determines indentation; null is treated as length 0
-     * @return spaces equal to {@code prefix.length()}
+     * @return spaces equal to prefix.length()
      */
     public static String indentToAfter(String prefix) {
         return " ".repeat(prefix == null ? 0 : prefix.length());
     }
 
     /**
-     * Prints multi-line "blocks" (panels) in columns, wrapping to new rows after {@code maxCols}.
+     * Prints multi-line "blocks" (panels) in columns, wrapping to new rows after maxCols.
      * <p>
      * This is used mainly for remote rendering where multiple "other players" are shown as panels
      * next to each other instead of vertically.
@@ -393,7 +393,7 @@ public final class TuiRenderUtil {
      * ANSI codes are not counted toward width.
      * @param s the string to pad
      * @param width the target visible width
-     * @return padded string whose visible length is at least {@code width}
+     * @return padded string whose visible length is at least width
      */
 
 

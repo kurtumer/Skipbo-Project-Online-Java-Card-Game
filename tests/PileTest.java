@@ -11,7 +11,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the base {@link Pile} behaviors such as stacking, drawing, and copying.
+ * Tests the base Pile behaviors such as stacking, drawing, and copying.
  *
  * @ensures Only test-local piles are mutated.
  */
@@ -21,7 +21,7 @@ public class PileTest {
     /**
      * Creates a fresh test pile for each test.
      *
-     * @ensures {@code pile} is empty.
+     * @ensures pile is empty.
      */
     @BeforeEach
     void setUp() {
@@ -31,7 +31,7 @@ public class PileTest {
     /**
      * Test-specific pile exposing protected behaviors.
      *
-     * @ensures Wraps {@link Pile} functionality for testing.
+     * @ensures Wraps Pile functionality for testing.
      */
     private static class TestPile extends Pile {
         /**
@@ -47,7 +47,7 @@ public class PileTest {
          * Creates a copy of another pile.
          *
          * @param other pile to copy
-         * @requires {@code other} is not {@code null}.
+         * @requires other is not null.
          * @ensures This pile contains copies of the other pile's cards.
          */
         public TestPile(Pile other) {
@@ -58,8 +58,8 @@ public class PileTest {
          * Adds the card to the top of the pile.
          *
          * @param card card to add
-         * @requires {@code card} is not {@code null}.
-         * @ensures {@code card} becomes the top card.
+         * @requires card is not null.
+         * @ensures card becomes the top card.
          */
         @Override
         public void draw(Card card) {
@@ -67,9 +67,9 @@ public class PileTest {
         }
 
         /**
-         * Exposes {@link #drawTopCard()} for test assertions.
+         * Exposes #drawTopCard() for test assertions.
          *
-         * @return the removed top card or {@code null}
+         * @return the removed top card or null
          * @ensures Top card is removed if present.
          */
         public Card publicDrawTopCard() {
@@ -77,7 +77,7 @@ public class PileTest {
         }
 
         /**
-         * Exposes {@link #shuffle()} for test assertions.
+         * Exposes #shuffle() for test assertions.
          *
          * @ensures Pile order may change, but contents remain the same.
          */
@@ -91,8 +91,8 @@ public class PileTest {
      *
      * @param number card number
      * @return a red card instance
-     * @requires {@code number} is valid for the test case.
-     * @ensures Returns a new {@link Card}.
+     * @requires number is valid for the test case.
+     * @ensures Returns a new Card.
      */
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
@@ -101,7 +101,7 @@ public class PileTest {
     /**
      * Verifies a new pile starts empty.
      *
-     * @requires {@code pile} is initialized.
+     * @requires pile is initialized.
      * @ensures Size is zero and underlying list is empty.
      */
     @Test
@@ -115,7 +115,7 @@ public class PileTest {
     /**
      * Ensures adding cards updates the top card and size.
      *
-     * @requires {@code pile} is empty.
+     * @requires pile is empty.
      * @ensures Top card reflects the last added card.
      */
     @Test
@@ -132,10 +132,10 @@ public class PileTest {
     }
 
     /**
-     * Verifies peeking an empty pile returns {@code null}.
+     * Verifies peeking an empty pile returns null.
      *
-     * @requires {@code pile} is empty.
-     * @ensures {@code null} is returned.
+     * @requires pile is empty.
+     * @ensures null is returned.
      */
     @Test
     void peekTopCardShouldReturnNullWhenEmpty() {
@@ -143,10 +143,10 @@ public class PileTest {
     }
 
     /**
-     * Verifies drawing from an empty pile returns {@code null}.
+     * Verifies drawing from an empty pile returns null.
      *
-     * @requires {@code pile} is empty.
-     * @ensures {@code null} is returned.
+     * @requires pile is empty.
+     * @ensures null is returned.
      */
     @Test
     void drawTopCardShouldReturnNullWhenEmpty() {
@@ -156,7 +156,7 @@ public class PileTest {
     /**
      * Confirms drawing removes cards in LIFO order.
      *
-     * @requires {@code pile} contains multiple cards.
+     * @requires pile contains multiple cards.
      * @ensures Cards are removed from top to bottom.
      */
     @Test
@@ -177,7 +177,7 @@ public class PileTest {
     /**
      * Ensures drawCardsToList transfers up to the requested count.
      *
-     * @requires {@code pile} contains at least three cards.
+     * @requires pile contains at least three cards.
      * @ensures Target list contains the requested number of cards.
      */
     @Test
@@ -196,7 +196,7 @@ public class PileTest {
     /**
      * Ensures drawCardsToList draws all cards when count exceeds size.
      *
-     * @requires {@code pile} contains fewer cards than requested.
+     * @requires pile contains fewer cards than requested.
      * @ensures Target list receives all cards and pile is empty.
      */
     @Test
@@ -214,7 +214,7 @@ public class PileTest {
     /**
      * Verifies zero-count draws do not mutate the pile.
      *
-     * @requires {@code pile} contains cards.
+     * @requires pile contains cards.
      * @ensures Target list remains empty and pile size is unchanged.
      */
     @Test
@@ -229,7 +229,7 @@ public class PileTest {
     }
 
     /**
-     * Ensures a null target list triggers a {@link NullPointerException}.
+     * Ensures a null target list triggers a NullPointerException.
      *
      * @ensures Exception is thrown.
      */
@@ -243,7 +243,7 @@ public class PileTest {
      * Ensures negative counts are rejected.
      *
      * @requires Target list is non-null.
-     * @ensures {@link NegativeCountOfCardsException} is thrown.
+     * @ensures NegativeCountOfCardsException is thrown.
      */
     @Test
     void drawCardsToListShouldThrowForNegativeCount() {
@@ -256,7 +256,7 @@ public class PileTest {
     /**
      * Verifies cardDrawToHand draws exactly five cards.
      *
-     * @requires {@code pile} contains at least five cards.
+     * @requires pile contains at least five cards.
      * @ensures Hand receives five cards and pile size decreases accordingly.
      */
     @Test
@@ -275,8 +275,8 @@ public class PileTest {
     /**
      * Ensures clear removes all cards.
      *
-     * @requires {@code pile} contains cards.
-     * @ensures Pile is empty and top card is {@code null}.
+     * @requires pile contains cards.
+     * @ensures Pile is empty and top card is null.
      */
     @Test
     void clearShouldRemoveAllCards() {
@@ -316,7 +316,7 @@ public class PileTest {
     /**
      * Ensures shuffle retains the same cards and size.
      *
-     * @requires {@code pile} contains cards.
+     * @requires pile contains cards.
      * @ensures The multiset of cards is unchanged.
      */
     @Test
@@ -360,7 +360,7 @@ public class PileTest {
     /**
      * Ensures moveAllTo rejects a null target.
      *
-     * @ensures {@link NullPointerException} is thrown.
+     * @ensures NullPointerException is thrown.
      */
     @Test
     void moveAllToRejectsNullTarget() {
@@ -372,7 +372,7 @@ public class PileTest {
      *
      * @param cards list of cards to count
      * @return map of card number to count
-     * @requires {@code cards} is not {@code null}.
+     * @requires cards is not null.
      * @ensures Returned map reflects the card distribution.
      */
     private Map<Integer, Integer> countByNumber(List<Card> cards) {

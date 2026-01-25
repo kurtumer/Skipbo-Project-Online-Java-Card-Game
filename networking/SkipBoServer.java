@@ -8,7 +8,7 @@ import java.net.Socket;
  * Command-line entry point for the Skip-Bo server.
  * <p>
  * Parses CLI options, configures logging, opens a server socket, and spawns a
- * {@link ClientHandler} thread for each incoming connection.
+ * ClientHandler thread for each incoming connection.
  * </p>
  */
 public class SkipBoServer {
@@ -17,10 +17,10 @@ public class SkipBoServer {
      *
      * <p>Arguments:</p>
      * <ul>
-     *   <li>{@code args[0]}: server port</li>
-     *   <li>{@code args[1]}: optional total player count</li>
-     *   <li>{@code args[2]}: optional bot count</li>
-     *   <li>{@code --log} or {@code --log=true|false}: enable or disable server logging</li>
+     *   <li>args[0]: server port</li>
+     *   <li>args[1]: optional total player count</li>
+     *   <li>args[2]: optional bot count</li>
+     *   <li>--log or --log=true|false: enable or disable server logging</li>
      * </ul>
      *
      * @param args command-line arguments
@@ -105,7 +105,7 @@ public class SkipBoServer {
      * Parses a boolean flag value for CLI options.
      *
      * @param value raw string value
-     * @return {@code true} for "true", "1", or "yes" (case-insensitive)
+     * @return true for "true", "1", or "yes" (case-insensitive)
      */
     private static boolean parseBoolean(String value) {
         String normalized = value.trim().toLowerCase(java.util.Locale.ROOT);
