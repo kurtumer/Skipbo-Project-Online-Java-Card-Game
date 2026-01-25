@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests Hand capacity rules, indexing, and copy behavior.
- *
  * @ensures Only test-local hand instances are mutated.
  */
 public class HandTest {
@@ -19,7 +18,6 @@ public class HandTest {
 
     /**
      * Creates a fresh hand before each test.
-     *
      * @ensures hand is empty.
      */
     @BeforeEach
@@ -29,7 +27,6 @@ public class HandTest {
 
     /**
      * Creates a red card with the given number.
-     *
      * @param number card number
      * @return a red card instance
      * @requires number is valid for the test case.
@@ -41,7 +38,6 @@ public class HandTest {
 
     /**
      * Verifies a new hand starts empty and not full.
-     *
      * @requires hand is initialized.
      * @ensures Size is zero and isFull() is false.
      */
@@ -54,7 +50,6 @@ public class HandTest {
 
     /**
      * Ensures addToHand fills the hand to capacity.
-     *
      * @requires hand is empty.
      * @ensures Size is five and isFull() is true.
      */
@@ -73,7 +68,6 @@ public class HandTest {
 
     /**
      * Ensures addToHand rejects additions when full.
-     *
      * @requires hand contains five cards.
      * @ensures A FullHandException is thrown and size remains five.
      */
@@ -92,7 +86,6 @@ public class HandTest {
 
     /**
      * Verifies Hand#getCard(int) uses 1-based indexing.
-     *
      * @requires hand contains three cards.
      * @ensures Returned cards match insertion order using 1-based indices.
      */
@@ -113,7 +106,6 @@ public class HandTest {
 
     /**
      * Ensures out-of-range indices throw an exception.
-     *
      * @requires hand contains one card.
      * @ensures HandIndexOutOfRangeException is thrown for invalid indices.
      */
@@ -128,7 +120,6 @@ public class HandTest {
 
     /**
      * Verifies Hand#takeCard(int) uses 1-based indexing and removes the card.
-     *
      * @requires hand contains three cards.
      * @ensures The correct card is returned and remaining cards shift.
      */
@@ -153,7 +144,6 @@ public class HandTest {
 
     /**
      * Ensures taking with an invalid index throws an exception.
-     *
      * @requires hand contains one card.
      * @ensures HandIndexOutOfRangeException is thrown.
      */
@@ -167,7 +157,6 @@ public class HandTest {
 
     /**
      * Documents current behavior of Hand#draw(Card) allowing overfill.
-     *
      * @requires hand is empty.
      * @ensures Size can exceed five and isFull() is true.
      */
@@ -183,7 +172,6 @@ public class HandTest {
 
     /**
      * Ensures deep copy uses an independent list with shared card references.
-     *
      * @requires Original hand contains cards.
      * @ensures Copy size is stable when original is mutated.
      */

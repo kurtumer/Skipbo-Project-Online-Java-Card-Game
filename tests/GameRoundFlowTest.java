@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests round flow APIs such as finishing rounds and playing matches.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class GameRoundFlowTest {
@@ -25,13 +24,11 @@ public class GameRoundFlowTest {
 
     /**
      * Player stub that returns no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with empty piles.
-         *
          * @param name player name
          * @requires name is not null.
          * @ensures Player has empty hand and stock pile.
@@ -42,7 +39,6 @@ public class GameRoundFlowTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -55,7 +51,6 @@ public class GameRoundFlowTest {
 
     /**
      * Initializes a two-player game.
-     *
      * @ensures game is ready for round flow tests.
      */
     @BeforeEach
@@ -67,7 +62,6 @@ public class GameRoundFlowTest {
 
     /**
      * Ensures finishRound throws when a round is still in progress.
-     *
      * @requires No round has ended.
      * @ensures RoundNotOverException is thrown.
      */
@@ -79,7 +73,6 @@ public class GameRoundFlowTest {
 
     /**
      * Verifies playRound returns a winner and awards points.
-     *
      * @requires A round is started and stock sizes are configured.
      * @ensures Winner and awarded points match expectations.
      */
@@ -98,7 +91,6 @@ public class GameRoundFlowTest {
 
     /**
      * Ensures playMatch ends when a player reaches the winning score.
-     *
      * @requires A round is started with stock sizes configured for 500 points.
      * @ensures Winner is returned and match is marked as over.
      */
