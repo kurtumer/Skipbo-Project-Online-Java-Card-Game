@@ -300,7 +300,7 @@ public class PlayerTest {
 
         assertTrue(hand.isEmpty());
         assertTrue(stock.isEmpty());
-        for (int i = 1; i <= p.DISCARD_PILE_COUNT; i++) {
+        for (int i = 1; i <= Player.DISCARD_PILE_COUNT; i++) {
             assertTrue(p.getDiscardPile(i).isEmpty());
         }
     }
