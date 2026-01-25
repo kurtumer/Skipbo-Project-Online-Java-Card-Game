@@ -146,26 +146,26 @@ public class SkipBoClient {
                                 }
                                 continue;
                             }
-                        // Defer render for plays from hand/stock to avoid double draw.
-                        // Stock plays always have a STOCK message following, so we defer
-                        // for all players (not just local) to avoid showing "??" briefly.
-                        if ("PLAY".equals(command)) {
-                            String player = parts.length > 1 ? parts[1].trim() : "";
-                            String fromToken = parts.length > 2 ? parts[2].trim() : "";
-                            ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
-                            // Defer for any stock play (STOCK message follows) or local hand play
-                            if (from != null && from.kind == ProtocolCodec.PositionKind.STOCK) {
-                                deferLocalPlayRender.set(true);
+                            // Defer render for plays from hand/stock to avoid double draw.
+                            // Stock plays always have a STOCK message following, so we defer
+                            // for all players (not just local) to avoid showing "??" briefly.
+                            if ("PLAY".equals(command)) {
+                                String player = parts.length > 1 ? parts[1].trim() : "";
+                                String fromToken = parts.length > 2 ? parts[2].trim() : "";
+                                ProtocolCodec.PositionToken from = ProtocolCodec.parsePositionToken(fromToken);
+                                // Defer for any stock play (STOCK message follows) or local hand play
+                                if (from != null && from.kind == ProtocolCodec.PositionKind.STOCK) {
+                                    deferLocalPlayRender.set(true);
+                                    continue;
+                                }
+                                if (player.equals(name) && from != null
+                                        && from.kind == ProtocolCodec.PositionKind.HAND) {
+                                    deferLocalPlayRender.set(true);
+                                    continue;
+                                }
+                                RemoteTuiView.printBoard(System.out, state, name);
                                 continue;
                             }
-                            if (player.equals(name) && from != null
-                                    && from.kind == ProtocolCodec.PositionKind.HAND) {
-                                deferLocalPlayRender.set(true);
-                                continue;
-                            }
-                            RemoteTuiView.printBoard(System.out, state, name);
-                            continue;
-                        }
 
                             if (deferLocalPlayRender.get()) {
                                 // Render once after the follow-up server update arrives.
@@ -277,7 +277,7 @@ public class SkipBoClient {
                 continue;
             }
 
-            if (!handleMove(connection, state, line, localName, awaitTurnRender)) {
+            if (!handleMove(connection, state, line, awaitTurnRender)) {
                 System.out.println("Invalid command. Type 'help' for options.");
             }
         }
@@ -384,12 +384,12 @@ public class SkipBoClient {
      * @param connection The client connection used to send game actions to the server.
      * @param state The current remote game state used for validating the move and checking the game rules.
      * @param line The input command provided by the player to perform a move.
-     * @param localName The name of the local player issuing the move command.
+     * @param awaitTurnRender Flag to set when the turn ends to defer rendering.
      * @return true if the move command was successfully processed and sent; false if the command
      *         was invalid or could not be executed.
      */
     private static boolean handleMove(ClientConnection connection, RemoteGameState state,
-                                      String line, String localName,
+                                      String line,
                                       java.util.concurrent.atomic.AtomicBoolean awaitTurnRender) {
         String[] parts = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
@@ -463,6 +463,8 @@ public class SkipBoClient {
                 state.setLocalEvent("Turn ended. Waiting for next player.");
                 return true;
             }
+            // Unknown destination for hand card
+            return false;
         }
 
         if (parts[0].equals("d")) {
@@ -492,7 +494,10 @@ public class SkipBoClient {
                 connection.send(play(from, to));
                 return true;
             }
+            // Unknown destination for discard card
+            return false;
         }
+        // Unknown command
         return false;
     }
 

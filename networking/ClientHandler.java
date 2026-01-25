@@ -42,8 +42,6 @@ public class ClientHandler implements Runnable {
     //Flag indicating that the game ended because this client disconnected.
     
     private volatile boolean endedByDisconnect;
-    // Features are used for lobby connection and chat (not implemented fully)
-    private String features;
 
 
     /**
@@ -81,15 +79,6 @@ public class ClientHandler implements Runnable {
      */
     void setPlayerName(String playerName) {
         this.playerName = playerName;
-    }
-
-    /**
-     * Sets the client's feature string .
-     * Package-private because this is typically set as part of server-side handshake handling.
-     * @param features the features string to store
-     */
-    void setFeatures(String features) {
-        this.features = features;
     }
 
     /**

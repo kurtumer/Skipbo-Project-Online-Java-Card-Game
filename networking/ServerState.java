@@ -178,7 +178,6 @@ public class ServerState {
             namesByHandler.put(handler, name);
             joinOrder.add(handler);
             handler.setPlayerName(name);
-            handler.setFeatures(featureRaw);
         }
 
         String welcome = new Welcome(name, features).transformToProtocolString();
@@ -246,9 +245,8 @@ public class ServerState {
         if (accepted) {
             handler.send(new Queue().transformToProtocolString());
             maybeStartGame();
-        } else if (alreadyStarting) {
-
         }
+        // If alreadyStarting is true, the game is already in progress - no action needed
     }
 
     /**
