@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests NaiveStrategy decision ordering and discard behavior.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class NaiveStrategyTest {
@@ -32,7 +31,6 @@ public class NaiveStrategyTest {
 
     /**
      * Creates a red card with the given number.
-     *
      * @param number card number
      * @return a red card instance
      * @requires number is valid for the test case.
@@ -44,7 +42,6 @@ public class NaiveStrategyTest {
 
     /**
      * Creates a wild card instance.
-     *
      * @return a wild card
      * @ensures Returns a new wild Card.
      */
@@ -55,7 +52,6 @@ public class NaiveStrategyTest {
 
     /**
      * Board stub that returns a fixed set of build piles.
-     *
      * @requires Build piles are provided at construction.
      * @ensures #getBuildPile(int) returns from the fixed set.
      */
@@ -64,7 +60,6 @@ public class NaiveStrategyTest {
 
         /**
          * Creates a board backed by the provided build piles.
-         *
          * @param piles build piles to expose
          * @requires piles is non-null and non-empty.
          * @ensures The board uses the supplied piles for lookups.
@@ -76,7 +71,6 @@ public class NaiveStrategyTest {
 
         /**
          * Returns a build pile by index with relaxed bounds for tests.
-         *
          * @param index pile index
          * @return the requested pile, or the first pile if out of range
          * @requires index is not negative.
@@ -92,13 +86,11 @@ public class NaiveStrategyTest {
 
     /**
      * Player stub that performs no moves.
-     *
      * @ensures #determineMove(Game) returns null.
      */
     private static class TestPlayer extends Player {
         /**
          * Creates a test player with the supplied piles.
-         *
          * @param name player name
          * @param hand player hand
          * @param stockPile player stock pile
@@ -111,7 +103,6 @@ public class NaiveStrategyTest {
 
         /**
          * Returns no scripted move.
-         *
          * @param game game context
          * @return null
          * @ensures Always returns null.
@@ -124,7 +115,6 @@ public class NaiveStrategyTest {
 
     /**
      * Game stub that uses a fixed board.
-     *
      * @requires Board and players are provided.
      * @ensures #getBoard() returns the fixed board.
      */
@@ -133,7 +123,6 @@ public class NaiveStrategyTest {
 
         /**
          * Creates a test game with the given board and players.
-         *
          * @param board board instance to expose
          * @param players players to include
          * @requires board is non-null.
@@ -146,7 +135,6 @@ public class NaiveStrategyTest {
 
         /**
          * Returns the fixed board.
-         *
          * @return board instance
          * @ensures Returns the board supplied at construction.
          */
@@ -158,7 +146,6 @@ public class NaiveStrategyTest {
 
     /**
      * Initializes the strategy instance for each test.
-     *
      * @ensures strategy is a fresh NaiveStrategy.
      */
     @BeforeEach
@@ -168,7 +155,6 @@ public class NaiveStrategyTest {
 
     /**
      * Builds a list of players, ensuring at least two are present.
-     *
      * @param players players to include
      * @return list containing the provided players and a dummy if needed
      * @requires players is not null.
@@ -184,7 +170,6 @@ public class NaiveStrategyTest {
 
     /**
      * Verifies the strategy name is "Naive".
-     *
      * @requires strategy is initialized.
      * @ensures NaiveStrategy#getName() returns "Naive".
      */
@@ -195,7 +180,6 @@ public class NaiveStrategyTest {
 
     /**
      * Ensures stock-to-build is preferred when available.
-     *
      * @requires Stock card can be placed on a build pile.
      * @ensures A StockMove is selected.
      */
@@ -224,7 +208,6 @@ public class NaiveStrategyTest {
 
     /**
      * Ensures discard-to-build is preferred over hand plays.
-     *
      * @requires A discard card can be placed; hand also has cards.
      * @ensures A discard-to-build CardMove is selected.
      */
@@ -253,7 +236,6 @@ public class NaiveStrategyTest {
 
     /**
      * Ensures hand-to-build is chosen when stock and discard cannot play.
-     *
      * @requires Only a hand card can be placed on the build pile.
      * @ensures A hand-to-build CardMove is selected.
      */
@@ -281,7 +263,6 @@ public class NaiveStrategyTest {
 
     /**
      * Ensures the strategy discards the highest non-wild card to a smallest discard pile.
-     *
      * @requires No build moves are available and discard piles are uneven.
      * @ensures A hand-to-discard move ends the turn with the highest non-wild.
      */
