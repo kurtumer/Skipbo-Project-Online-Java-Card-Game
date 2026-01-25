@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that illegal moves are rejected without consuming cards.
- *
  * @ensures Only test-local game state is mutated.
  */
 public class ApplyMoveRejectionTest {
@@ -37,7 +36,6 @@ public class ApplyMoveRejectionTest {
 
     /**
      * Ensures rejected discard-to-build moves do not remove discard cards.
-     *
      * @requires Player has a discard card that cannot be placed.
      * @ensures Discard size and top card remain unchanged.
      */
@@ -65,7 +63,6 @@ public class ApplyMoveRejectionTest {
 
     /**
      * Ensures rejected stock moves do not consume stock cards.
-     *
      * @requires Stock card cannot be placed on the build pile.
      * @ensures Stock size and top card remain unchanged.
      */
@@ -91,7 +88,6 @@ public class ApplyMoveRejectionTest {
 
     /**
      * Ensures rejected hand-to-build moves do not remove hand cards.
-     *
      * @requires Hand card cannot be placed on the build pile.
      * @ensures Hand size and card position remain unchanged.
      */
@@ -117,7 +113,6 @@ public class ApplyMoveRejectionTest {
 
     /**
      * Ensures moves with unknown targets are rejected without hand mutations.
-     *
      * @requires Hand contains a valid card.
      * @ensures Hand size and card remain unchanged.
      */
@@ -142,7 +137,6 @@ public class ApplyMoveRejectionTest {
 
     /**
      * Verifies a null move ends the turn without applying a move.
-     *
      * @ensures Result indicates end turn and not applied.
      */
     @Test

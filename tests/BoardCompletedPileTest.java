@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests that the board refills its draw pile from completed piles.
- *
  * @ensures Only test-local board state is mutated.
  */
 public class BoardCompletedPileTest {
@@ -18,7 +17,6 @@ public class BoardCompletedPileTest {
 
     /**
      * Initializes a board with an empty draw pile for refill tests.
-     *
      * @ensures board has an empty draw pile.
      */
     @BeforeEach
@@ -29,7 +27,6 @@ public class BoardCompletedPileTest {
 
     /**
      * Verifies drawing triggers refill from completed pile when the draw pile is empty.
-     *
      * @requires Draw pile is empty and a completed pile exists.
      * @ensures Draw pile is refilled and completed pile is cleared.
      */
