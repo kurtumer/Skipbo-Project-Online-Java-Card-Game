@@ -2,9 +2,9 @@ package local.model.players;
 
 import local.model.Board;
 import local.model.Game;
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.model.piles.Hand;
 import local.model.piles.StockPile;
 
@@ -36,7 +36,7 @@ public class HumanPlayer extends Player{
      * @return a parsed Moves object, or null if input is closed
      */
     @Override
-    public Moves determineMove(Game game) {
+    public Move determineMove(Game game) {
         while (true) {
             System.out.print("> Enter move (type 'help' for options): ");
             String line = INPUT.nextLine();
@@ -53,7 +53,7 @@ public class HumanPlayer extends Player{
                 continue;
             }
 
-            Moves move = parseMove(line, game.getBoard());
+            Move move = parseMove(line, game.getBoard());
             if (move != null) {
                 return move;
             }
@@ -78,7 +78,7 @@ public class HumanPlayer extends Player{
      * @param board the game board
      * @return a Moves instance if parsing succeeded, otherwise null
      */
-    private Moves parseMove(String line, Board board) {
+    private Move parseMove(String line, Board board) {
         String[] parts = line.toLowerCase(Locale.ROOT).split("\\s+");
         if (parts.length == 0) {
             return null;
@@ -89,7 +89,7 @@ public class HumanPlayer extends Player{
             if (parts.length < 2) return null;
             int buildIdx = parseIndex(parts[1], 1, Board.BUILD_PILE_COUNT);
             if (buildIdx < 0) return null;
-            return new StockMoves('s', buildIdx - 1); // convert to 0-based build index
+            return new StockMove('s', buildIdx - 1); // convert to 0-based build index
         }
 
         // hand <index> build <build>
@@ -102,21 +102,21 @@ public class HumanPlayer extends Player{
                 if (parts.length < 4) return null;
                 int buildIdx = parseIndex(parts[3], 1, Board.BUILD_PILE_COUNT);
                 if (buildIdx < 0) return null;
-                return new CardMoves('h', handIdx, 'b', buildIdx - 1); // UI is 1-based
+                return new CardMove('h', handIdx, 'b', buildIdx - 1); // UI is 1-based
             }
 
             if (parts[2].equals("d") || parts[2].equals("discard")) {
                 if (parts.length < 4) return null;
-                int discardIdx = parseIndex(parts[3], 1, SIZE);
+                int discardIdx = parseIndex(parts[3], 1, DISCARD_PILE_COUNT);
                 if (discardIdx < 0) return null;
-                return new CardMoves('h', handIdx, 'd', discardIdx); // discard piles stay 1-based
+                return new CardMove('h', handIdx, 'd', discardIdx); // discard piles stay 1-based
             }
         }
 
         // discard <index> build <build>
         if (parts[0].equals("d") || parts[0].equals("discard")) {
             if (parts.length < 3) return null;
-            int discardIdx = parseIndex(parts[1], 1, SIZE);
+            int discardIdx = parseIndex(parts[1], 1, DISCARD_PILE_COUNT);
             if (discardIdx < 0) return null;
 
             String destination = parts[2];
@@ -124,7 +124,7 @@ public class HumanPlayer extends Player{
                 if (parts.length < 4) return null;
                 int buildIdx = parseIndex(parts[3], 1, Board.BUILD_PILE_COUNT);
                 if (buildIdx < 0) return null;
-                return new CardMoves('d', discardIdx, 'b', buildIdx - 1); // build is 0-based
+                return new CardMove('d', discardIdx, 'b', buildIdx - 1); // build is 0-based
             }
         }
 

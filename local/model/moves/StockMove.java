@@ -4,7 +4,7 @@ package local.model.moves;
  * Represents a move from stock to a build pile.
  * Build pile index is 0-based.
  */
-public class StockMoves implements Moves {
+public class StockMove implements Move {
     private char action;
     private int buildIndex;
 
@@ -15,7 +15,7 @@ public class StockMoves implements Moves {
      * @param buildIndex the target build pile index (0-based)
      */
     //TODO: also remove char action, not really needed (but check before)
-    public StockMoves(char action, int buildIndex){
+    public StockMove(char action, int buildIndex){
         this.action = action;
         this.buildIndex = buildIndex;
     }

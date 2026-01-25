@@ -2,7 +2,7 @@ package tests;
 
 import local.model.Board;
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.players.Player;
 import local.model.piles.DiscardPile;
 import local.model.piles.Hand;
@@ -25,10 +25,10 @@ public class PlayerTest {
         stock = new StockPile();
     }
 
-    private static class DummyMoves implements Moves {
+    private static class DummyMove implements Move {
         private final boolean endTurn;
 
-        DummyMoves(boolean endTurn) {
+        DummyMove(boolean endTurn) {
             this.endTurn = endTurn;
         }
 
@@ -39,18 +39,18 @@ public class PlayerTest {
     }
 
     private static class TestPlayer extends Player {
-        private final List<Moves> scriptedMoves;
+        private final List<Move> scriptedMoves;
         private int idx = 0;
 
-        TestPlayer(String name, Hand hand, StockPile stockPile, List<Moves> scriptedMoves) {
+        TestPlayer(String name, Hand hand, StockPile stockPile, List<Move> scriptedMoves) {
             super(name, hand, stockPile);
             this.scriptedMoves = scriptedMoves;
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             if (idx >= scriptedMoves.size()) {
-                return new DummyMoves(true);
+                return new DummyMove(true);
             }
             return scriptedMoves.get(idx++);
         }
@@ -61,7 +61,7 @@ public class PlayerTest {
         private final Board board;
         int applyMoveCallCount = 0;
         int refillHandCallCount = 0;
-        final List<Moves> appliedMoves = new ArrayList<>();
+        final List<Move> appliedMoves = new ArrayList<>();
         final List<Player> appliedPlayers = new ArrayList<>();
 
 
@@ -71,8 +71,8 @@ public class PlayerTest {
         }
 
         private static List<Player> buildPlayers() {
-            Player p1 = new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
-            Player p2 = new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMoves(true)));
+            Player p1 = new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMove(true)));
+            Player p2 = new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMove(true)));
             return List.of(p1, p2);
         }
 
@@ -82,7 +82,7 @@ public class PlayerTest {
         }
 
         @Override
-        public MoveResult applyMove(Moves move, Player player) {
+        public MoveResult applyMove(Move move, Player player) {
             applyMoveCallCount++;
             appliedMoves.add(move);
             appliedPlayers.add(player);
@@ -100,7 +100,7 @@ public class PlayerTest {
 
     @Test
     void constructorShouldSetNameHandStockPileAndCreateFourDiscardPiles() {
-        Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMoves(true)));
+        Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMove(true)));
 
         assertEquals("Alice", p.getName());
         assertSame(hand, p.getHand());
@@ -126,7 +126,7 @@ public class PlayerTest {
 
     @Test
     void stockPileShouldBeConstructorAssigned() {
-        Player p = new TestPlayer("Bob", hand, stock, List.of(new DummyMoves(true)));
+        Player p = new TestPlayer("Bob", hand, stock, List.of(new DummyMove(true)));
 
         assertSame(stock, p.getStockPile());
     }
@@ -136,8 +136,8 @@ public class PlayerTest {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
-        Moves m1 = new DummyMoves(false);
-        Moves m2 = new DummyMoves(true); // ends turn
+        Move m1 = new DummyMove(false);
+        Move m2 = new DummyMove(true); // ends turn
         Player p = new TestPlayer("CPU", hand, stock, List.of(m1, m2));
 
         p.makeMove(game);
@@ -156,9 +156,9 @@ public class PlayerTest {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
-        Moves m1 = new DummyMoves(false);
-        Moves m2 = new DummyMoves(false);
-        Moves m3 = new DummyMoves(true);
+        Move m1 = new DummyMove(false);
+        Move m2 = new DummyMove(false);
+        Move m3 = new DummyMove(true);
         Player p = new TestPlayer("CPU", hand, stock, List.of(m1, m2, m3));
 
         p.makeMove(game);
@@ -174,7 +174,7 @@ public class PlayerTest {
     void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
         FakeGame game = new FakeGame(null);
 
-        List<Moves> scripted = new ArrayList<>();
+        List<Move> scripted = new ArrayList<>();
         scripted.add(null);
 
         Player p = new TestPlayer("CPU", hand, stock, scripted);
@@ -189,7 +189,7 @@ public class PlayerTest {
 
     @Test
     void resetForNewRoundClearsHandStockAndDiscards() {
-        Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMoves(true)));
+        Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMove(true)));
         hand.draw(new local.model.Card(1, local.model.Card.CardColor.BLUE));
         stock.draw(new local.model.Card(2, local.model.Card.CardColor.RED));
         p.getDiscardPile(1).discard(new local.model.Card(3, local.model.Card.CardColor.GREEN));
@@ -198,7 +198,7 @@ public class PlayerTest {
 
         assertTrue(hand.isEmpty());
         assertTrue(stock.isEmpty());
-        for (int i = 1; i <= p.SIZE; i++) {
+        for (int i = 1; i <= p.DISCARD_PILE_COUNT; i++) {
             assertTrue(p.getDiscardPile(i).isEmpty());
         }
     }

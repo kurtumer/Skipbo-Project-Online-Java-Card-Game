@@ -1,17 +1,17 @@
 package tests;
 
-import local.model.moves.CardMoves;
+import local.model.moves.CardMove;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class CardMovesTest {
+public class CardMoveTest {
     private char fromPile;
     private int fromIndex;
     private char toPile;
     private int toIndex;
-    private CardMoves move;
+    private CardMove move;
 
     @BeforeEach
     void setUp() {
@@ -19,7 +19,7 @@ public class CardMovesTest {
         fromIndex = 2;
         toPile = 'b';
         toIndex = 1;
-        move = new CardMoves(fromPile, fromIndex, toPile, toIndex);
+        move = new CardMove(fromPile, fromIndex, toPile, toIndex);
     }
 
     @Test
@@ -32,28 +32,28 @@ public class CardMovesTest {
 
     @Test
     void endTurnShouldReturnTrueWhenHandToDiscard() {
-        CardMoves move = new CardMoves('h', 0, 'd', 0);
+        CardMove move = new CardMove('h', 0, 'd', 0);
 
         assertTrue(move.endTurn());
     }
 
     @Test
     void endTurnShouldReturnFalseWhenHandToBuild() {
-        CardMoves move = new CardMoves('h', 1, 'b', 0);
+        CardMove move = new CardMove('h', 1, 'b', 0);
 
         assertFalse(move.endTurn());
     }
 
     @Test
     void endTurnShouldReturnFalseWhenStockToBuild() {
-        CardMoves move = new CardMoves('s', 0, 'b', 2);
+        CardMove move = new CardMove('s', 0, 'b', 2);
 
         assertFalse(move.endTurn());
     }
 
     @Test
     void endTurnShouldReturnFalseWhenDiscardToBuild() {
-        CardMoves move = new CardMoves('d', 3, 'b', 1);
+        CardMove move = new CardMove('d', 3, 'b', 1);
 
         assertFalse(move.endTurn());
     }

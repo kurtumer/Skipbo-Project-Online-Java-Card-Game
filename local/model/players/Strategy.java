@@ -1,7 +1,7 @@
 package local.model.players;
 
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 
 /**
  * Strategy for choosing a player's next move.
@@ -22,5 +22,5 @@ public interface Strategy {
      * @param player the player to move
      * @return the next move, or null if no move can be selected
      */
-    Moves determineMove(Game game, Player player);
+    Move determineMove(Game game, Player player);
 }

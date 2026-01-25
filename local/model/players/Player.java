@@ -1,7 +1,7 @@
 package local.model.players;
 
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.piles.DiscardPile;
 import local.model.piles.Hand;
 import local.model.piles.StockPile;
@@ -20,7 +20,7 @@ import java.util.List;
  * @invariant discardPiles != null && discardPiles.size() == SIZE
  */
 public abstract class Player {
-    public static final int SIZE = 4;// size of discard pile size
+    public static final int DISCARD_PILE_COUNT = 4;// size of discard pile size
     private final String name;
     private final Hand hand;
     private List<DiscardPile> discardPiles = new ArrayList<>();
@@ -43,7 +43,7 @@ public abstract class Player {
         this.name = name;
         this.hand = hand;
         this.stockPile = stockPile;
-        for (int i = 0; i < SIZE; i++) discardPiles.add(new DiscardPile());
+        for (int i = 0; i < DISCARD_PILE_COUNT; i++) discardPiles.add(new DiscardPile());
     }
 
 
@@ -84,7 +84,7 @@ public abstract class Player {
      * @param game the current game state
      * @return the next move to attempt
      */
-    public abstract Moves determineMove(Game game);
+    public abstract Move determineMove(Game game);
 
     /**
      * Executes this player's move.
@@ -93,7 +93,7 @@ public abstract class Player {
      */
     public void makeMove(Game game){
         while (true){
-            Moves move = determineMove(game);
+            Move move = determineMove(game);
 
             Game.MoveResult result = game.applyMove(move, this);
             if (!result.isApplied()) { // illegal or end-turn

@@ -107,8 +107,8 @@ public final class LocalTuiView {
             // --- Discard piles ---
             // Each discard pile is rendered as 3 lines. We store them in a 2D array:
             // discardCardLines[pileIndex][lineIndex]
-            String[][] discardCardLines = new String[player.SIZE][];
-            for (int d = 1; d <= player.SIZE; d++) {
+            String[][] discardCardLines = new String[player.DISCARD_PILE_COUNT][];
+            for (int d = 1; d <= player.DISCARD_PILE_COUNT; d++) {
                 DiscardPile dp = player.getDiscardPile(d);
                 Card top = dp.peekTopCard();
 
@@ -124,7 +124,7 @@ public final class LocalTuiView {
             out.println("  Discard Piles:");
             for (int line = 0; line < 3; line++) {
                 out.print("                 ");
-                for (int d = 0; d < player.SIZE; d++) {
+                for (int d = 0; d < player.DISCARD_PILE_COUNT; d++) {
                     out.print(discardCardLines[d][line] + " ");
                 }
                 out.println();
@@ -211,8 +211,8 @@ public final class LocalTuiView {
         out.println(stockLines[2]);
 
         // Discard piles
-        String[][] discardCardLines = new String[currentPlayer.SIZE][];
-        for (int d = 1; d <= currentPlayer.SIZE; d++) {
+        String[][] discardCardLines = new String[currentPlayer.DISCARD_PILE_COUNT][];
+        for (int d = 1; d <= currentPlayer.DISCARD_PILE_COUNT; d++) {
             DiscardPile dp = currentPlayer.getDiscardPile(d);
             Card top = dp.peekTopCard();
 
@@ -227,7 +227,7 @@ public final class LocalTuiView {
         out.println("  Discard Piles:");
         for (int line = 0; line < 3; line++) {
             out.print("                 ");
-            for (int d = 0; d < currentPlayer.SIZE; d++) {
+            for (int d = 0; d < currentPlayer.DISCARD_PILE_COUNT; d++) {
                 out.print(discardCardLines[d][line] + " ");
             }
             out.println();

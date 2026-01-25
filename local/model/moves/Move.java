@@ -3,7 +3,7 @@ package local.model.moves;
 /**
  * Represents a move that can be applied during a player's turn.
  */
-public interface Moves {
+public interface Move {
 
     /**
      * Indicates whether this move ends the current player's turn.

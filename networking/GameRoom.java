@@ -2,9 +2,9 @@ package networking;
 
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.model.players.ComputerPlayer;
 import local.model.players.NaiveStrategy;
 import local.model.players.Player;
@@ -268,7 +268,7 @@ public class GameRoom {
         Player player = playersByName.get(playerName);
 
         // Model move to apply, and protocol positions to include in the PLAY broadcast.
-        Moves move = null;
+        Move move = null;
         protocol.common.position.Position fromPosition = null;
         protocol.common.position.Position toPosition = null;
 
@@ -276,7 +276,7 @@ public class GameRoom {
 
         // STOCK to BUILD
         if (from.kind == ProtocolCodec.PositionKind.STOCK && to.kind == ProtocolCodec.PositionKind.BUILD) {
-            move = new StockMoves('s', to.index);
+            move = new StockMove('s', to.index);
 
             // For protocol broadcast (what clients see):
 
@@ -307,10 +307,10 @@ public class GameRoom {
             if (to.kind == ProtocolCodec.PositionKind.BUILD) {
                 // Note the model uses discard piles 1..4, while protocol positions appear 0-based in this code.
 
-                move = new CardMoves('h', handIndex, 'b', to.index);
+                move = new CardMove('h', handIndex, 'b', to.index);
                 toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
             } else if (to.kind == ProtocolCodec.PositionKind.DISCARD) {
-                move = new CardMoves('h', handIndex, 'd', to.index + 1);
+                move = new CardMove('h', handIndex, 'd', to.index + 1);
                 toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, to.index);
             }
 
@@ -318,7 +318,7 @@ public class GameRoom {
 
         } else if (from.kind == ProtocolCodec.PositionKind.DISCARD && to.kind == ProtocolCodec.PositionKind.BUILD) {
             // Model expects discard pile index 1..4.
-            move = new CardMoves('d', from.index + 1, 'b', to.index);
+            move = new CardMove('d', from.index + 1, 'b', to.index);
             fromPosition = new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, from.index);
             toPosition = new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, to.index);
         }
@@ -800,7 +800,7 @@ public class GameRoom {
 
     private synchronized void playBotTurn(ComputerPlayer bot) {
         while (!game.gameOver()) {
-            Moves move = bot.determineMove(game);
+            Move move = bot.determineMove(game);
             if (move == null) {
                 break;
             }
@@ -819,7 +819,7 @@ public class GameRoom {
             broadcast(playMessage);
 
             // If stock was played, update stock top for all clients.
-            if (move instanceof StockMoves) {
+            if (move instanceof StockMove) {
                 String top = cardToProtocol(bot.getStockPile().peekTopCard());
                 logBotLine(new Stock(bot.getName(), top).transformToProtocolString());
                 broadcastStock(bot.getName());
@@ -882,9 +882,9 @@ public class GameRoom {
      * @return  MoveTokens containing protocol from/to positions, or null if move cannot be encoded
      */
 
-    private MoveTokens buildMoveTokens(Player player, Moves move) {
+    private MoveTokens buildMoveTokens(Player player, Move move) {
         // STOCK -> BUILD
-        if (move instanceof StockMoves stockMoves) {
+        if (move instanceof StockMove stockMoves) {
             return new MoveTokens(
                     new StockPilePosition(),
                     new NumberedPilePosition(NumberedPilePosition.Pile.BUILDING_PILE, stockMoves.getBuildIndex())
@@ -892,7 +892,7 @@ public class GameRoom {
         }
 
         // HAND/DISCARD -> BUILD/DISCARD
-        if (move instanceof CardMoves cardMoves) {
+        if (move instanceof CardMove cardMoves) {
             protocol.common.position.Position fromPosition;
             if (cardMoves.getFromPile() == 'h') {
 
@@ -959,7 +959,7 @@ public class GameRoom {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }

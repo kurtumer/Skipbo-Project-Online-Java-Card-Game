@@ -1,8 +1,8 @@
 package local.model;
 
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.model.piles.Hand;
 import local.model.players.Player;
 import local.model.exceptions.*;
@@ -128,7 +128,7 @@ public class Game {
      * @ensures result.isEndTurn() implies the turn should end after this call
      * @return the result of applying the move
      */
-    public MoveResult applyMove(Moves move, Player p) {
+    public MoveResult applyMove(Move move, Player p) {
         Objects.requireNonNull(p, "player");
 
         if (move == null) {
@@ -137,7 +137,7 @@ public class Game {
 
         try {
             // ---------- Stock -> Build ----------
-            if (move instanceof StockMoves sm) {
+            if (move instanceof StockMove sm) {
                 int b = sm.getBuildIndex();
                 BuildPile buildPile = getBuildPileChecked(b);
 
@@ -159,7 +159,7 @@ public class Game {
             }
 
             // ---------- Hand/Discard moves ----------
-            if (move instanceof CardMoves cm) {
+            if (move instanceof CardMove cm) {
                 char from = cm.getFromPile();
                 char to = cm.getToPile();
 
@@ -628,7 +628,7 @@ public class Game {
      * @throws InvalidMoveException if the index is out of range
      */
     private void validateDiscardIndex(Player player, int index) {
-        if (index < 1 || index > player.SIZE) { // discard piles are 1..4
+        if (index < 1 || index > player.DISCARD_PILE_COUNT) { // discard piles are 1..4
             throw new InvalidMoveException("Discard pile index out of range: " + index);
         }
     }

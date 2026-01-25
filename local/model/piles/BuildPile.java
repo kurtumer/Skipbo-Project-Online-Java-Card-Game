@@ -9,7 +9,7 @@ import java.util.Objects;
  * Build pile that accepts cards in ascending order from 1 to 12 (wilds allowed).
  */
 public class BuildPile extends Pile {
-    private final int MAX_SIZE = 12;
+    public static final int MAX_SIZE = 12;
 
     /**
      * Constructs an empty BuildPile.

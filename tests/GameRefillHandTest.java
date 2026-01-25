@@ -3,7 +3,7 @@ package tests;
 import local.model.Board;
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.players.Player;
 import local.model.piles.Hand;
 import local.model.piles.StockPile;
@@ -25,7 +25,7 @@ public class GameRefillHandTest {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }

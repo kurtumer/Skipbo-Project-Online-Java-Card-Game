@@ -1,7 +1,7 @@
 package tests;
 
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.players.Player;
 import local.model.piles.Hand;
 import local.model.piles.StockPile;
@@ -23,7 +23,7 @@ public class GameMatchTest {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }

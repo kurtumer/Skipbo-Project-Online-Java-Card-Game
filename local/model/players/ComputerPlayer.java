@@ -1,7 +1,7 @@
 package local.model.players;
 
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.piles.Hand;
 import local.model.piles.StockPile;
 
@@ -31,7 +31,7 @@ public class ComputerPlayer extends Player{
      * @return the move selected by the strategy
      */
     @Override
-    public Moves determineMove(Game game) {
+    public Move determineMove(Game game) {
         return strategy.determineMove(game, this);
     }
 

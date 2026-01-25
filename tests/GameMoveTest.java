@@ -3,9 +3,9 @@ package tests;
 import local.model.Board;
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.model.players.Player;
 import local.model.piles.DiscardPile;
 import local.model.piles.Hand;
@@ -28,7 +28,7 @@ public class GameMoveTest {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }
@@ -47,7 +47,7 @@ public class GameMoveTest {
     void stockMovePlacesCardOnBuildPile() {
         p1.getStockPile().draw(new Card(1, Card.CardColor.BLUE));
 
-        Game.MoveResult result = game.applyMove(new StockMoves('s', 0), p1);
+        Game.MoveResult result = game.applyMove(new StockMove('s', 0), p1);
 
         assertTrue(result.isApplied());
         assertFalse(result.isEndTurn());
@@ -58,7 +58,7 @@ public class GameMoveTest {
 
     @Test
     void stockMoveIsIllegalWhenStockEmpty() {
-        Game.MoveResult result = game.applyMove(new StockMoves('s', 0), p1);
+        Game.MoveResult result = game.applyMove(new StockMove('s', 0), p1);
 
         assertFalse(result.isApplied());
         assertFalse(result.isEndTurn());
@@ -69,7 +69,7 @@ public class GameMoveTest {
     void handToDiscardEndsTurn() {
         p1.getHand().draw(new Card(7, Card.CardColor.RED));
 
-        Game.MoveResult result = game.applyMove(new CardMoves('h', 1, 'd', 1), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('h', 1, 'd', 1), p1);
 
         assertTrue(result.isApplied());
         assertTrue(result.isEndTurn());
@@ -81,7 +81,7 @@ public class GameMoveTest {
     void handToBuildPlacesCard() {
         p1.getHand().draw(new Card(1, Card.CardColor.GREEN));
 
-        Game.MoveResult result = game.applyMove(new CardMoves('h', 1, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('h', 1, 'b', 0), p1);
 
         assertTrue(result.isApplied());
         assertFalse(result.isEndTurn());
@@ -94,7 +94,7 @@ public class GameMoveTest {
         DiscardPile discard = p1.getDiscardPile(1);
         discard.discard(new Card(1, Card.CardColor.YELLOW));
 
-        Game.MoveResult result = game.applyMove(new CardMoves('d', 1, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('d', 1, 'b', 0), p1);
 
         assertTrue(result.isApplied());
         assertFalse(result.isEndTurn());
@@ -104,7 +104,7 @@ public class GameMoveTest {
 
     @Test
     void discardMoveIsIllegalWhenDiscardEmpty() {
-        Game.MoveResult result = game.applyMove(new CardMoves('d', 1, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('d', 1, 'b', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Discard pile 1 is empty"));
@@ -114,7 +114,7 @@ public class GameMoveTest {
     void invalidBuildIndexReturnsIllegal() {
         p1.getStockPile().draw(new Card(1, Card.CardColor.BLUE));
 
-        Game.MoveResult result = game.applyMove(new StockMoves('s', Board.BUILD_PILE_COUNT), p1);
+        Game.MoveResult result = game.applyMove(new StockMove('s', Board.BUILD_PILE_COUNT), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Build pile index out of range"));
@@ -124,7 +124,7 @@ public class GameMoveTest {
     void invalidHandIndexReturnsIllegal() {
         p1.getHand().draw(new Card(1, Card.CardColor.BLUE));
 
-        Game.MoveResult result = game.applyMove(new CardMoves('h', 2, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('h', 2, 'b', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Hand index out of range"));
@@ -132,7 +132,7 @@ public class GameMoveTest {
 
     @Test
     void unknownMoveReturnsIllegal() {
-        Moves unknown = new Moves() {
+        Move unknown = new Move() {
             @Override
             public boolean endTurn() {
                 return false;

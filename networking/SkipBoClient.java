@@ -1,8 +1,8 @@
 package networking;
 
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.view.RemoteTuiView;
 
 import protocol.ProtocolCodec;
@@ -330,7 +330,7 @@ public class SkipBoClient {
         while (state.isYourTurn()) {
             long version = state.getVersion();
             String lastEvent = state.getLastEvent();
-            Moves move = determineNaiveMove(state, localName);
+            Move move = determineNaiveMove(state, localName);
             // if no legal move available -> do random discard
             if (move == null) {
                 if (sendRandomDiscard(connection, state)) {
@@ -503,8 +503,8 @@ public class SkipBoClient {
      * @param move The move to be executed, specifying the origin and destination piles.
      * @return true if the move was successfully processed and sent; false if the move was invalid or could not be executed.
      */
-    private static boolean sendMove(ClientConnection connection, RemoteGameState state, Moves move) {
-        if (move instanceof StockMoves sm) {
+    private static boolean sendMove(ClientConnection connection, RemoteGameState state, Move move) {
+        if (move instanceof StockMove sm) {
             StockPilePosition from = new StockPilePosition();
             NumberedPilePosition to = new NumberedPilePosition(
                     NumberedPilePosition.Pile.BUILDING_PILE,
@@ -513,7 +513,7 @@ public class SkipBoClient {
             connection.send(play(from, to));
             return true;
         }
-        if (move instanceof CardMoves cm) {
+        if (move instanceof CardMove cm) {
             if (cm.getFromPile() == 'h') {
                 List<String> hand = state.getHand();
                 int idx = cm.getFromIndex();
@@ -850,7 +850,7 @@ public class SkipBoClient {
      * @param localName The name of the local player whose move is to be determined.
      * @return A {@code Moves} object representing the next move to be made, or {@code null} if no valid move exists.
      */
-    private static Moves determineNaiveMove(RemoteGameState state, String localName) {
+    private static Move determineNaiveMove(RemoteGameState state, String localName) {
         RemoteGameState.PlayerView view = state.getPlayerView(localName);
         if (view == null) {
             return null;
@@ -862,7 +862,7 @@ public class SkipBoClient {
         if (stockTop != null) {
             for (int b = 0; b < expected.length; b++) {
                 if (canPlaceToken(stockTop, expected[b])) {
-                    return new StockMoves('s', b);
+                    return new StockMove('s', b);
                 }
             }
         }
@@ -874,7 +874,7 @@ public class SkipBoClient {
             }
             for (int b = 0; b < expected.length; b++) {
                 if (canPlaceToken(top, expected[b])) {
-                    return new CardMoves('d', d + 1, 'b', b);
+                    return new CardMove('d', d + 1, 'b', b);
                 }
             }
         }
@@ -885,13 +885,13 @@ public class SkipBoClient {
                 String token = hand.get(h);
                 for (int b = 0; b < expected.length; b++) {
                     if (canPlaceToken(token, expected[b])) {
-                        return new CardMoves('h', h + 1, 'b', b);
+                        return new CardMove('h', h + 1, 'b', b);
                     }
                 }
             }
             int handIndex = pickDiscardCardIndex(hand);
             int discardIndex = pickDiscardPileIndex(state.getDiscardStacks(localName));
-            return new CardMoves('h', handIndex, 'd', discardIndex);
+            return new CardMove('h', handIndex, 'd', discardIndex);
         }
 
         return null;

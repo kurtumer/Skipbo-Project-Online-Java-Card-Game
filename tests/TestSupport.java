@@ -12,7 +12,7 @@ public final class TestSupport {
     public static void clearPlayer(Player player) {
         player.getHand().clear();
         player.getStockPile().clear();
-        for (int i = 1; i <= player.SIZE; i++) {
+        for (int i = 1; i <= player.DISCARD_PILE_COUNT; i++) {
             player.getDiscardPile(i).clear();
         }
     }

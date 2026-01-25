@@ -1,7 +1,7 @@
 package tests;
 
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.players.ComputerPlayer;
 import local.model.players.Player;
 import local.model.players.Strategy;
@@ -23,7 +23,7 @@ public class ComputerPlayerTest {
         stockPile = new StockPile();
     }
 
-    private static class DummyMoves implements Moves {
+    private static class DummyMove implements Move {
         @Override
         public boolean endTurn() {
             return false;
@@ -33,9 +33,9 @@ public class ComputerPlayerTest {
     private static class RecordingStrategy implements Strategy {
         Game lastGame;
         Player lastPlayer;
-        Moves toReturn;
+        Move toReturn;
 
-        RecordingStrategy(Moves toReturn) {
+        RecordingStrategy(Move toReturn) {
             this.toReturn = toReturn;
         }
 
@@ -45,7 +45,7 @@ public class ComputerPlayerTest {
         }
 
         @Override
-        public Moves determineMove(Game game, Player player) {
+        public Move determineMove(Game game, Player player) {
             this.lastGame = game;
             this.lastPlayer = player;
             return toReturn;
@@ -54,16 +54,16 @@ public class ComputerPlayerTest {
 
     @Test
     void determineMoveShouldDelegateToStrategyAndReturnItsResult() {
-        Moves expectedMoves = new DummyMoves();
-        RecordingStrategy strategy = new RecordingStrategy(expectedMoves);
+        Move expectedMove = new DummyMove();
+        RecordingStrategy strategy = new RecordingStrategy(expectedMove);
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
 
         Game game = null;
 
-        Moves actualMoves = cpu.determineMove(game);
+        Move actualMove = cpu.determineMove(game);
 
-        assertSame(expectedMoves, actualMoves);
+        assertSame(expectedMove, actualMove);
 
         assertSame(game, strategy.lastGame);
         assertSame(cpu, strategy.lastPlayer);
@@ -71,7 +71,7 @@ public class ComputerPlayerTest {
 
     @Test
     void getStrategyShouldReturnCurrentStrategy() {
-        Strategy strategy = new RecordingStrategy(new DummyMoves());
+        Strategy strategy = new RecordingStrategy(new DummyMove());
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
 
@@ -80,17 +80,17 @@ public class ComputerPlayerTest {
 
     @Test
     void setStrategyShouldReplaceStrategyUsedByDetermineMove() {
-        RecordingStrategy strategy1 = new RecordingStrategy(new DummyMoves());
-        Moves expectedMoves2 = new DummyMoves();
-        RecordingStrategy strategy2 = new RecordingStrategy(expectedMoves2);
+        RecordingStrategy strategy1 = new RecordingStrategy(new DummyMove());
+        Move expectedMove2 = new DummyMove();
+        RecordingStrategy strategy2 = new RecordingStrategy(expectedMove2);
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy1);
 
         cpu.setStrategy(strategy2);
 
-        Moves actualMoves = cpu.determineMove(null);
+        Move actualMove = cpu.determineMove(null);
 
-        assertSame(expectedMoves2, actualMoves);
+        assertSame(expectedMove2, actualMove);
         assertSame(cpu, strategy2.lastPlayer);
 
         assertNull(strategy1.lastPlayer);

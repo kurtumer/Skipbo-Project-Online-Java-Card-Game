@@ -3,9 +3,9 @@ package tests;
 import local.model.Board;
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.CardMoves;
-import local.model.moves.Moves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.Move;
+import local.model.moves.StockMove;
 import local.model.players.NaiveStrategy;
 import local.model.players.Player;
 import local.model.piles.BuildPile;
@@ -56,7 +56,7 @@ public class NaiveStrategyTest {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }
@@ -108,9 +108,9 @@ public class NaiveStrategyTest {
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
         stock.addCardOnTop(card(2));
-        Moves move = strategy.determineMove(game, player);
+        Move move = strategy.determineMove(game, player);
 
-        StockMoves sm = assertInstanceOf(StockMoves.class, move);
+        StockMove sm = assertInstanceOf(StockMove.class, move);
 
         assertEquals('s', sm.getAction());
         assertEquals(0, sm.getBuildIndex());
@@ -129,9 +129,9 @@ public class NaiveStrategyTest {
         TestSupport.clearPlayer(player);
         hand.addToHand(card(5));
         player.getDiscardPile(2).discard(card(1));
-        Moves move = strategy.determineMove(game, player);
+        Move move = strategy.determineMove(game, player);
 
-        CardMoves cm = assertInstanceOf(CardMoves.class, move);
+        CardMove cm = assertInstanceOf(CardMove.class, move);
 
         assertEquals('d', cm.getFromPile());
         assertEquals(2, cm.getFromIndex());
@@ -151,9 +151,9 @@ public class NaiveStrategyTest {
         Game game = new TestGame(board, player);
         TestSupport.clearPlayer(player);
         hand.addToHand(card(1));
-        Moves move = strategy.determineMove(game, player);
+        Move move = strategy.determineMove(game, player);
 
-        CardMoves cm = assertInstanceOf(CardMoves.class, move);
+        CardMove cm = assertInstanceOf(CardMove.class, move);
 
         assertEquals('h', cm.getFromPile());
         assertEquals(1, cm.getFromIndex());
@@ -182,9 +182,9 @@ public class NaiveStrategyTest {
         player.getDiscardPile(1).discard(card(1));
         player.getDiscardPile(3).discard(card(2));
         player.getDiscardPile(3).discard(card(3));
-        Moves move = strategy.determineMove(game, player);
+        Move move = strategy.determineMove(game, player);
 
-        CardMoves cm = assertInstanceOf(CardMoves.class, move);
+        CardMove cm = assertInstanceOf(CardMove.class, move);
 
         assertEquals('h', cm.getFromPile());
         assertEquals(3, cm.getFromIndex());

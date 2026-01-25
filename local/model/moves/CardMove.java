@@ -4,7 +4,7 @@ package local.model.moves;
  * Represents a single card move between hand/discard piles and build/discard piles.
  * Hand and discard pile indices are 1-based; build pile indices are 0-based.
  */
-public class CardMoves implements Moves {
+public class CardMove implements Move {
     private char fromPile;
     private int fromIndex;
     private char toPile;
@@ -18,7 +18,7 @@ public class CardMoves implements Moves {
      * @param toPile    the destination pile type ('b' for build, 'd' for discard)
      * @param toIndex   the destination index (0-based for build, 1-based for discard)
      */
-    public CardMoves(char fromPile, int fromIndex, char toPile, int toIndex){
+    public CardMove(char fromPile, int fromIndex, char toPile, int toIndex){
         this.fromPile = fromPile;
         this.fromIndex = fromIndex;
         this.toPile = toPile;

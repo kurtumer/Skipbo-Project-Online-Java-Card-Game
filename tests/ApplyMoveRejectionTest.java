@@ -2,8 +2,8 @@ package tests;
 
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.CardMoves;
-import local.model.moves.StockMoves;
+import local.model.moves.CardMove;
+import local.model.moves.StockMove;
 import local.model.players.ComputerPlayer;
 import local.model.players.NaiveStrategy;
 import local.model.players.Player;
@@ -37,7 +37,7 @@ public class ApplyMoveRejectionTest {
         int sizeBefore = p1.getDiscardPile(1).size();
         Card topBefore = p1.getDiscardPile(1).peekTopCard();
 
-        Game.MoveResult result = game.applyMove(new CardMoves('d', 1, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('d', 1, 'b', 0), p1);
 
         assertFalse(result.isApplied());
         assertEquals(sizeBefore, p1.getDiscardPile(1).size());
@@ -56,7 +56,7 @@ public class ApplyMoveRejectionTest {
         Card stockCard = new Card(2, Card.CardColor.RED); // build piles expect 1
         p1.getStockPile().draw(stockCard);
 
-        Game.MoveResult result = game.applyMove(new StockMoves('s', 0), p1);
+        Game.MoveResult result = game.applyMove(new StockMove('s', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Cannot place stock card"));
@@ -76,7 +76,7 @@ public class ApplyMoveRejectionTest {
         Card handCard = new Card(2, Card.CardColor.YELLOW);
         p1.getHand().draw(handCard);
 
-        Game.MoveResult result = game.applyMove(new CardMoves('h', 1, 'b', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('h', 1, 'b', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Cannot place that card"));
@@ -96,7 +96,7 @@ public class ApplyMoveRejectionTest {
         Card handCard = new Card(1, Card.CardColor.GREEN);
         p1.getHand().draw(handCard);
 
-        Game.MoveResult result = game.applyMove(new CardMoves('h', 1, 'x', 0), p1);
+        Game.MoveResult result = game.applyMove(new CardMove('h', 1, 'x', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Unknown target pile"));

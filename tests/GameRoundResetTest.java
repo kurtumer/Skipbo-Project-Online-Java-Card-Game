@@ -2,7 +2,7 @@ package tests;
 
 import local.model.Card;
 import local.model.Game;
-import local.model.moves.Moves;
+import local.model.moves.Move;
 import local.model.players.Player;
 import local.model.piles.DiscardPile;
 import local.model.piles.Hand;
@@ -25,7 +25,7 @@ public class GameRoundResetTest {
         }
 
         @Override
-        public Moves determineMove(Game game) {
+        public Move determineMove(Game game) {
             return null;
         }
     }
@@ -53,11 +53,11 @@ public class GameRoundResetTest {
         assertEquals(30, p1.getStockPile().size());
         assertEquals(30, p2.getStockPile().size());
 
-        for (int i = 1; i <= p1.SIZE; i++) {
+        for (int i = 1; i <= p1.DISCARD_PILE_COUNT; i++) {
             DiscardPile pile = p1.getDiscardPile(i);
             assertTrue(pile.isEmpty());
         }
-        for (int i = 1; i <= p2.SIZE; i++) {
+        for (int i = 1; i <= p2.DISCARD_PILE_COUNT; i++) {
             DiscardPile pile = p2.getDiscardPile(i);
             assertTrue(pile.isEmpty());
         }
