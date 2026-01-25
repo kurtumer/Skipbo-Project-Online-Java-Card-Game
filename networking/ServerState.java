@@ -240,7 +240,7 @@ public class ServerState {
             handler.send(new Queue().transformToProtocolString());
             maybeStartGame();
         }
-        // If alreadyStarting is true, the game is already in progress - no action needed
+        // If alreadyStarting is true, the game is already in progress
     }
 
     /**
