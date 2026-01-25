@@ -31,12 +31,10 @@ import java.util.regex.Pattern;
 
 /**
  * Command-line entry point for the Skip-Bo client.
- * <p>
  * This class establishes a TCP connection, performs the initial HELLO/GAME handshake,
  * and then runs either a human-driven input loop or a naive bot loop. It also renders
  * the remote state to the terminal by applying incoming protocol messages to
  * RemoteGameState.
- * </p>
  */
 public class SkipBoClient {
 
@@ -194,7 +192,6 @@ public class SkipBoClient {
     /**
      * Executes the main loop for a human player's gameplay interaction
      * Handles user commands and routes them to the game server or performs local actions
-     *
      * @param connection The client connection used to send commands to the game server
      * @param state The remote game state, which represents the current state of the game and is used to
      *            validate actions and manage updates
@@ -283,7 +280,6 @@ public class SkipBoClient {
      * The bot optionally initializes a game request, continuously checks the
      * game state, and plays its turn when it is allowed to do so. The loop runs
      * until the game is finished or the running flag is set to false.
-     *
      * @param connection The client connection used to interact with the game server.
      * @param state The remote game state that represents the current state of the game.
      * @param localName The name of the local bot player.
@@ -316,7 +312,6 @@ public class SkipBoClient {
      * Plays a single turn for the current Bot in the game, managing moves, synchronization,
      * and state updates as needed. The method ensures valid gameplay by handling errors,
      * waiting for updates, and maintaining synchronization with the game server.
-     *
      * @param connection The client connection used to send and receive messages from the game server.
      * @param state The remote game state that tracks the current state of the game, used for validation and updates.
      * @param localName The name of the local player currently taking the turn.
@@ -375,7 +370,6 @@ public class SkipBoClient {
      * to the game server for executing the move. The method supports moves such as playing
      * cards from the stock, hand, or discard piles, and handles scenarios where input commands
      * are incomplete or invalid.
-     *
      * @param connection The client connection used to send game actions to the server.
      * @param state The current remote game state used for validating the move and checking the game rules.
      * @param line The input command provided by the player to perform a move.
@@ -501,7 +495,6 @@ public class SkipBoClient {
      * The method prepares and determines the appropriate game action based on the type of move (stock pile,
      * hand pile, or discard pile) and executes the corresponding server interaction. Validations are performed
      * to ensure the move adheres to the game rules.
-     *
      * @param connection The client connection used to communicate with the game server.
      * @param state The current remote game state, which is used for validating and managing the move.
      * @param move The move to be executed, specifying the origin and destination piles.
@@ -565,7 +558,6 @@ public class SkipBoClient {
     /**
      * Waits for the game state to be updated while ensuring that the current player's turn is monitored.
      * If a new event with an error is detected or the thread is interrupted, the method will terminate.
-     *
      * @param state The remote game state which represents the current state of the game and tracks changes;
      * @param version The version number of the game state to compare against for updates;
      * @param lastEvent The last recorded event to monitor for changes or new error events;
@@ -591,7 +583,6 @@ public class SkipBoClient {
      * Selects a random card from the player's hand and sends a discard action to the game server.
      * The method chooses a random card from the hand, determines a random discard pile,
      * and sends the discard move if valid. If the hand is empty or the card is invalid, the action fails.
-     *
      * @param connection The client connection used to send the discard action to the game server;
      * @param state The current remote game state, used to access the player's hand and validate moves;
      * @return true if a valid discard action was successfully sent; false if the hand is empty
@@ -621,7 +612,6 @@ public class SkipBoClient {
      * Attempts to request a game if the current game state is neither started nor queued within
      * a specified time frame. If the game state remains unchanged after the deadline, a game
      * request is sent to the server.
-     *
      * @param connection The client connection used to send the game request to the server;
      * @param state The remote game state used to determine if the game has started or is queued;
      * @param players The number of players for the requested game.
@@ -648,7 +638,6 @@ public class SkipBoClient {
      * Synchronizes the current game state with the client connection to update the player's
      * view of the game. This method sends the current table and hand state to the client
      * and waits for any updates to ensure consistency.
-     *
      * @param connection The client connection used to send game state updates;
      * @param state The remote game state representing the current state of the game,
      *              including version and event tracking.
@@ -665,7 +654,6 @@ public class SkipBoClient {
      * Parses a given string token into an integer and validates it against specified minimum
      * and maximum bounds. If the token is not a valid integer or falls outside the range,
      * a message will be printed, and null is returned.
-     *
      * @param token The string to be parsed as an integer;
      * @param max   The maximum allowable value for the parsed integer;
      * @return The parsed integer if valid; null if the input is not a valid integer or does
@@ -690,7 +678,6 @@ public class SkipBoClient {
      * Validates that the number of players is within the allowed range (2 to 6).
      * If the input is invalid or out of range, appropriate error messages will
      * be printed, and null will be returned.
-     *
      * @param input The input string to be parsed, expected to contain the command and player count;
      * @return The number of players if the input is valid; null if the input is invalid or out of range.
      */
@@ -795,7 +782,6 @@ public class SkipBoClient {
 
     /**
      * Parses a card token and converts it into a Card object.
-     *
      * @param token the token representing card information to be parsed
      * @return a Card object if the token is successfully parsed and valid,
      *         or null if the token is invalid, parsing fails, or specific conditions are encountered
@@ -819,7 +805,6 @@ public class SkipBoClient {
      * Determines if the provided host represents a local host address.
      * A host is considered local if it is a loopback address, a local network interface address,
      * or explicitly named "localhost".
-     *
      * @param host the host name or IP address to check, can be null or blank
      * @return true if the host is a representation of the local machine, false otherwise
      */
@@ -849,7 +834,6 @@ public class SkipBoClient {
 
     /**
      * Determines the next move in a naive manner based on the current state of the game.
-     *
      * @param state The current state of the remote game, including player and pile information.
      * @param localName The name of the local player whose move is to be determined.
      * @return A {@code Moves} object representing the next move to be made, or {@code null} if no valid move exists.
@@ -903,7 +887,6 @@ public class SkipBoClient {
 
     /**
      * Computes an array of expected build values for each pile based on the provided build pile views.
-     *
      * @param piles an array of RemoteGameState.BuildPileView objects representing the build piles; may be null
      * @return an array of integers where each value represents the next valid build value for the corresponding pile
      */
@@ -920,7 +903,6 @@ public class SkipBoClient {
 
     /**
      * Determines if a given token can be placed based on certain conditions and an expected value.
-     *
      * @param token the input string token to be verified; may represent a numeric value or other specific patterns
      * @param expected the integer value that the token is compared against in certain cases
      * @return true if the token meets the required conditions and can be placed, false otherwise
@@ -946,7 +928,6 @@ public class SkipBoClient {
     /**
      * Determines the index of the card in the hand that should be discarded
      * based on a calculated value for each card.
-     *
      * @param hand a list of strings representing the cards in the player's hand
      * @return the 1-based index of the card to discard from the hand
      */
@@ -969,7 +950,6 @@ public class SkipBoClient {
      * If the input token is null, empty, represents a specific discarded value
      * (e.g., "X" or those starting with "SB"), or is not a valid integer, it
      * returns -100 as the default discarded value.
-     *
      * @param token the string input to be processed; can be null, empty, or any string.
      * @return an integer parsed from the valid token, or -100 if the input is null,
      *         empty, matches discard criteria, or cannot be parsed into an integer.
@@ -993,7 +973,6 @@ public class SkipBoClient {
      * Determines the discard pile index with the smallest stack size
      * from a given list of stacks. If the stacks are null or empty,
      * defaults to returning index 1.
-     *
      * @param stacks a list of lists where each inner list represents a stack of strings
      * @return the 1-based index of the discard pile with the smallest stack size
      */
