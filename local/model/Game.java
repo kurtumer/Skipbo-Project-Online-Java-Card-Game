@@ -3,6 +3,7 @@ package local.model;
 import local.model.moves.CardMoves;
 import local.model.moves.Moves;
 import local.model.moves.StockMoves;
+import local.model.piles.Hand;
 import local.model.players.Player;
 import local.model.exceptions.*;
 import local.model.piles.BuildPile;
@@ -30,6 +31,9 @@ public class Game {
     public static final int WINNING_SCORE = 500; // Winning score
     private static final int ROUND_WIN_POINTS = 25; // Round winner points
     private static final int STOCK_CARD_POINTS = 5; // Point per card in opponents stockpile
+    private static final int SMALL_GAME_STOCK = 30;
+    private static final int LARGE_GAME_STOCK = 20;
+    private static final int SMALL_GAME_THRESHOLD = 4;
     private static final int MAX_ROUNDS = readIntProperty("skipbo.match.rounds", 0); // 0 = no round limit
     // Index of the current player in the list of players
     private int currentPlayerIndex;
@@ -429,12 +433,12 @@ public class Game {
      *
      * @param player the player to refill
      * @requires player != null
-     * @ensures player.getHand().size() <= 5
+     * @ensures player.getHand().size() <= Hand.MAX_SIZE
      * @ensures player.getHand().size() >= 0
      */
     public void refillHand(Player player) {
         int drawnCount = 0;
-        while (player.getHand().size() < 5) {
+        while (player.getHand().size() < Hand.MAX_SIZE) {
             Card drawn = board.draw();
             if (drawn == null) {
                 break;
@@ -448,16 +452,27 @@ public class Game {
     }
 
     /**
+     * Determines the starting stock count based on the number of players in the game.
+     *
+     * @param playerCount the number of players participating in the game
+     * @return the initial stock count, either for a small game or a large game,
+     *         depending on the number of players
+     */
+    public static int getStartingStockCount(int playerCount) {
+        return playerCount <= SMALL_GAME_THRESHOLD ? SMALL_GAME_STOCK : LARGE_GAME_STOCK;
+    }
+
+    /**
      * Deals initial stock and hand cards for a new round.
      */
     private void dealInitialCards() {
-        int cardsToHandout = players.size() <= 4 ? 30 : 20; // official Skip-Bo setup rule
+        int cardsToHandout = getStartingStockCount(players.size()); // official Skip-Bo setup rule
         for (int i = 0; i < cardsToHandout; i++) {
             for (Player player : players) {
                 player.getStockPile().draw(drawCardOrThrow());
             }
         }
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < Hand.MAX_SIZE; i++) {
             for (Player player : players) {
                 player.getHand().draw(drawCardOrThrow());
             }

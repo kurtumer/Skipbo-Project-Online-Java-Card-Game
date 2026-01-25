@@ -20,7 +20,7 @@ import java.util.List;
  * @invariant discardPiles != null && discardPiles.size() == SIZE
  */
 public abstract class Player {
-    public final int SIZE = 4;
+    public static final int SIZE = 4;// size of discard pile size
     private final String name;
     private final Hand hand;
     private List<DiscardPile> discardPiles = new ArrayList<>();
@@ -32,7 +32,7 @@ public abstract class Player {
      *
      * @param name      the player's name
      * @param hand      the player's hand
-     * @param stockPile the player's stock pile
+     * @param stockPile the player's stockpile
      * @requires name != null
      * @requires hand != null
      * @requires stockPile != null
@@ -73,6 +73,7 @@ public abstract class Player {
      * @requires index >= 1 && index <= SIZE
      * @ensures result != null
      */
+    // TODO: remove, used only in tests, it's an duplicate code
     public DiscardPile getIndexedDiscardPile(int index) {
         return discardPiles.get(index - 1);
     }
@@ -98,9 +99,7 @@ public abstract class Player {
             if (!result.isApplied()) { // illegal or end-turn
                 if (result.isEndTurn()) {
                     game.refillHand(this); // draw back to 5
-                    if (this instanceof HumanPlayer) {
-                        renderBoard(game);
-                    }
+                    renderBoardIfHuman(game);
                     break;
                 }
                 if (this instanceof HumanPlayer) {
@@ -119,16 +118,12 @@ public abstract class Player {
 
             if (result.isEndTurn()) {
                 game.refillHand(this); // end turn: refill then stop
-                if (this instanceof HumanPlayer) {
-                    renderBoard(game);
-                }
+                renderBoardIfHuman(game);
                 break;
             }
 
             if (game.gameOver()) {
-                if (this instanceof HumanPlayer) {
-                    renderBoard(game);
-                }
+                renderBoardIfHuman(game);
                 break;
             }
 
@@ -136,9 +131,18 @@ public abstract class Player {
                 game.refillHand(this); // auto-refill if you used all hand cards
             }
 
-            if (this instanceof HumanPlayer) {
-                renderBoard(game);
-            }
+            renderBoardIfHuman(game);
+        }
+    }
+
+    /**
+     * Renders the board if this player is a human player.
+     *
+     * @param game the current game state
+     */
+    private void renderBoardIfHuman(Game game) {
+        if (this instanceof HumanPlayer) {
+            renderBoard(game);
         }
     }
 

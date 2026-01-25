@@ -8,7 +8,7 @@ import local.model.exceptions.HandIndexOutOfRangeException;
  * Hand of up to five cards for a player.
  */
 public class Hand extends Pile {
-    private final int MAX_SIZE = 5; // Skip-Bo hand size
+    public static final int MAX_SIZE = 5; // Skip-Bo hand size
 
     /**
      * Constructs an empty Hand.

@@ -14,6 +14,7 @@ public class StockMoves implements Moves {
      * @param action a character identifying the stock action (typically 's')
      * @param buildIndex the target build pile index (0-based)
      */
+    //TODO: also remove char action, not really needed (but check before)
     public StockMoves(char action, int buildIndex){
         this.action = action;
         this.buildIndex = buildIndex;
@@ -24,6 +25,7 @@ public class StockMoves implements Moves {
      *
      * @return action, the stock action character
      */
+    // TODO: remove, only used in tests
     public char getAction() {
         return action;
     }

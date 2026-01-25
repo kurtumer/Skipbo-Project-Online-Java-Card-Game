@@ -13,7 +13,7 @@ import local.model.piles.Hand;
 /**
  * Simple heuristic strategy that prioritizes stock, then discard, then hand plays.
  */
-public class NaiveStrategy implements Strategy{
+public class NaiveStrategy implements Strategy {
 
     private static final String NAME = "Naive";
 
@@ -137,4 +137,4 @@ public class NaiveStrategy implements Strategy{
         }
         return bestPile;
     }
-    }
+}

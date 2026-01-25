@@ -1,5 +1,7 @@
 package networking;
 
+import local.model.Card;
+import local.model.Game;
 import protocol.Command;
 import protocol.ProtocolCodec;
 import protocol.server.Chat;
@@ -694,7 +696,7 @@ public class RemoteGameState {
             return;
         }
         int next = buildCounts[index] + 1;
-        if (next >= 12) {
+        if (next >= Card.MAX_VALUE) {
             buildCounts[index] = 0;
             buildTops[index] = null;
             return;
@@ -999,7 +1001,7 @@ public class RemoteGameState {
     }
     /** Starting stock amount for each player according to players in the game */
     private int startingStockCount(int playerCount) {
-        return playerCount <= 4 ? 30 : 20;
+        return Game.getStartingStockCount(playerCount);
     }
 
     /**
