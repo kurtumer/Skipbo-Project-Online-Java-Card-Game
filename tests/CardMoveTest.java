@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests CardMove field access and end-turn semantics.
- *
  * @ensures Only test-local move instances are created and asserted.
  */
 public class CardMoveTest {
@@ -20,7 +19,6 @@ public class CardMoveTest {
 
     /**
      * Initializes a representative CardMove for accessor tests.
-     *
      * @ensures move contains the configured from/to fields.
      */
     @BeforeEach
@@ -34,7 +32,6 @@ public class CardMoveTest {
 
     /**
      * Verifies constructor values are returned by getters.
-     *
      * @requires move is initialized in #setUp().
      * @ensures Getter values match the constructor arguments.
      */
@@ -48,7 +45,6 @@ public class CardMoveTest {
 
     /**
      * Confirms discard moves from hand end the turn.
-     *
      * @ensures endTurn() returns true.
      */
     @Test
@@ -60,7 +56,6 @@ public class CardMoveTest {
 
     /**
      * Confirms hand-to-build moves do not end the turn.
-     *
      * @ensures endTurn() returns false.
      */
     @Test
@@ -72,7 +67,6 @@ public class CardMoveTest {
 
     /**
      * Confirms stock-to-build moves do not end the turn.
-     *
      * @ensures endTurn() returns false.
      */
     @Test
@@ -84,7 +78,6 @@ public class CardMoveTest {
 
     /**
      * Confirms discard-to-build moves do not end the turn.
-     *
      * @ensures endTurn() returns false.
      */
     @Test

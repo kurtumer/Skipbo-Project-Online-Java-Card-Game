@@ -9,11 +9,10 @@ import java.util.*;
 
 /**
  * Holds the shared board state: build piles, the draw pile, and the completed pile.
- *
- * @invariant buildPiles != null
- * @invariant buildPiles.size() == BUILD_PILE_COUNT
- * @invariant drawPile != null
- * @invariant completedPile != null
+ * buildPiles != null
+ * buildPiles.size() == BUILD_PILE_COUNT
+ * drawPile != null
+ *  completedPile != null
  */
 public class Board {
     public static final int BUILD_PILE_COUNT = 4;

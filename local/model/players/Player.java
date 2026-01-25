@@ -13,13 +13,12 @@ import java.util.List;
 
 /**
  * Base class for human and computer players.
- *
- * @invariant name != null
- * @invariant hand != null
- * @invariant stockPile != null
- * @invariant discardPiles != null && discardPiles.size() == SIZE
+ * name != null
+ * hand != null
+ * stockPile != null
+ * discardPiles != null && discardPiles.size() == SIZE
  */
-public abstract class Player {
+public abstract class  Player {
     public static final int DISCARD_PILE_COUNT = 4;// size of discard pile size
     private final String name;
     private final Hand hand;

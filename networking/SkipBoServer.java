@@ -6,23 +6,17 @@ import java.net.Socket;
 
 /**
  * Command-line entry point for the Skip-Bo server.
- * <p>
  * Parses CLI options, configures logging, opens a server socket, and spawns a
  * ClientHandler thread for each incoming connection.
- * </p>
  */
 public class SkipBoServer {
     /**
      * Starts the server and begins accepting client connections.
-     *
-     * <p>Arguments:</p>
-     * <ul>
-     *   <li>args[0]: server port</li>
-     *   <li>args[1]: optional total player count</li>
-     *   <li>args[2]: optional bot count</li>
-     *   <li>--log or --log=true|false: enable or disable server logging</li>
-     * </ul>
-     *
+     * Arguments:
+     *   args[0]: server port
+     *   args[1]: optional total player counting
+     *   args[2]: optional bot count
+     *   >--log or --log=true|false: enable or disable server logging
      * @param args command-line arguments
      */
     public static void main(String[] args) {
@@ -103,7 +97,6 @@ public class SkipBoServer {
 
     /**
      * Parses a boolean flag value for CLI options.
-     *
      * @param value raw string value
      * @return true for "true", "1", or "yes" (case-insensitive)
      */

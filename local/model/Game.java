@@ -18,14 +18,13 @@ import java.util.HashMap;
 
 /**
  * Core Skip-Bo game engine that manages turns, rounds, and scoring.
- *
- * @invariant players != null
- * @invariant players.size() >= 2 && players.size() <= 6
- * @invariant scores != null && scores.keySet().containsAll(players)
- * @invariant board != null
- * @invariant currentPlayerIndex >= 0 && currentPlayerIndex < players.size()
- * @invariant completedRounds >= 0
- * @invariant stateVersion >= 0 && progressVersion >= 0
+ * players != null
+ * players.size() >= 2 && players.size() <= 6
+ *  scores != null && scores.keySet().containsAll(players)
+ *  board != null
+ *  currentPlayerIndex >= 0 && currentPlayerIndex < players.size()
+ *  completedRounds >= 0
+ *  stateVersion >= 0 && progressVersion >= 0
  */
 public class Game {
     public static final int WINNING_SCORE = 500; // Winning score
@@ -233,7 +232,6 @@ public class Game {
 
     /**
      * Returns the current board state.
-     *
      * @return the board
      */
     public Board getBoard() {
@@ -242,7 +240,6 @@ public class Game {
 
     /**
      * Returns the list of players in turn order.
-     *
      * @return the players list
      */
     public List<Player> getPlayers() {
@@ -251,7 +248,6 @@ public class Game {
 
     /**
      * Returns the current player's index.
-     *
      * @return the current player index (0-based)
      */
     public int getCurrentPlayerIndex() {
@@ -271,7 +267,6 @@ public class Game {
 
     /**
      * Starts a new round, dealing fresh cards and optionally setting the starting player.
-     *
      * @param startingPlayer the player to start, or null to start with index 0
      * @requires players != null && !players.isEmpty()
      * @ensures board is reset with a fresh draw pile and empty build piles
@@ -309,7 +304,6 @@ public class Game {
 
     /**
      * Plays a full round and returns the scoring result.
-     *
      * @return the round result
      */
     public RoundResult playRound() {
@@ -321,7 +315,6 @@ public class Game {
 
     /**
      * Plays rounds until the match ends.
-     *
      * The match ends when a player reaches the winning score or a configured
      * round limit is reached.
      */
@@ -337,7 +330,6 @@ public class Game {
 
     /**
      * Scores the round and returns its result.
-     *
      * @return the round result
      * @requires gameOver()
      * @ensures roundScored == true
@@ -353,7 +345,6 @@ public class Game {
 
     /**
      * Scores a round that ended in a stalemate.
-     *
      * @return the round result based on a stalemate winner
      */
     public RoundResult resolveStalemate() {
@@ -362,7 +353,6 @@ public class Game {
 
     /**
      * Indicates whether the overall match has ended.
-     *
      * @return true if a player reached the winning score or a round limit was reached
      */
     public boolean isMatchOver() {
@@ -374,9 +364,7 @@ public class Game {
 
     /**
      * Returns the match winner, if any.
-     *
      * When a round limit is reached, the highest-score player is returned.
-     *
      * @return the winning player, or null if the match is still ongoing
      */
     public Player getMatchWinner() {
@@ -397,7 +385,6 @@ public class Game {
 
     /**
      * Returns the current score for the given player.
-     *
      * @param player the player to look up
      * @return the player's score
      */
@@ -407,7 +394,6 @@ public class Game {
 
     /**
      * Returns the progress version, incremented when visible state changes.
-     *
      * @return the progress version
      */
     public long getProgressVersion() {
@@ -416,7 +402,6 @@ public class Game {
 
     /**
      * Draws a card from the board or throws if none are available.
-     *
      * @return the drawn card
      * @throws NoCardsLeftException if no cards remain
      */
@@ -430,7 +415,6 @@ public class Game {
 
     /**
      * Refills the player's hand up to five cards.
-     *
      * @param player the player to refill
      * @requires player != null
      * @ensures player.getHand().size() <= Hand.MAX_SIZE
@@ -453,7 +437,6 @@ public class Game {
 
     /**
      * Determines the starting stock count based on the number of players in the game.
-     *
      * @param playerCount the number of players participating in the game
      * @return the initial stock count, either for a small game or a large game,
      *         depending on the number of players
@@ -481,7 +464,6 @@ public class Game {
 
     /**
      * Computes the round score awarded to the winner.
-     *
      * @param winner the round winner
      * @return the points awarded
      */
@@ -498,7 +480,6 @@ public class Game {
 
     /**
      * Selects a winner for a stalemated round.
-     *
      * @return the player with the smallest stock pile
      */
     private Player pickStalemateWinner() {
@@ -519,7 +500,6 @@ public class Game {
 
     /**
      * Scores the round for the given winner, caching the result.
-     *
      * @param winner the round winner
      * @return the round result
      */
@@ -539,7 +519,6 @@ public class Game {
 
     /**
      * Indicates whether the configured round limit has been reached.
-     *
      * @return true if a round limit is configured and reached
      */
     private boolean isRoundLimitReached() {
@@ -548,7 +527,6 @@ public class Game {
 
     /**
      * Picks the highest-score player.
-     *
      * @return the player with the best score, or null if no players exist
      */
     private Player pickBestScoreWinner() {
@@ -566,7 +544,6 @@ public class Game {
 
     /**
      * Adds points to the given player's score.
-     *
      * @param player the player to award points to
      * @param points the points to add
      */
@@ -605,7 +582,6 @@ public class Game {
 
     /**
      * Validates a 1-based hand index for the given player.
-     *
      * @param player the player to check
      * @param index the 1-based hand index
      * @throws IllegalMoveException if the hand is empty
@@ -622,7 +598,6 @@ public class Game {
 
     /**
      * Validates a 1-based discard pile index for the given player.
-     *
      * @param player the player to check
      * @param index the 1-based discard pile index
      * @throws InvalidMoveException if the index is out of range
@@ -635,7 +610,6 @@ public class Game {
 
     /**
      * Reads a non-negative integer system property.
-     *
      * @param key the system property key
      * @param defaultValue the fallback value
      * @return the parsed value or the default
@@ -662,7 +636,6 @@ public class Game {
 
         /**
          * Creates a round result snapshot.
-         *
          * @param winner the round winner
          * @param pointsAwarded the points awarded in the round
          * @param totalScore the winner's total score after the round
@@ -675,7 +648,6 @@ public class Game {
 
         /**
          * Returns the round winner.
-         *
          * @return the winner
          */
         public Player getWinner() {
@@ -684,7 +656,6 @@ public class Game {
 
         /**
          * Returns the points awarded in the round.
-         *
          * @return the points awarded
          */
         public int getPointsAwarded() {
@@ -693,7 +664,6 @@ public class Game {
 
         /**
          * Returns the winner's total score after the round.
-         *
          * @return the total score
          */
         public int getTotalScore() {
@@ -711,7 +681,6 @@ public class Game {
 
         /**
          * Creates a move result.
-         *
          * @param applied whether the move was applied
          * @param endTurn whether the move ends the turn
          * @param message optional message describing the result
@@ -724,7 +693,6 @@ public class Game {
 
         /**
          * Creates a successful move result.
-         *
          * @param endTurn true if the move ends the turn
          * @return the move result
          */
@@ -734,7 +702,6 @@ public class Game {
 
         /**
          * Creates an illegal move result.
-         *
          * @param message the error message
          * @return the move result
          */
@@ -744,7 +711,6 @@ public class Game {
 
         /**
          * Creates a result that ends the turn without applying a move.
-         *
          * @param message the end-turn message
          * @return the move result
          */
@@ -754,7 +720,6 @@ public class Game {
 
         /**
          * Indicates whether the move was applied.
-         *
          * @return true if applied
          */
         public boolean isApplied() {
@@ -763,7 +728,6 @@ public class Game {
 
         /**
          * Indicates whether the move ended the turn.
-         *
          * @return true if the turn ended
          */
         public boolean isEndTurn() {
@@ -772,7 +736,6 @@ public class Game {
 
         /**
          * Returns the associated message, if any.
-         *
          * @return the message or null
          */
         public String getMessage() {

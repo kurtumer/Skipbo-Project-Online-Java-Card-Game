@@ -31,11 +31,9 @@ import java.util.regex.Pattern;
 
 /**
  * Client-side cached view of the game state, reconstructed from server messages.
- * <p>
  * The state is updated by #applyMessage(String), which parses protocol lines
  * and maintains derived information used for rendering and bot decisions. The class
  * also tracks synchronization progress during initial state hydration.
- * </p>
  */
 public class RemoteGameState {
     // Number of piles for building in the game
@@ -106,7 +104,6 @@ public class RemoteGameState {
 
     /**
      * Constructor for the RemoteGameState class.
-     *
      * @param localPlayer The name of the local player in the game.
      */
     public RemoteGameState(String localPlayer) {
@@ -115,7 +112,6 @@ public class RemoteGameState {
 
     /**
      * Constructor for the RemoteGameState class.
-     *
      * @param localPlayer        The name of the local player in the game.
      * @param assumeStockCounts  A boolean indicating whether stock counts should be assumed.
      */
@@ -129,7 +125,6 @@ public class RemoteGameState {
     /**
      * Applies a single server message to the local cached state.
      * This method is synchronized to keep state updates atomic across threads.
-     *
      * @param line raw protocol line from the server
      * @return an Update describing whether a re-render is needed and any user-facing notice
      */
@@ -224,7 +219,6 @@ public class RemoteGameState {
 
     /**
      * Checks if the process has started.
-     *
      * @return true if started, false otherwise.
      */
     public synchronized boolean isStarted() {
@@ -233,7 +227,6 @@ public class RemoteGameState {
 
     /**
      * Checks if the process has finished.
-     *
      * @return true if finished, false otherwise.
      */
     public synchronized boolean isFinished() {
@@ -242,7 +235,6 @@ public class RemoteGameState {
 
     /**
      * Checks if the process is queued.
-     *
      * @return true if queued, false otherwise.
      */
     public synchronized boolean isQueued() {
@@ -251,7 +243,6 @@ public class RemoteGameState {
 
     /**
      * Gets the current turn.
-     *
      * @return the current turn as a String.
      */
     public synchronized String getCurrentTurn() {
@@ -260,7 +251,6 @@ public class RemoteGameState {
 
     /**
      * Gets the last move made.
-     *
      * @return the last move as a String.
      */
     public synchronized String getLastMove() {
@@ -269,7 +259,6 @@ public class RemoteGameState {
 
     /**
      * Gets the last event that occurred.
-     *
      * @return the last event as a String.
      */
     public synchronized String getLastEvent() {
@@ -278,7 +267,6 @@ public class RemoteGameState {
 
     /**
      * Updates the local event to the specified value.
-     *
      * @param event the new event to set.
      */
     public synchronized void setLocalEvent(String event) {
@@ -287,7 +275,6 @@ public class RemoteGameState {
 
     /**
      * Determines if it is the local player's turn in the game.
-     *
      * @return true if the game is not finished, the local player is set, and the local player
      *         matches the player whose turn it currently is; otherwise, false.
      */
@@ -297,7 +284,6 @@ public class RemoteGameState {
 
     /**
      * Gets the list of players.
-     *
      * @return a copy of the player list.
      */
     public synchronized List<String> getPlayers() {
@@ -306,7 +292,6 @@ public class RemoteGameState {
 
     /**
      * Gets the current version.
-     *
      * @return the version as a long.
      */
     public synchronized long getVersion() {
@@ -316,7 +301,6 @@ public class RemoteGameState {
     /**
      * Retrieves the score of a player by their name.
      * If the player does not exist in the game state, a default score of 0 is returned.
-     *
      * @param name the name of the player whose score is to be retrieved
      * @return the score of the specified player, or 0 if the player is not found
      */
@@ -328,7 +312,6 @@ public class RemoteGameState {
     /**
      * Retrieves the discard stacks for a specified player by their name.
      * If the player does not exist in the current game state, an empty list is returned.
-     *
      * @param name the name of the player whose discard stacks are to be retrieved
      * @return a list of lists representing the discard stacks of the specified player,
      *         where each inner list is a copy of the respective discard stack
@@ -350,7 +333,6 @@ public class RemoteGameState {
      * This method compiles a summary view of the player's key data, including their name,
      * top card and count of their stock pile, top cards of their discard piles,
      * and their score. If the specified player does not exist, the method returns null.
-     *
      * @param name the name of the player whose PlayerView is to be retrieved
      * @return a PlayerView object representing the player's current game state,
      *         or null if the player does not exist
@@ -375,7 +357,6 @@ public class RemoteGameState {
      * Retrieves the current state of the build piles in the game. Each build pile's
      * size and top card are encapsulated in a BuildPileView object.
      * The method returns a copy of the build piles to ensure immutability and thread safety.
-     *
      * @return an array of BuildPileView objects, each representing the size and
      *         top card of a build pile at the time of invocation
      */
@@ -390,7 +371,6 @@ public class RemoteGameState {
     /**
      * Resets and initializes the game state when a new game starts, incorporating data
      * from the provided server message parts.
-     *
      * @param parts an array of strings representing components of a server message;
      *              the second element, if present, specifies a comma-separated list of player names
      */
@@ -442,7 +422,6 @@ public class RemoteGameState {
      * This method clears the current hand, parses the provided input, and updates the hand
      * with new cards, ensuring proper formatting. If syncing is active, it sets the hand
      * synchronization status.
-     *
      * @param parts an array of strings representing the components of a server message;
      *              the second element, if present, specifies a comma-separated list of cards
      *              for the hand
@@ -468,7 +447,6 @@ public class RemoteGameState {
      * the input parts array. If the stock data indicates no stock ("X"), the
      * stock fields are cleared for the player. Synchronization states are updated
      * if syncing is active.
-     *
      * @param parts an array of strings representing components of a server message;
      *              the first element is expected to identify the message type,
      *              the second element is the name of the player,
@@ -501,7 +479,6 @@ public class RemoteGameState {
      * Adjusts the current turn information based on the provided input, updates
      * the event message to reflect the current player's turn, and handles the
      * synchronization status if syncing is active.
-     *
      * @param parts an array of strings representing components of a server message;
      *              the second element, if present, specifies the name of the player
      *              whose turn it currently is
@@ -525,7 +502,6 @@ public class RemoteGameState {
      * Processes a "play" action based on components of a server message. This method validates
      * the input, updates the game state, and performs the required operations depending on
      * the source and destination of the play.
-     *
      * @param parts an array of strings representing the components of a server message;
      *              the second element specifies the player's name, the third element specifies
      *              the source position (e.g., hand, discard, stock), and the fourth element
@@ -580,7 +556,6 @@ public class RemoteGameState {
      * players, and their stock and discard piles based on the provided input.
      * This method handles scenarios where player or pile information
      * is partial or missing to ensure the game state remains consistent.
-     *
      * @param parts an array of strings representing components of a server message.
      *              The expected structure is as follows:
      *              - The second element specifies tokens for the build piles,
@@ -644,7 +619,6 @@ public class RemoteGameState {
      * Processes a server message to update player scores and maintains the list of players
      * in the game state. Parses and validates score entries, updates player scores, and
      * adds new players to the player list if they are not already present.
-     *
      * @param parts an array of strings representing components of a server message;
      *              the second element, if present and not blank, contains a list of score entries
      *              separated by a delimiter, where each entry specifies a player name and score
@@ -687,7 +661,6 @@ public class RemoteGameState {
     /**
      * Updates a specific build pile in the game state with a new card token and modifies its count.
      * If the build pile completes (reaches a size of 12), it is reset.
-     *
      * @param index     the index of the build pile to update; must be within valid range [0, BUILD_PILES)
      * @param cardToken the token representing the card to add to the build pile
      */
@@ -707,7 +680,6 @@ public class RemoteGameState {
 
     /**
      * Updates the build token and corresponding count at the specified index.
-     *
      * @param index the index of the build pile to update. Must be non-negative and less than the total number of build piles.
      * @param token the new token to set. If the token is null, blank, or equals "X", the count and token at the specified
      *              index will be reset. Otherwise, the token is converted to uppercase, and the count is updated.
@@ -729,7 +701,6 @@ public class RemoteGameState {
      * Parses the build count from the given string token. The method handles various input formats
      * and returns an integer representation of the build count. If the token is null, empty,
      * not a valid number, or contains specific placeholders (e.g., "X"), a default value of 0 is returned.
-     *
      * @param token the input string token representing the build count, which may include prefixes
      *              or invalid values.
      * @return the parsed integer build count, or 0 if the input is invalid or cannot be parsed.
@@ -754,7 +725,6 @@ public class RemoteGameState {
 
     /**
      * Normalizes the build token string based on the provided card token and build size.
-     *
      * @param cardToken the card token string to be normalized; may be null
      * @param buildSize the size of the build to append or use as a replacement
      * @return the normalized build token; if cardToken is null, the build size is returned as a string,
@@ -776,7 +746,6 @@ public class RemoteGameState {
      * Extracts the error code from the provided array of string parts.
      * The error code is expected to be at the second position in the array.
      * If the array is too short or the extracted code is empty, null is returned.
-     *
      * @param parts the array of strings from which the error code is to be extracted
      * @return the trimmed error code if successfully extracted, otherwise null
      */
@@ -791,7 +760,6 @@ public class RemoteGameState {
     /**
      * Handles a specific error code and performs operations based on the provided code
      * and the current state of the players and their turns.
-     *
      * @param code the error code to be handled
      * @return true if the error code is "103" and specific conditions about players
      *         and their turns are met, false otherwise
@@ -822,7 +790,6 @@ public class RemoteGameState {
 
     /**
      * Formats an error message based on the provided error code.
-     *
      * @param code the error code to format the message for; if null, a generic "Server error." message
      *             is returned.
      * @return a formatted error message corresponding to the given code. If the code matches a predefined
@@ -853,7 +820,6 @@ public class RemoteGameState {
      * If there are no players, the announcement indicates the game is over with no winners.
      * If one player has the highest score, the announcement specifies that player as the winner.
      * If multiple players share the highest score, the announcement lists all of them as winners.
-     *
      * @return A string representing the winner(s) announcement or a message indicating
      *         the game is over with no winners.
      */
@@ -886,7 +852,6 @@ public class RemoteGameState {
     /**
      * Builds and returns a string summary of player scores in the format "Scores: name1.score1 name2.score2 ...".
      * If there are no players, the summary will simply be "Scores:".
-     *
      * @return A string summarizing the scores of all players. If no players exist, returns "Scores:".
      */
     private String buildScoreSummary() {
@@ -907,7 +872,6 @@ public class RemoteGameState {
      * Adds a player to the players list and initializes their state if they are not already
      * part of the game and the game has not started.
      * Also sets a connection event message if applicable.
-     *
      * @param parts the array of input strings where the second element represents the player's name
      * @return the event message indicating the player connection if applicable, or null otherwise
      */
@@ -932,7 +896,6 @@ public class RemoteGameState {
 
     /**
      * Processes a chat input to construct a properly formatted message.
-     *
      * @param parts An array of strings where the first element is ignored, the second
      *              element represents the name of the sender, and the subsequent elements
      *              represent the message content.
@@ -956,7 +919,6 @@ public class RemoteGameState {
      * Constructs a notice message indicating the current status of players in the queue.
      * If no players are connected, the notice will state that it is waiting for more players.
      * If there are players connected, the notice will include the count of connected players.
-     *
      * @return A string message showing the queue status.
      */
     private String buildQueueNotice() {
@@ -968,7 +930,6 @@ public class RemoteGameState {
 
     /**
      * Constructs an Update object based on the provided parameters and current state.
-     *
      * @param changed a boolean indicating whether changes have occurred
      * @param notice a string message or notice associated with the update
      * @return an Update object configured with the determined rendering status and the provided notice
@@ -985,7 +946,6 @@ public class RemoteGameState {
     /**
      * Evaluates if the synchronization process is ready to proceed by checking
      * the sync status of various components and the required stock synchronization.
-     *
      * @return true if all synchronization conditions are met, including components
      *         being synced and the stock synchronization count meeting or exceeding
      *         the expected threshold; false otherwise.
@@ -1042,7 +1002,6 @@ public class RemoteGameState {
          * Constructs an immutable instance of PlayerView that represents the current state of a player.
          * This includes the player's name, details about their stock pile, details about their discard piles,
          * and their current score.
-         *
          * @param name The name of the player.
          * @param stockTop The top card of the player's stock pile.
          * @param stockCount The number of cards remaining in the player's stock pile.
@@ -1062,7 +1021,6 @@ public class RemoteGameState {
      * Represents a read-only view of a build pile in a game or card system.
      * This class provides information about the current state of the build pile,
      * such as its size and the token on top of the pile.
-     *
      * Instances of this class are immutable and encapsulate the state of
      * the build pile at a specific moment.
      */
@@ -1086,7 +1044,6 @@ public class RemoteGameState {
      * Pushes a trimmed and uppercased token onto the discard stack at the specified index
      * in the player's state. The operation is performed only if the state and token are valid
      * and the index is within the valid range of discard piles.
-     *
      * @param state the player's current state, which contains the discard stacks
      * @param index the index of the discard stack onto which the token will be pushed
      * @param token the string token to be processed and pushed onto the discard stack
@@ -1108,7 +1065,6 @@ public class RemoteGameState {
     /**
      * Removes and returns the top card from the discard stack at the specified index.
      * If the state is null, the index is invalid, or the discard stack at the index is empty, returns null.
-     *
      * @param state the current state of the player, containing the discard stacks
      * @param index the index of the discard stack from which to remove the top card
      * @return the removed card from the discard stack, or null if the operation cannot be performed
@@ -1123,7 +1079,6 @@ public class RemoteGameState {
 
     /**
      * Peeks at the top card of the specified discard pile without removing it.
-     *
      * @param state the current state of the player, which contains the discard stacks
      * @param index the index of the discard pile to peek at
      * @return the card at the top of the specified discard pile, or null if the state is null,
@@ -1139,7 +1094,6 @@ public class RemoteGameState {
 
     /**
      * Resets all discard stacks for the provided player state by clearing each stack.
-     *
      * @param state The PlayerState object containing the discard stacks to be cleared.
      *              If null, the method performs no action.
      */
