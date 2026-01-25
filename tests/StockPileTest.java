@@ -8,16 +8,32 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link StockPile} play behavior for empty and non-empty piles.
+ *
+ * @ensures Only test-local stock piles are mutated.
+ */
 class StockPileTest {
     private StockPile stockPile;
 
+    /**
+     * Creates a fresh stock pile for each test.
+     *
+     * @ensures {@code stockPile} is empty.
+     */
     @BeforeEach
     void setUp() {
         stockPile = new StockPile();
     }
 
+    /**
+     * Verifies playCard returns the top card and updates size.
+     *
+     * @requires Stock pile has at least two cards.
+     * @ensures The last added card is returned and size decreases by one.
+     */
     @Test
-    void testPlayCardWhenStockPileIsNotEmpty() {
+    void playCardReturnsTopWhenNotEmpty() {
         Card card1 = new Card(5, CardColor.BLUE);
         Card card2 = new Card(7, CardColor.RED);
         stockPile.draw(card1);
@@ -31,8 +47,14 @@ class StockPileTest {
         assertFalse(stockPile.isCompleted(), "Stock pile should not be empty after playing a card");
     }
 
+    /**
+     * Verifies playCard returns {@code null} when the pile is empty.
+     *
+     * @requires Stock pile is empty.
+     * @ensures {@code null} is returned and pile remains completed.
+     */
     @Test
-    void testPlayCardWhenStockPileIsEmpty() {
+    void playCardReturnsNullWhenEmpty() {
         Card playedCard = stockPile.playCard();
 
         assertNull(playedCard, "Played card should be null when stock pile is empty");

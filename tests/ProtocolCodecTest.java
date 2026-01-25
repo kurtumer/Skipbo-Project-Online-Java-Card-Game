@@ -9,8 +9,19 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests parsing and validation helpers in {@link ProtocolCodec}.
+ *
+ * @ensures Only protocol parsing helpers are exercised.
+ */
 public class ProtocolCodecTest {
 
+    /**
+     * Verifies feature parsing enforces strict ordering and uniqueness.
+     *
+     * @requires Feature tokens are provided in different orders.
+     * @ensures Invalid or unsorted feature strings are rejected.
+     */
     @Test
     void featuresAreStrictAndSorted() {
         Feature[] features = ProtocolCodec.parseFeaturesStrict("CLM");
@@ -21,6 +32,12 @@ public class ProtocolCodecTest {
         assertNull(ProtocolCodec.parseFeaturesStrict("CMX"));
     }
 
+    /**
+     * Verifies card token parsing matches the protocol rules.
+     *
+     * @requires Input tokens follow protocol formatting rules.
+     * @ensures Valid tokens parse and invalid tokens return {@code null}.
+     */
     @Test
     void cardTokenParsingMatchesProtocol() {
         assertNotNull(ProtocolCodec.parseCardToken("SB", false));
@@ -31,6 +48,12 @@ public class ProtocolCodecTest {
         assertNull(ProtocolCodec.parseCardToken("X", false));
     }
 
+    /**
+     * Verifies position token parsing and normalization.
+     *
+     * @requires Input tokens follow protocol formatting rules.
+     * @ensures Valid tokens are parsed and normalized; invalid tokens return {@code null}.
+     */
     @Test
     void positionTokenParsingMatchesProtocol() {
         ProtocolCodec.PositionToken stock = ProtocolCodec.parsePositionToken("S");
@@ -80,6 +103,12 @@ public class ProtocolCodecTest {
         assertNull(ProtocolCodec.parsePositionToken("Q"));
     }
 
+    /**
+     * Verifies player name validation follows protocol requirements.
+     *
+     * @requires Input names use a range of valid and invalid characters.
+     * @ensures Only valid names are accepted.
+     */
     @Test
     void playerNameValidationMatchesProtocol() {
         assertTrue(ProtocolCodec.isValidPlayerName("A_B-9"));

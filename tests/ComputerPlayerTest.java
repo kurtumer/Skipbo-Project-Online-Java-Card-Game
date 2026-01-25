@@ -13,37 +13,83 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link ComputerPlayer} delegation to strategies and strategy updates.
+ *
+ * @ensures Only test-local player instances are mutated.
+ */
 public class ComputerPlayerTest {
     private Hand hand;
     private StockPile stockPile;
 
+    /**
+     * Initializes empty hand and stock pile for each test.
+     *
+     * @ensures {@code hand} and {@code stockPile} are empty.
+     */
     @BeforeEach
     void setUp() {
         hand = new Hand();
         stockPile = new StockPile();
     }
 
+    /**
+     * Minimal move implementation that never ends a turn.
+     *
+     * @ensures {@link #endTurn()} always returns {@code false}.
+     */
     private static class DummyMove implements Move {
+        /**
+         * Indicates that the turn should continue.
+         *
+         * @return {@code false}
+         * @ensures Always returns {@code false}.
+         */
         @Override
         public boolean endTurn() {
             return false;
         }
     }
 
+    /**
+     * Strategy that records the last game/player and returns a predefined move.
+     *
+     * @ensures {@link #determineMove(Game, Player)} captures its inputs.
+     */
     private static class RecordingStrategy implements Strategy {
         Game lastGame;
         Player lastPlayer;
         Move toReturn;
 
+        /**
+         * Creates a recording strategy that returns the given move.
+         *
+         * @param toReturn move to return from {@link #determineMove(Game, Player)}
+         * @ensures {@code toReturn} is stored for later use.
+         */
         RecordingStrategy(Move toReturn) {
             this.toReturn = toReturn;
         }
 
+        /**
+         * Returns the strategy name.
+         *
+         * @return strategy name
+         * @ensures Returns a non-null name.
+         */
         @Override
         public String getName() {
             return "RecordingStrategy";
         }
 
+        /**
+         * Records inputs and returns the preset move.
+         *
+         * @param game   game context
+         * @param player player making the move
+         * @return the move configured at construction time
+         * @ensures {@code lastGame} and {@code lastPlayer} are updated.
+         */
         @Override
         public Move determineMove(Game game, Player player) {
             this.lastGame = game;
@@ -52,8 +98,14 @@ public class ComputerPlayerTest {
         }
     }
 
+    /**
+     * Verifies determineMove delegates to the strategy.
+     *
+     * @requires A {@link RecordingStrategy} is installed.
+     * @ensures Returned move and captured inputs match the call.
+     */
     @Test
-    void determineMoveShouldDelegateToStrategyAndReturnItsResult() {
+    void determineMoveDelegatesToStrategy() {
         Move expectedMove = new DummyMove();
         RecordingStrategy strategy = new RecordingStrategy(expectedMove);
 
@@ -69,8 +121,14 @@ public class ComputerPlayerTest {
         assertSame(cpu, strategy.lastPlayer);
     }
 
+    /**
+     * Ensures getStrategy returns the currently configured strategy.
+     *
+     * @requires A strategy is set in the constructor.
+     * @ensures Returned strategy is the same instance.
+     */
     @Test
-    void getStrategyShouldReturnCurrentStrategy() {
+    void getStrategyReturnsCurrentStrategy() {
         Strategy strategy = new RecordingStrategy(new DummyMove());
 
         ComputerPlayer cpu = new ComputerPlayer("CPU", hand, stockPile, strategy);
@@ -78,8 +136,14 @@ public class ComputerPlayerTest {
         assertSame(strategy, cpu.getStrategy());
     }
 
+    /**
+     * Ensures setStrategy swaps the strategy used by determineMove.
+     *
+     * @requires A new strategy instance is provided.
+     * @ensures determineMove delegates to the new strategy only.
+     */
     @Test
-    void setStrategyShouldReplaceStrategyUsedByDetermineMove() {
+    void setStrategyReplacesDelegate() {
         RecordingStrategy strategy1 = new RecordingStrategy(new DummyMove());
         Move expectedMove2 = new DummyMove();
         RecordingStrategy strategy2 = new RecordingStrategy(expectedMove2);

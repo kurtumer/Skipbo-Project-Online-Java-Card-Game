@@ -14,22 +14,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link Game#refillHand(Player)} behavior when draw piles are depleted.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameRefillHandTest {
     private Player p1;
     private Player p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Starts a new round and clears both players' piles.
+     *
+     * @ensures Game is started and both players are cleared.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -40,8 +69,14 @@ public class GameRefillHandTest {
         TestSupport.clearPlayer(p2);
     }
 
+    /**
+     * Verifies refillHand draws from completed pile when draw pile is empty.
+     *
+     * @requires Draw pile is empty and completed pile has cards.
+     * @ensures Hand is refilled and completed pile is cleared.
+     */
     @Test
-    void refillHandDrawsFromCompletedPileWhenDrawPileEmpty() {
+    void refillHandUsesCompletedWhenDrawEmpty() {
         Board board = game.getBoard();
         board.clearDrawPile();
 
@@ -57,6 +92,12 @@ public class GameRefillHandTest {
         assertEquals(7, board.getDrawPile().size());
     }
 
+    /**
+     * Ensures refillHand is a no-op when no cards are available.
+     *
+     * @requires Draw pile and completed pile are empty.
+     * @ensures Hand remains empty and progress version is unchanged.
+     */
     @Test
     void refillHandDoesNothingWhenNoCardsAvailable() {
         Board board = game.getBoard();

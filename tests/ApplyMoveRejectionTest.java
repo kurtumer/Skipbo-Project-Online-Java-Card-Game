@@ -18,13 +18,32 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests that illegal moves are rejected without consuming cards.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class ApplyMoveRejectionTest {
+    /**
+     * Creates a computer player with a naive strategy and empty piles.
+     *
+     * @param name player name
+     * @return a new computer player
+     * @requires {@code name} is not {@code null}.
+     * @ensures The returned player has empty piles.
+     */
     private Player newPlayer(String name) {
         return new ComputerPlayer(name, new Hand(), new StockPile(), new NaiveStrategy());
     }
 
+    /**
+     * Ensures rejected discard-to-build moves do not remove discard cards.
+     *
+     * @requires Player has a discard card that cannot be placed.
+     * @ensures Discard size and top card remain unchanged.
+     */
     @Test
-    void rejectedDiscardMoveDoesNotRemoveCard() {
+    void rejectedDiscardKeepsCard() {
         Player p1 = newPlayer("P1");
         Player p2 = newPlayer("P2");
         Game game = new Game(List.of(p1, p2));
@@ -45,8 +64,14 @@ public class ApplyMoveRejectionTest {
         assertEquals(0, game.getBuildPile(0).size());
     }
 
+    /**
+     * Ensures rejected stock moves do not consume stock cards.
+     *
+     * @requires Stock card cannot be placed on the build pile.
+     * @ensures Stock size and top card remain unchanged.
+     */
     @Test
-    void rejectedStockMoveDoesNotConsumeCard() {
+    void rejectedStockKeepsCard() {
         Player p1 = newPlayer("P1");
         Player p2 = newPlayer("P2");
         Game game = new Game(List.of(p1, p2));
@@ -65,8 +90,14 @@ public class ApplyMoveRejectionTest {
         assertEquals(0, game.getBuildPile(0).size());
     }
 
+    /**
+     * Ensures rejected hand-to-build moves do not remove hand cards.
+     *
+     * @requires Hand card cannot be placed on the build pile.
+     * @ensures Hand size and card position remain unchanged.
+     */
     @Test
-    void rejectedHandToBuildDoesNotConsumeCard() {
+    void rejectedHandToBuildKeepsCard() {
         Player p1 = newPlayer("P1");
         Player p2 = newPlayer("P2");
         Game game = new Game(List.of(p1, p2));
@@ -85,8 +116,14 @@ public class ApplyMoveRejectionTest {
         assertEquals(0, game.getBuildPile(0).size());
     }
 
+    /**
+     * Ensures moves with unknown targets are rejected without hand mutations.
+     *
+     * @requires Hand contains a valid card.
+     * @ensures Hand size and card remain unchanged.
+     */
     @Test
-    void unknownTargetFromHandIsRejectedWithoutRemovingCard() {
+    void unknownTargetFromHandKeepsCard() {
         Player p1 = newPlayer("P1");
         Player p2 = newPlayer("P2");
         Game game = new Game(List.of(p1, p2));
@@ -104,6 +141,11 @@ public class ApplyMoveRejectionTest {
         assertSame(handCard, p1.getHand().getCard(1));
     }
 
+    /**
+     * Verifies a null move ends the turn without applying a move.
+     *
+     * @ensures Result indicates end turn and not applied.
+     */
     @Test
     void nullMoveEndsTurn() {
         Player p1 = newPlayer("P1");

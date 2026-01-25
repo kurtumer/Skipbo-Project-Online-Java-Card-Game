@@ -15,38 +15,87 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link Player} initialization, move loop behavior, and round resets.
+ *
+ * @ensures Only test-local player/game state is mutated.
+ */
 public class PlayerTest {
     private Hand hand;
     private StockPile stock;
 
+    /**
+     * Creates fresh piles for each test.
+     *
+     * @ensures {@code hand} and {@code stock} are empty.
+     */
     @BeforeEach
     void setUp() {
         hand = new Hand();
         stock = new StockPile();
     }
 
+    /**
+     * Simple move implementation with configurable end-turn behavior.
+     *
+     * @ensures {@link #endTurn()} returns the configured value.
+     */
     private static class DummyMove implements Move {
         private final boolean endTurn;
 
+        /**
+         * Creates a move with the given end-turn flag.
+         *
+         * @param endTurn whether the move ends the turn
+         * @ensures {@code endTurn()} returns the provided value.
+         */
         DummyMove(boolean endTurn) {
             this.endTurn = endTurn;
         }
 
+        /**
+         * Indicates whether the move ends the turn.
+         *
+         * @return {@code true} if the move ends the turn
+         * @ensures Returns the value provided at construction.
+         */
         @Override
         public boolean endTurn() {
             return endTurn;
         }
     }
 
+    /**
+     * Player stub that returns a scripted list of moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns scripted moves in order.
+     */
     private static class TestPlayer extends Player {
         private final List<Move> scriptedMoves;
         private int idx = 0;
 
+        /**
+         * Creates a test player with scripted moves.
+         *
+         * @param name player name
+         * @param hand player hand
+         * @param stockPile player stock pile
+         * @param scriptedMoves moves to return in sequence
+         * @requires Parameters are non-null.
+         * @ensures Scripted moves are stored for later use.
+         */
         TestPlayer(String name, Hand hand, StockPile stockPile, List<Move> scriptedMoves) {
             super(name, hand, stockPile);
             this.scriptedMoves = scriptedMoves;
         }
 
+        /**
+         * Returns the next scripted move or an end-turn move when exhausted.
+         *
+         * @param game game context
+         * @return next scripted move
+         * @ensures Returns a move; returns end-turn when scripts are exhausted.
+         */
         @Override
         public Move determineMove(Game game) {
             if (idx >= scriptedMoves.size()) {
@@ -57,6 +106,11 @@ public class PlayerTest {
     }
 
 
+    /**
+     * Game stub that records move application and refill calls.
+     *
+     * @ensures Call counters and applied move lists are updated on use.
+     */
     private static class FakeGame extends Game {
         private final Board board;
         int applyMoveCallCount = 0;
@@ -65,22 +119,48 @@ public class PlayerTest {
         final List<Player> appliedPlayers = new ArrayList<>();
 
 
+        /**
+         * Creates a fake game backed by the provided board.
+         *
+         * @param board board instance to return
+         * @ensures The game is initialized with two dummy players.
+         */
         FakeGame(Board board) {
             super(buildPlayers());
             this.board = board;
         }
 
+        /**
+         * Builds two dummy players for the fake game.
+         *
+         * @return list of two players
+         * @ensures Returned list contains two players.
+         */
         private static List<Player> buildPlayers() {
             Player p1 = new TestPlayer("Dummy", new Hand(), new StockPile(), List.of(new DummyMove(true)));
             Player p2 = new TestPlayer("Dummy2", new Hand(), new StockPile(), List.of(new DummyMove(true)));
             return List.of(p1, p2);
         }
 
+        /**
+         * Returns the configured board.
+         *
+         * @return board instance
+         * @ensures Returns the board passed to the constructor.
+         */
         @Override
         public Board getBoard() {
             return board;
         }
 
+        /**
+         * Records applied moves and returns an appropriate {@link MoveResult}.
+         *
+         * @param move move to apply
+         * @param player player applying the move
+         * @return applied or end-turn result
+         * @ensures Call counters and applied lists are updated.
+         */
         @Override
         public MoveResult applyMove(Move move, Player player) {
             applyMoveCallCount++;
@@ -92,14 +172,26 @@ public class PlayerTest {
             return MoveResult.applied(move.endTurn());
         }
 
+        /**
+         * Records a hand refill call.
+         *
+         * @param player player to refill
+         * @ensures {@code refillHandCallCount} is incremented.
+         */
         @Override
         public void refillHand(Player player) {
             refillHandCallCount++;
         }
     }
 
+    /**
+     * Verifies constructor initializes name, piles, and discard piles.
+     *
+     * @requires Piles are provided at construction.
+     * @ensures Name and piles are set and four discard piles are created.
+     */
     @Test
-    void constructorShouldSetNameHandStockPileAndCreateFourDiscardPiles() {
+    void constructorInitializesPilesAndName() {
         Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMove(true)));
 
         assertEquals("Alice", p.getName());
@@ -124,15 +216,27 @@ public class PlayerTest {
         assertSame(d4, p.getIndexedDiscardPile(4));
     }
 
+    /**
+     * Verifies stock pile reference is preserved from construction.
+     *
+     * @requires A stock pile is provided at construction.
+     * @ensures {@link Player#getStockPile()} returns the same instance.
+     */
     @Test
-    void stockPileShouldBeConstructorAssigned() {
+    void stockPileFromConstructor() {
         Player p = new TestPlayer("Bob", hand, stock, List.of(new DummyMove(true)));
 
         assertSame(stock, p.getStockPile());
     }
 
+    /**
+     * Ensures makeMove stops after a move that ends the turn.
+     *
+     * @requires Scripted moves include an end-turn move.
+     * @ensures Only moves up to the end-turn move are applied.
+     */
     @Test
-    void makeMoveShouldStopWhenMoveEndsTurn() {
+    void makeMoveStopsOnEndTurn() {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
@@ -151,8 +255,14 @@ public class PlayerTest {
         assertSame(m2, game.appliedMoves.get(1));
     }
 
+    /**
+     * Ensures makeMove continues until a move ends the turn.
+     *
+     * @requires Scripted moves eventually include an end-turn move.
+     * @ensures All moves up to the end-turn move are applied.
+     */
     @Test
-    void makeMoveShouldContinueUntilEndTurnEvenIfFirstMovesDoNotEndTurn() {
+    void makeMoveContinuesUntilEndTurn() {
         Board board = null;
         FakeGame game = new FakeGame(board);
 
@@ -170,8 +280,14 @@ public class PlayerTest {
     }
 
 
+    /**
+     * Ensures makeMove handles a {@code null} move without throwing.
+     *
+     * @requires {@link Player#determineMove(Game)} returns {@code null}.
+     * @ensures The game applies a {@code null} move and refills the hand.
+     */
     @Test
-    void makeMoveShouldStopGracefullyWhenDetermineMoveReturnsNull() {
+    void makeMoveHandlesNullMove() {
         FakeGame game = new FakeGame(null);
 
         List<Move> scripted = new ArrayList<>();
@@ -187,8 +303,14 @@ public class PlayerTest {
         assertEquals(1, game.refillHandCallCount);
     }
 
+    /**
+     * Verifies resetForNewRound clears all player piles.
+     *
+     * @requires Player piles contain cards.
+     * @ensures Hand, stock, and discard piles are empty.
+     */
     @Test
-    void resetForNewRoundClearsHandStockAndDiscards() {
+    void resetForNewRoundClearsPiles() {
         Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMove(true)));
         hand.draw(new local.model.Card(1, local.model.Card.CardColor.BLUE));
         stock.draw(new local.model.Card(2, local.model.Card.CardColor.RED));

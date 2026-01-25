@@ -14,22 +14,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests that starting a new round resets piles and deals cards.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameRoundResetTest {
     private Player p1;
     private Player p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Initializes a two-player game.
+     *
+     * @ensures {@code game} is ready for round reset tests.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -37,6 +66,12 @@ public class GameRoundResetTest {
         game = new Game(List.of(p1, p2));
     }
 
+    /**
+     * Verifies startNewRound resets piles and deals cards to each player.
+     *
+     * @requires Players have pre-filled hands and discard piles.
+     * @ensures Piles are reset and hands/stock are dealt to full sizes.
+     */
     @Test
     void startNewRoundResetsPilesAndDealsCards() {
         p1.getHand().draw(new Card(1, Card.CardColor.GREEN));

@@ -21,27 +21,67 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 
+/**
+ * Tests {@link NaiveStrategy} decision ordering and discard behavior.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class NaiveStrategyTest {
     private NaiveStrategy strategy;
 
 
+    /**
+     * Creates a red card with the given number.
+     *
+     * @param number card number
+     * @return a red card instance
+     * @requires {@code number} is valid for the test case.
+     * @ensures Returns a new {@link Card}.
+     */
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
     }
 
+    /**
+     * Creates a wild card instance.
+     *
+     * @return a wild card
+     * @ensures Returns a new wild {@link Card}.
+     */
     private Card wild() {
         return new Card(0, Card.CardColor.WILD);
     }
 
 
+    /**
+     * Board stub that returns a fixed set of build piles.
+     *
+     * @requires Build piles are provided at construction.
+     * @ensures {@link #getBuildPile(int)} returns from the fixed set.
+     */
     private static class TestBoard extends Board{
         private final BuildPile[] buildPiles;
 
+        /**
+         * Creates a board backed by the provided build piles.
+         *
+         * @param piles build piles to expose
+         * @requires {@code piles} is non-null and non-empty.
+         * @ensures The board uses the supplied piles for lookups.
+         */
         TestBoard(BuildPile... piles) {
             super(new DrawPile());
             this.buildPiles = piles;
         }
 
+        /**
+         * Returns a build pile by index with relaxed bounds for tests.
+         *
+         * @param index pile index
+         * @return the requested pile, or the first pile if out of range
+         * @requires {@code index} is not negative.
+         * @ensures A non-null build pile is returned.
+         */
         @Override
         public BuildPile getBuildPile(int index) {
             if (index < 0) throw new IllegalArgumentException("index < 0 ");
@@ -50,36 +90,90 @@ public class NaiveStrategyTest {
         }
     }
 
+    /**
+     * Player stub that performs no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with the supplied piles.
+         *
+         * @param name player name
+         * @param hand player hand
+         * @param stockPile player stock pile
+         * @requires Parameters are non-null.
+         * @ensures A player instance is created.
+         */
         public TestPlayer(String name, Hand hand, StockPile stockPile) {
             super(name, hand, stockPile);
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Game stub that uses a fixed board.
+     *
+     * @requires Board and players are provided.
+     * @ensures {@link #getBoard()} returns the fixed board.
+     */
     private static class TestGame extends Game {
         private final Board board;
 
+        /**
+         * Creates a test game with the given board and players.
+         *
+         * @param board board instance to expose
+         * @param players players to include
+         * @requires {@code board} is non-null.
+         * @ensures Game is initialized with at least two players.
+         */
         TestGame(Board board, Player... players) {
             super(buildPlayers(players));
             this.board = board;
         }
 
+        /**
+         * Returns the fixed board.
+         *
+         * @return board instance
+         * @ensures Returns the board supplied at construction.
+         */
         @Override
         public Board getBoard() {
             return board;
         }
     }
 
+    /**
+     * Initializes the strategy instance for each test.
+     *
+     * @ensures {@code strategy} is a fresh {@link NaiveStrategy}.
+     */
     @BeforeEach
     void setUp() {
         strategy = new NaiveStrategy();
     }
 
+    /**
+     * Builds a list of players, ensuring at least two are present.
+     *
+     * @param players players to include
+     * @return list containing the provided players and a dummy if needed
+     * @requires {@code players} is not {@code null}.
+     * @ensures Returned list contains at least two players.
+     */
     private static List<Player> buildPlayers(Player... players) {
         List<Player> list = new java.util.ArrayList<>(List.of(players));
         if (list.size() < 2) {
@@ -88,11 +182,23 @@ public class NaiveStrategyTest {
         return list;
     }
 
+    /**
+     * Verifies the strategy name is "Naive".
+     *
+     * @requires {@code strategy} is initialized.
+     * @ensures {@link NaiveStrategy#getName()} returns "Naive".
+     */
     @Test
-    void getNameShouldReturnNaive() {
+    void getNameReturnsNaive() {
         assertEquals("Naive", strategy.getName());
     }
 
+    /**
+     * Ensures stock-to-build is preferred when available.
+     *
+     * @requires Stock card can be placed on a build pile.
+     * @ensures A {@link StockMove} is selected.
+     */
     @Test
     void prefersStockToBuild() {
         BuildPile buildPile = new BuildPile();
@@ -116,8 +222,14 @@ public class NaiveStrategyTest {
         assertEquals(0, sm.getBuildIndex());
     }
 
+    /**
+     * Ensures discard-to-build is preferred over hand plays.
+     *
+     * @requires A discard card can be placed; hand also has cards.
+     * @ensures A discard-to-build {@link CardMove} is selected.
+     */
     @Test
-    void prefersDiscardToBuildOverHand() {
+    void prefersDiscardOverHand() {
         BuildPile buildPile = new BuildPile();
         TestBoard board = new TestBoard(buildPile);
 
@@ -139,8 +251,14 @@ public class NaiveStrategyTest {
         assertEquals(0, cm.getToIndex());
     }
 
+    /**
+     * Ensures hand-to-build is chosen when stock and discard cannot play.
+     *
+     * @requires Only a hand card can be placed on the build pile.
+     * @ensures A hand-to-build {@link CardMove} is selected.
+     */
     @Test
-    void prefersHandToBuildWhenStockAndDiscardFail() {
+    void prefersHandWhenNoStockOrDiscard() {
         BuildPile buildPile = new BuildPile();
         TestBoard board = new TestBoard(buildPile);
 
@@ -161,8 +279,14 @@ public class NaiveStrategyTest {
         assertEquals(0, cm.getToIndex());
     }
 
+    /**
+     * Ensures the strategy discards the highest non-wild card to a smallest discard pile.
+     *
+     * @requires No build moves are available and discard piles are uneven.
+     * @ensures A hand-to-discard move ends the turn with the highest non-wild.
+     */
     @Test
-    void endsTurnByDiscardingHighestNonWildToSmallestDiscardPile() {
+    void endsTurnByDiscardingHighestNonWild() {
         BuildPile buildPile = new BuildPile();
         for (int i = 1; i <= 12; i++) {
             buildPile.placeCard(card(i));

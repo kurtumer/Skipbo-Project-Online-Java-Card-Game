@@ -13,22 +13,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests round flow APIs such as finishing rounds and playing matches.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameRoundFlowTest {
     private Player p1;
     private Player p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Initializes a two-player game.
+     *
+     * @ensures {@code game} is ready for round flow tests.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -36,12 +65,24 @@ public class GameRoundFlowTest {
         game = new Game(List.of(p1, p2));
     }
 
+    /**
+     * Ensures finishRound throws when a round is still in progress.
+     *
+     * @requires No round has ended.
+     * @ensures {@link RoundNotOverException} is thrown.
+     */
     @Test
-    void finishRoundThrowsWhenRoundIsNotOver() {
+    void finishRoundThrowsWhenNotOver() {
         assertFalse(game.gameOver());
         assertThrows(RoundNotOverException.class, game::finishRound);
     }
 
+    /**
+     * Verifies playRound returns a winner and awards points.
+     *
+     * @requires A round is started and stock sizes are configured.
+     * @ensures Winner and awarded points match expectations.
+     */
     @Test
     void playRoundReturnsWinnerAndScores() {
         game.startNewRound(p1);
@@ -55,8 +96,14 @@ public class GameRoundFlowTest {
         assertEquals(result.getPointsAwarded(), game.getScore(p1));
     }
 
+    /**
+     * Ensures playMatch ends when a player reaches the winning score.
+     *
+     * @requires A round is started with stock sizes configured for 500 points.
+     * @ensures Winner is returned and match is marked as over.
+     */
     @Test
-    void playMatchStopsWhenWinnerReachesWinningScore() {
+    void playMatchStopsAtWinningScore() {
         game.startNewRound(p1);
         TestSupport.setStockSize(p1.getStockPile(), 0);
         TestSupport.setStockSize(p2.getStockPile(), 95); // 25 + 95*5 = 500

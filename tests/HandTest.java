@@ -9,27 +9,57 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link Hand} capacity rules, indexing, and copy behavior.
+ *
+ * @ensures Only test-local hand instances are mutated.
+ */
 public class HandTest {
     private Hand hand;
 
+    /**
+     * Creates a fresh hand before each test.
+     *
+     * @ensures {@code hand} is empty.
+     */
     @BeforeEach
     void setUp() {
         hand = new Hand();
     }
 
+    /**
+     * Creates a red card with the given number.
+     *
+     * @param number card number
+     * @return a red card instance
+     * @requires {@code number} is valid for the test case.
+     * @ensures Returns a new {@link Card}.
+     */
     private Card card(int number) {
         return new Card(number, Card.CardColor.RED);
     }
 
+    /**
+     * Verifies a new hand starts empty and not full.
+     *
+     * @requires {@code hand} is initialized.
+     * @ensures Size is zero and {@code isFull()} is false.
+     */
     @Test
-    void newHandShouldStartEmptyAndNotFull() {
+    void newHandStartsEmptyAndNotFull() {
         assertTrue(hand.isEmpty());
         assertEquals(0, hand.size());
         assertFalse(hand.isFull());
     }
 
+    /**
+     * Ensures addToHand fills the hand to capacity.
+     *
+     * @requires {@code hand} is empty.
+     * @ensures Size is five and {@code isFull()} is true.
+     */
     @Test
-    void addToHandShouldAddCardsUntilFull() {
+    void addToHandFillsHand() {
         hand.addToHand(card(1));
         hand.addToHand(card(2));
         hand.addToHand(card(3));
@@ -41,8 +71,14 @@ public class HandTest {
         assertFalse(hand.isEmpty());
     }
 
+    /**
+     * Ensures addToHand rejects additions when full.
+     *
+     * @requires {@code hand} contains five cards.
+     * @ensures A {@link FullHandException} is thrown and size remains five.
+     */
     @Test
-    void addToHandShouldThrowWhenHandIsFull() {
+    void addToHandRejectsWhenFull() {
         for (int i = 1; i <= 5; i++) {
             hand.addToHand(card(i));
         }
@@ -54,8 +90,14 @@ public class HandTest {
         assertEquals(5, hand.size());
     }
 
+    /**
+     * Verifies {@link Hand#getCard(int)} uses 1-based indexing.
+     *
+     * @requires {@code hand} contains three cards.
+     * @ensures Returned cards match insertion order using 1-based indices.
+     */
     @Test
-    void getCardShouldReturnCorrectCardUsing1BasedIndex() {
+    void getCardUsesOneBasedIndex() {
         Card c1 = card(10);
         Card c2 = card(11);
         Card c3 = card(12);
@@ -69,8 +111,14 @@ public class HandTest {
         assertSame(c3, hand.getCard(3));
     }
 
+    /**
+     * Ensures out-of-range indices throw an exception.
+     *
+     * @requires {@code hand} contains one card.
+     * @ensures {@link HandIndexOutOfRangeException} is thrown for invalid indices.
+     */
     @Test
-    void getCardShouldThrowForIndexOutOfRange() {
+    void getCardRejectsOutOfRange() {
         hand.addToHand(card(1));
 
         assertThrows(HandIndexOutOfRangeException.class, () -> hand.getCard(0));
@@ -78,8 +126,14 @@ public class HandTest {
         assertThrows(HandIndexOutOfRangeException.class, () -> hand.getCard(-5));
     }
 
+    /**
+     * Verifies {@link Hand#takeCard(int)} uses 1-based indexing and removes the card.
+     *
+     * @requires {@code hand} contains three cards.
+     * @ensures The correct card is returned and remaining cards shift.
+     */
     @Test
-    void takeCardShouldRemoveAndReturnCorrectCardUsing1BasedIndex() {
+    void takeCardUsesOneBasedIndex() {
         Card c1 = card(1);
         Card c2 = card(2);
         Card c3 = card(3);
@@ -97,16 +151,28 @@ public class HandTest {
         assertSame(c3, hand.getCard(2));
     }
 
+    /**
+     * Ensures taking with an invalid index throws an exception.
+     *
+     * @requires {@code hand} contains one card.
+     * @ensures {@link HandIndexOutOfRangeException} is thrown.
+     */
     @Test
-    void takeCardShouldThrowForIndexOutOfRange() {
+    void takeCardRejectsOutOfRange() {
         hand.addToHand(card(1));
 
         assertThrows(HandIndexOutOfRangeException.class, () -> hand.takeCard(0));
         assertThrows(HandIndexOutOfRangeException.class, () -> hand.takeCard(2));
     }
 
+    /**
+     * Documents current behavior of {@link Hand#draw(Card)} allowing overfill.
+     *
+     * @requires {@code hand} is empty.
+     * @ensures Size can exceed five and {@code isFull()} is true.
+     */
     @Test
-    void drawShouldAddCardEvenBeyondMaxSize_currentImplementation() {
+    void drawAllowsOverfillCurrentImpl() {
         for (int i = 1; i <= 6; i++) {
             hand.draw(card(i));
         }
@@ -115,8 +181,14 @@ public class HandTest {
         assertTrue(hand.isFull(), "Hand reports full when size >= 5.");
     }
 
+    /**
+     * Ensures deep copy uses an independent list with shared card references.
+     *
+     * @requires Original hand contains cards.
+     * @ensures Copy size is stable when original is mutated.
+     */
     @Test
-    void deepCopyShouldCreateIndependentHand() {
+    void deepCopyCreatesIndependentHand() {
         Hand original = new Hand();
         original.addToHand(card(1));
         original.addToHand(card(2));

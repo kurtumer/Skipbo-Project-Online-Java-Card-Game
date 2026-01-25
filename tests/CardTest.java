@@ -6,24 +6,45 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests the {@link Card} model for value storage and wild-card detection.
+ *
+ * @ensures Only test-local card instances are created and asserted.
+ */
 public class CardTest {
     private Card card;
 
+    /**
+     * Initializes a baseline card for mutation tests.
+     *
+     * @ensures {@code card} is a blue card with number 1.
+     */
     @BeforeEach
     void setUp() {
         card = new Card(1, Card.CardColor.BLUE);
     }
 
+    /**
+     * Verifies the constructor preserves number and color.
+     *
+     * @ensures The constructed card exposes the provided fields.
+     */
     @Test
-    void constructorShouldSetNumberAndColor() {
+    void constructorSetsNumberAndColor() {
         Card card = new Card(5, Card.CardColor.RED);
 
         assertEquals(5, card.getCardNumber());
         assertEquals(Card.CardColor.RED, card.getCardColor());
     }
 
+    /**
+     * Ensures setters update the card state.
+     *
+     * @requires {@code card} is initialized in {@link #setUp()}.
+     * @ensures Getter values reflect the new number and color.
+     */
     @Test
-    void settersShouldUpdateCardNumberAndColor() {
+    void settersUpdateNumberAndColor() {
         card.setCardNumber(12);
         card.setCardColor(Card.CardColor.GREEN);
 
@@ -31,15 +52,25 @@ public class CardTest {
         assertEquals(Card.CardColor.GREEN, card.getCardColor());
     }
 
+    /**
+     * Confirms wild cards are detected.
+     *
+     * @ensures {@code isWild()} returns {@code true} for wild color.
+     */
     @Test
-    void isWildShouldReturnTrueForWildCard() {
+    void isWildReturnsTrueForWild() {
         Card wildCard = new Card(0, Card.CardColor.WILD);
 
         assertTrue(wildCard.isWild());
     }
 
+    /**
+     * Confirms non-wild cards are not misclassified.
+     *
+     * @ensures {@code isWild()} returns {@code false} for colored cards.
+     */
     @Test
-    void isWildShouldReturnFalseForNonWildCards() {
+    void isWildReturnsFalseForNonWild() {
         Card redCard = new Card(3, Card.CardColor.RED);
         Card blueCard = new Card(7, Card.CardColor.BLUE);
         Card greenCard = new Card(9, Card.CardColor.GREEN);
@@ -51,8 +82,13 @@ public class CardTest {
         assertFalse(yellowCard.isWild());
     }
 
+    /**
+     * Verifies wild detection depends on color rather than number.
+     *
+     * @ensures Wild cards report {@code true} regardless of number.
+     */
     @Test
-    void wildCardCanHaveAnyNumberButIsWildDependsOnlyOnColor() {
+    void wildCardsIgnoreNumber() {
         Card wildWithZero = new Card(0, Card.CardColor.WILD);
         Card wildWithNumber = new Card(10, Card.CardColor.WILD);
 

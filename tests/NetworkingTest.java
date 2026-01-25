@@ -43,9 +43,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Integration-style tests for networking handshake and gameplay protocol flows.
+ *
+ * @ensures Server/client interactions are validated using test sockets.
+ */
 public class NetworkingTest {
     private TestServer server;
 
+    /**
+     * Closes the test server if it was started.
+     *
+     * @ensures Server sockets and threads are shut down.
+     */
     @AfterEach
     void tearDown() throws IOException {
         if (server != null) {
@@ -53,6 +63,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HELLO handshake receives WELCOME.
+     *
+     * @requires Server is running and a client connects.
+     * @ensures WELCOME is received after HELLO.
+     */
     @Test
     void helloHandshakeSendsWelcome() throws IOException {
         server = new TestServer(null, 0);
@@ -64,6 +80,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HELLO without a feature field is accepted.
+     *
+     * @requires Server is running and a client connects.
+     * @ensures WELCOME is received for HELLO without features.
+     */
     @Test
     void helloWithoutFeatureFieldIsAccepted() throws IOException {
         server = new TestServer(null, 0);
@@ -75,6 +97,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies duplicate player names are rejected.
+     *
+     * @requires One client has already claimed a name.
+     * @ensures Second client receives NAME_IN_USE error.
+     */
     @Test
     void duplicateNameIsRejected() throws IOException {
         server = new TestServer(null, 0);
@@ -90,6 +118,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies invalid player names are rejected.
+     *
+     * @requires Client sends an invalid name token.
+     * @ensures INVALID_PLAYER_NAME error is returned.
+     */
     @Test
     void invalidNameIsRejected() throws IOException {
         server = new TestServer(null, 0);
@@ -101,6 +135,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HELLO rejects unsorted features.
+     *
+     * @requires Client sends features out of order.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
     void helloRejectsUnsortedFeatures() throws IOException {
         server = new TestServer(null, 0);
@@ -112,6 +152,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HELLO rejects duplicate features.
+     *
+     * @requires Client sends duplicate feature flags.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
     void helloRejectsDuplicateFeatures() throws IOException {
         server = new TestServer(null, 0);
@@ -123,8 +169,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies the second client can start the game without COMMAND_NOT_ALLOWED.
+     *
+     * @requires Two clients connect and request a 2-player game.
+     * @ensures START is delivered without a COMMAND_NOT_ALLOWED error for the second client.
+     */
     @Test
-    void gameStartsForSecondClientWithoutCommandNotAllowed() throws IOException {
+    void secondClientStartDoesNotGetNotAllowed() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient first = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -147,8 +199,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies welcome broadcasts and START delivery for lobby game creation.
+     *
+     * @requires Two clients connect and request a game.
+     * @ensures WELCOME and START are broadcast to both clients.
+     */
     @Test
-    void welcomeBroadcastsAndStartArrivesForLobby() throws IOException {
+    void welcomeBroadcastsAndStartForLobby() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient first = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -177,8 +235,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies game requests are rejected when too many players are connected.
+     *
+     * @requires More clients are connected than the requested game size.
+     * @ensures COMMAND_NOT_ALLOWED error is returned.
+     */
     @Test
-    void gameRequestRejectedWhenTooManyPlayersConnected() throws IOException {
+    void gameRequestRejectedWhenTooManyPlayers() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient first = server.connect();
              TestClient second = server.connect();
@@ -198,6 +262,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies commands before HELLO are rejected.
+     *
+     * @requires Client sends a command before HELLO.
+     * @ensures COMMAND_NOT_ALLOWED error is returned.
+     */
     @Test
     void commandBeforeHelloIsRejected() throws IOException {
         server = new TestServer(null, 0);
@@ -209,8 +279,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies invalid player counts are rejected on GAME.
+     *
+     * @requires Client requests a game with an invalid player count.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
-    void gameRequestWithInvalidPlayerCountIsRejected() throws IOException {
+    void gameRequestRejectsInvalidPlayerCount() throws IOException {
         server = new TestServer(null, 0);
         try (TestClient client = server.connect()) {
             client.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -222,6 +298,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HAND is rejected before the game starts.
+     *
+     * @requires Client sends HAND before START.
+     * @ensures COMMAND_NOT_ALLOWED error is returned.
+     */
     @Test
     void handBeforeGameStartIsRejected() throws IOException {
         server = new TestServer(null, 0);
@@ -235,8 +317,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HAND with extra arguments is rejected.
+     *
+     * @requires Client sends HAND with extra payload.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
-    void handWithExtraArgsIsRejected() throws IOException {
+    void handRejectsExtraArgs() throws IOException {
         server = new TestServer(2, 0);
         try (TestClient first = server.connect(); TestClient second = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -251,8 +339,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies disconnect ends the room and rejects subsequent commands.
+     *
+     * @requires Two clients are connected and one disconnects.
+     * @ensures Remaining client receives disconnect error and future commands return it.
+     */
     @Test
-    void disconnectEndsRoomAndReportsDisconnectOnLaterCommands() throws IOException {
+    void disconnectEndsRoomAndRejectsLaterCommands() throws IOException {
         server = new TestServer(2, 0);
         try (TestClient first = server.connect(); TestClient second = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -271,6 +365,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies HELLO is rejected after the game has started.
+     *
+     * @requires A game has started with existing clients.
+     * @ensures Late HELLO receives COMMAND_NOT_ALLOWED error.
+     */
     @Test
     void helloAfterGameStartsIsRejected() throws IOException {
         server = new TestServer(2, 0);
@@ -289,6 +389,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies a non-current player cannot PLAY.
+     *
+     * @requires Game is started and it is another player's turn.
+     * @ensures COMMAND_NOT_ALLOWED error is returned.
+     */
     @Test
     void playFromNonCurrentPlayerIsRejected() throws IOException {
         server = new TestServer(2, 0);
@@ -314,6 +420,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies invalid commands during a game are rejected.
+     *
+     * @requires Game is in progress.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
     void invalidCommandInGameIsRejected() throws IOException {
         server = new TestServer(2, 0);
@@ -330,8 +442,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies invalid move tokens are rejected for the current player.
+     *
+     * @requires Game is in progress and it is the sender's turn.
+     * @ensures INVALID_COMMAND error is returned.
+     */
     @Test
-    void invalidMoveTokenIsRejectedForCurrentPlayer() throws IOException {
+    void invalidMoveTokenRejectedForCurrentPlayer() throws IOException {
         server = new TestServer(2, 0);
         try (TestClient first = server.connect(); TestClient second = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -357,8 +475,14 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies discard plays broadcast PLAY and send HAND only to the mover.
+     *
+     * @requires Game is in progress and current player discards.
+     * @ensures PLAY is broadcast and HAND is only sent to the mover.
+     */
     @Test
-    void discardPlayBroadcastsPlayAndHandToMoverOnly() throws IOException {
+    void discardPlayBroadcastsPlayAndHandToMover() throws IOException {
         server = new TestServer(2, 0);
         try (TestClient first = server.connect(); TestClient second = server.connect()) {
             first.send(new Hello("Alice", new Feature[0]).transformToProtocolString());
@@ -411,6 +535,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies stock plays are broadcast to all players.
+     *
+     * @requires Game is in progress and a stock play is attempted.
+     * @ensures PLAY is broadcast and stock updates are sent.
+     */
     @Test
     void stockPlayBroadcastsToAllPlayers() throws IOException {
         server = new TestServer(2, 0);
@@ -459,6 +589,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies a seventh player is rejected in a six-player lobby.
+     *
+     * @requires Six players are already connected.
+     * @ensures Seventh player receives COMMAND_NOT_ALLOWED error.
+     */
     @Test
     void gameRejectsSeventhPlayer() throws IOException {
         server = new TestServer(6, 0);
@@ -488,6 +624,12 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Verifies ROUND messages update scores and trigger render.
+     *
+     * @requires RemoteGameState is synchronized.
+     * @ensures Scores are updated after a ROUND message.
+     */
     @Test
     void roundScoresAreBroadcast() throws IOException {
         RemoteGameState state = new RemoteGameState("Alice");
@@ -504,6 +646,14 @@ public class NetworkingTest {
         assertEquals(50, state.getScore("Bob"));
     }
 
+    /**
+     * Finds the current turn player from a list of protocol lines.
+     *
+     * @param lines lines to search
+     * @return player name or {@code null}
+     * @requires {@code lines} is not {@code null}.
+     * @ensures Returns the turn player if present.
+     */
     private String findTurnPlayer(List<String> lines) {
         String prefix = "TURN" + Command.SEPERATOR;
         for (String line : lines) {
@@ -514,6 +664,14 @@ public class NetworkingTest {
         return null;
     }
 
+    /**
+     * Extracts the first card token from a HAND message.
+     *
+     * @param lines lines to search
+     * @return card token in upper case or {@code null}
+     * @requires {@code lines} is not {@code null}.
+     * @ensures Returns the first hand token if present.
+     */
     private String firstHandToken(List<String> lines) {
         String prefix = "HAND" + Command.SEPERATOR;
         for (String line : lines) {
@@ -530,6 +688,13 @@ public class NetworkingTest {
         return null;
     }
 
+    /**
+     * Parses a protocol card token into a {@link protocol.common.Card}.
+     *
+     * @param token card token
+     * @return parsed card or {@code null} if invalid
+     * @ensures Returns a card for valid tokens and {@code null} otherwise.
+     */
     private protocol.common.Card parseProtocolCard(String token) {
         if (token == null || token.isBlank()) {
             return null;
@@ -545,19 +710,42 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Invalid position token implementation for negative tests.
+     *
+     * @ensures {@link #toString()} returns the provided token.
+     */
     private static final class InvalidPosition implements Position {
         private final String token;
 
+        /**
+         * Creates an invalid position with the given token.
+         *
+         * @param token raw token string
+         * @requires {@code token} is not {@code null}.
+         * @ensures {@link #toString()} returns {@code token}.
+         */
         private InvalidPosition(String token) {
             this.token = token;
         }
 
+        /**
+         * Returns the raw token.
+         *
+         * @return token string
+         * @ensures Returns the token passed at construction.
+         */
         @Override
         public String toString() {
             return token;
         }
     }
 
+    /**
+     * Test server that accepts clients and wires them to {@link ServerState}.
+     *
+     * @ensures Accepts client connections on a local port.
+     */
     private static final class TestServer implements AutoCloseable {
         private final ServerState state;
         private final ServerSocket serverSocket;
@@ -565,6 +753,13 @@ public class NetworkingTest {
         private final List<Socket> sockets = Collections.synchronizedList(new ArrayList<>());
         private volatile boolean running = true;
 
+        /**
+         * Creates and starts a test server.
+         *
+         * @param expectedPlayers expected number of human players
+         * @param bots number of bot players
+         * @ensures Server socket is listening and accept thread is started.
+         */
         private TestServer(Integer expectedPlayers, int bots) throws IOException {
             this.state = new ServerState(expectedPlayers, bots);
             this.serverSocket = new ServerSocket(0);
@@ -573,10 +768,23 @@ public class NetworkingTest {
             this.acceptThread.start();
         }
 
+        /**
+         * Returns the local port for the server socket.
+         *
+         * @return port number
+         * @requires Server socket is open.
+         * @ensures Returns the bound local port.
+         */
         private int getPort() {
             return serverSocket.getLocalPort();
         }
 
+        /**
+         * Accepts client sockets and starts a {@link ClientHandler} per client.
+         *
+         * @requires Server is running.
+         * @ensures Each accepted socket has a handler thread started.
+         */
         private void acceptLoop() {
             while (running) {
                 try {
@@ -597,6 +805,13 @@ public class NetworkingTest {
             }
         }
 
+        /**
+         * Opens a new client connection to the server.
+         *
+         * @return connected {@link TestClient}
+         * @requires Server is running.
+         * @ensures Returned client is connected and configured.
+         */
         private TestClient connect() throws IOException {
             Socket socket = new Socket("localhost", getPort());
             socket.setTcpNoDelay(true);
@@ -605,6 +820,11 @@ public class NetworkingTest {
             return new TestClient(socket);
         }
 
+        /**
+         * Closes all sockets and stops the accept thread.
+         *
+         * @ensures Server sockets are closed and accept thread is stopped.
+         */
         @Override
         public void close() throws IOException {
             running = false;
@@ -624,22 +844,49 @@ public class NetworkingTest {
         }
     }
 
+    /**
+     * Simple client wrapper for sending and receiving protocol lines.
+     *
+     * @ensures Provides buffered I/O for a connected socket.
+     */
     private static final class TestClient implements AutoCloseable {
         private final Socket socket;
         private final BufferedReader reader;
         private final PrintWriter writer;
 
+        /**
+         * Creates a client wrapper for a connected socket.
+         *
+         * @param socket connected socket
+         * @requires {@code socket} is connected.
+         * @ensures Input/output streams are initialized.
+         */
         private TestClient(Socket socket) throws IOException {
             this.socket = socket;
             this.reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             this.writer = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())), true);
         }
 
+        /**
+         * Sends a line to the server.
+         *
+         * @param message protocol line
+         * @requires {@code message} is not {@code null}.
+         * @ensures Message is written to the socket output.
+         */
         private void send(String message) {
             writer.println(message);
             writer.flush();
         }
 
+        /**
+         * Drains all available lines until the timeout elapses.
+         *
+         * @param timeout maximum time to wait
+         * @return list of received lines
+         * @requires {@code timeout} is non-null and non-negative.
+         * @ensures Returns all lines received before the deadline.
+         */
         private List<String> drainLines(Duration timeout) throws IOException {
             long deadline = System.nanoTime() + timeout.toNanos();
             List<String> lines = new ArrayList<>();
@@ -663,6 +910,11 @@ public class NetworkingTest {
             return lines;
         }
 
+        /**
+         * Closes the client socket.
+         *
+         * @ensures Socket is closed.
+         */
         @Override
         public void close() throws IOException {
             socket.close();

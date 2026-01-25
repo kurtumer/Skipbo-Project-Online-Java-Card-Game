@@ -12,22 +12,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests scoring rules for finished rounds and stalemates.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameScoringTest {
     private Player p1;
     private Player p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Initializes a two-player game.
+     *
+     * @ensures {@code game} is ready for scoring tests.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -35,8 +64,14 @@ public class GameScoringTest {
         game = new Game(List.of(p1, p2));
     }
 
+    /**
+     * Verifies finishRound awards points based on opponent stock size.
+     *
+     * @requires Round is started and stock sizes are configured.
+     * @ensures Winner receives 25 + 5 * opponent stock cards.
+     */
     @Test
-    void finishRoundAwardsPointsBasedOnOpponentStockCards() {
+    void finishRoundAwardsOpponentStockPoints() {
         game.startNewRound(p1);
         TestSupport.setStockSize(p1.getStockPile(), 0);
         TestSupport.setStockSize(p2.getStockPile(), 4);
@@ -54,8 +89,14 @@ public class GameScoringTest {
         assertEquals(result.getPointsAwarded(), resultAgain.getPointsAwarded());
     }
 
+    /**
+     * Ensures stalemates award points to the player with the smallest stock.
+     *
+     * @requires Round is started and both players have stock.
+     * @ensures Player with smaller stock receives the points.
+     */
     @Test
-    void resolveStalemateAwardsPointsToSmallestStockPile() {
+    void resolveStalemateAwardsSmallestStockPoints() {
         game.startNewRound(p1);
         TestSupport.setStockSize(p1.getStockPile(), 2);
         TestSupport.setStockSize(p2.getStockPile(), 5);

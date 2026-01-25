@@ -7,18 +7,42 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link CompletedPile} stacking behavior and copy semantics.
+ *
+ * @ensures Only test-local pile instances are mutated.
+ */
 public class CompletedPileTest {
     private CompletedPile pile;
 
+    /**
+     * Creates a fresh completed pile for each test.
+     *
+     * @ensures {@code pile} is empty.
+     */
     @BeforeEach
     void setUp() {
         pile = new CompletedPile();
     }
 
+    /**
+     * Creates a colored test card.
+     *
+     * @param number card number to use
+     * @return green card with the given number
+     * @requires {@code number} is in a valid range for the test case.
+     * @ensures Returns a new {@link Card} instance.
+     */
     private Card card(int number) {
         return new Card(number, Card.CardColor.GREEN);
     }
 
+    /**
+     * Verifies draw adds cards on top of the pile.
+     *
+     * @requires {@code pile} is empty.
+     * @ensures The last drawn card is the top card.
+     */
     @Test
     void drawAddsCardOnTop() {
         pile.draw(card(1));
@@ -28,14 +52,26 @@ public class CompletedPileTest {
         assertEquals(2, pile.peekTopCard().getCardNumber());
     }
 
+    /**
+     * Ensures drawing a null card throws an error.
+     *
+     * @requires {@code pile} is initialized.
+     * @ensures A {@link NullPointerException} is thrown.
+     */
     @Test
     void drawRejectsNullCard() {
         NullPointerException ex = assertThrows(NullPointerException.class, () -> pile.draw(null));
         assertTrue(ex.getMessage().contains("card"));
     }
 
+    /**
+     * Confirms deep copy uses an independent list with shared card references.
+     *
+     * @requires {@code pile} contains cards.
+     * @ensures Mutating the original does not change the copy's size.
+     */
     @Test
-    void deepCopyCreatesIndependentPileWithSameCardReferences() {
+    void deepCopyKeepsCardReferences() {
         Card c1 = card(3);
         Card c2 = card(4);
         pile.draw(c1);

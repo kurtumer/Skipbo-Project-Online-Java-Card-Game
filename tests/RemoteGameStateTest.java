@@ -22,8 +22,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests {@link RemoteGameState} updates when processing protocol messages.
+ *
+ * @ensures Only test-local remote state is mutated.
+ */
 public class RemoteGameStateTest {
 
+    /**
+     * Builds a ready-to-play remote state with initial sync applied.
+     *
+     * @return initialized {@link RemoteGameState}
+     * @ensures Returned state is started, has two players, and a current turn.
+     */
     private RemoteGameState readyState() {
         RemoteGameState state = new RemoteGameState("Alice");
         state.applyMessage(new Start(new String[]{"Alice", "Bob"}).transformToProtocolString());
@@ -34,6 +45,12 @@ public class RemoteGameStateTest {
         return state;
     }
 
+    /**
+     * Verifies START requires initial sync before rendering.
+     *
+     * @requires A new {@link RemoteGameState} instance.
+     * @ensures Rendering is delayed until hand/stock/turn are received.
+     */
     @Test
     void startRequiresInitialSyncBeforeRender() {
         RemoteGameState state = new RemoteGameState("Alice");
@@ -64,6 +81,12 @@ public class RemoteGameStateTest {
         assertEquals(List.of("1", "2", "3", "4", "5"), state.getHand());
     }
 
+    /**
+     * Verifies QUEUE sets queued state and notice.
+     *
+     * @requires A new {@link RemoteGameState} instance.
+     * @ensures Queue state and last event are updated.
+     */
     @Test
     void queueSetsQueuedAndNotice() {
         RemoteGameState state = new RemoteGameState("Alice");
@@ -74,6 +97,12 @@ public class RemoteGameStateTest {
         assertEquals("Waiting for more players.", state.getLastEvent());
     }
 
+    /**
+     * Verifies stock plays update build piles and clear stock info.
+     *
+     * @requires State is synchronized and it is Alice's turn.
+     * @ensures Build pile updates and Alice's stock is cleared.
+     */
     @Test
     void playFromStockUpdatesBuildPileAndStockCount() {
         RemoteGameState state = readyState();
@@ -93,6 +122,12 @@ public class RemoteGameStateTest {
         assertNull(alice.stockTop);
     }
 
+    /**
+     * Verifies hand-to-discard play updates discard top token.
+     *
+     * @requires State is synchronized and hand contains a skip-bo card.
+     * @ensures Discard top token is updated for the target pile.
+     */
     @Test
     void playFromHandUpdatesDiscardTop() {
         RemoteGameState state = readyState();
@@ -106,6 +141,12 @@ public class RemoteGameStateTest {
         assertEquals("SB", alice.discardTops[2]);
     }
 
+    /**
+     * Verifies TABLE updates build piles, discard tops, and stock tops.
+     *
+     * @requires State is synchronized.
+     * @ensures Build piles and player views match the table snapshot.
+     */
     @Test
     void tableMessageUpdatesBuildPilesAndDiscards() {
         RemoteGameState state = readyState();
@@ -137,6 +178,12 @@ public class RemoteGameStateTest {
         assertNull(bob.discardTops[0]);
     }
 
+    /**
+     * Verifies TABLE clears stock count when player stock is empty.
+     *
+     * @requires State is synchronized with stock count tracking enabled.
+     * @ensures Stock count becomes zero for empty stock.
+     */
     @Test
     void tableMessageClearsStockCountWhenEmpty() {
         RemoteGameState state = new RemoteGameState("Alice", true);
@@ -160,6 +207,12 @@ public class RemoteGameStateTest {
         assertEquals(0, updated.stockCount);
     }
 
+    /**
+     * Verifies ROUND/WINNER scores and ERROR notices are tracked.
+     *
+     * @requires State is synchronized and round/winner/error messages are applied.
+     * @ensures Scores and notices are updated appropriately.
+     */
     @Test
     void scoresAndErrorsAreTracked() {
         RemoteGameState state = readyState();
@@ -193,6 +246,12 @@ public class RemoteGameStateTest {
         assertEquals("Error 205 (Command not allowed)", state.getLastEvent());
     }
 
+    /**
+     * Ensures scores persist across a new START message.
+     *
+     * @requires Scores are set via a ROUND message.
+     * @ensures Scores are preserved after a new START.
+     */
     @Test
     void scoresPersistAcrossRoundStart() {
         RemoteGameState state = readyState();
@@ -209,6 +268,12 @@ public class RemoteGameStateTest {
         assertEquals(15, bob.score);
     }
 
+    /**
+     * Verifies player disconnect removes the other player in a two-player game.
+     *
+     * @requires State has two players.
+     * @ensures Disconnected player is removed from the player list.
+     */
     @Test
     void disconnectErrorRemovesOtherPlayerInTwoPlayerGame() {
         RemoteGameState state = readyState();
@@ -221,6 +286,12 @@ public class RemoteGameStateTest {
         assertNull(state.getPlayerView("Bob"));
     }
 
+    /**
+     * Verifies assumed stock counts update on stock plays.
+     *
+     * @requires State uses assumed stock counts.
+     * @ensures Stock count decreases after a stock play.
+     */
     @Test
     void assumeStockCountsTracksInitialAndStockPlays() {
         RemoteGameState state = new RemoteGameState("Alice", true);
@@ -244,6 +315,16 @@ public class RemoteGameStateTest {
         assertEquals(29, alice.stockCount);
     }
 
+    /**
+     * Builds a PLAY message string with the given positions.
+     *
+     * @param player player name
+     * @param from source position
+     * @param to destination position
+     * @return serialized PLAY message
+     * @requires Parameters are non-null.
+     * @ensures Returned string matches the protocol PLAY format.
+     */
     private String playMessage(String player,
                                protocol.common.position.Position from,
                                protocol.common.position.Position to) {

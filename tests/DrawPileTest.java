@@ -10,24 +10,44 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link DrawPile} deck composition, copy behavior, and refill logic.
+ *
+ * @ensures Only test-local piles are mutated.
+ */
 class DrawPileTest {
 
     private DrawPile drawPile;
 
+    /**
+     * Creates a fresh draw pile for each test.
+     *
+     * @ensures {@code drawPile} is empty and ready for setup.
+     */
     @BeforeEach
     void setUp() {
         drawPile = new DrawPile();
     }
 
+    /**
+     * Verifies the main deck size is correct after initialization.
+     *
+     * @ensures The deck contains 162 cards.
+     */
     @Test
-    void createMainDeck_ShouldInitializeDeckWithCorrectNumberOfCards() {
+    void createMainDeckInitializesCardCount() {
         drawPile.createMainDeck(); // Reinitialize to ensure consistency
         int totalCards = drawPile.getPile().size();
         assertEquals(162, totalCards, "The total number of cards should be 162.");
     }
 
+    /**
+     * Ensures the main deck contains the expected color distribution.
+     *
+     * @ensures Each color appears the expected number of times.
+     */
     @Test
-    void createMainDeck_ShouldContainCorrectCardDistribution() {
+    void createMainDeckContainsExpectedDistribution() {
         drawPile.createMainDeck(); // Reinitialize to ensure consistency
 
         long blueCards = drawPile.getPile().stream()
@@ -59,8 +79,13 @@ class DrawPileTest {
                 "All wild cards should have cardNumber = -1");
     }
 
+    /**
+     * Ensures non-wild cards have numbers within the allowed range.
+     *
+     * @ensures All non-wild cards have numbers in [1..12].
+     */
     @Test
-    void createMainDeck_NonWildCardsShouldHaveNumbers1to12() {
+    void createMainDeckNonWildNumbersInRange() {
         drawPile.createMainDeck();
 
         assertTrue(drawPile.getPile().stream()
@@ -69,8 +94,14 @@ class DrawPileTest {
                 "All non-wild cards must have cardNumber in [1..12]");
     }
 
+    /**
+     * Confirms deep copy preserves size and order.
+     *
+     * @requires {@code drawPile} is populated in a known order.
+     * @ensures Copy size and order match the original.
+     */
     @Test
-    void deepCopy_ShouldHaveSameSizeAndSameOrder() {
+    void deepCopyPreservesOrderAndSize() {
         drawPile.clear();
 
         // Build known order (bottom -> top)
@@ -95,8 +126,14 @@ class DrawPileTest {
         }
     }
 
+    /**
+     * Ensures the copied list is independent of the original.
+     *
+     * @requires {@code drawPile} has cards.
+     * @ensures Adding to the original does not change the copy size.
+     */
     @Test
-    void deepCopy_ShouldBeIndependentList() {
+    void deepCopyUsesIndependentList() {
         drawPile.clear();
 
         drawPile.addCardOnTop(new Card(1, Card.CardColor.BLUE));
@@ -112,8 +149,14 @@ class DrawPileTest {
         assertEquals(3, copy.size(), "Copy should remain 3 cards (independent list)");
     }
 
+    /**
+     * Documents the current shallow-copy behavior for card references.
+     *
+     * @requires {@code drawPile} contains a shared card instance.
+     * @ensures The copied pile references the same card object.
+     */
     @Test
-    void deepCopy_CardsAreSameReferences_CurrentImplementation() {
+    void deepCopyUsesShallowCardReferences() {
         drawPile.clear();
 
         Card shared = new Card(7, Card.CardColor.YELLOW);
@@ -126,8 +169,14 @@ class DrawPileTest {
                 "Current deepCopy copies Card references (shallow copy).");
     }
 
+    /**
+     * Verifies refill moves all cards from a completed pile.
+     *
+     * @requires Source completed pile contains cards; draw pile is empty.
+     * @ensures Source is empty and draw pile contains those cards.
+     */
     @Test
-    void refillFromMovesAllCardsAndEmptiesSource() {
+    void refillFromMovesAllCards() {
         drawPile.clear();
         CompletedPile source = new CompletedPile();
         Card c1 = new Card(1, Card.CardColor.BLUE);
@@ -146,8 +195,14 @@ class DrawPileTest {
         assertTrue(drawPile.getPile().contains(c3));
     }
 
+    /**
+     * Confirms taking the top card returns the most recently added card.
+     *
+     * @requires Draw pile has a known order.
+     * @ensures Cards are returned in LIFO order.
+     */
     @Test
-    void takeTopCardReturnsLastAddedCard() {
+    void takeTopCardReturnsLastAdded() {
         drawPile.clear();
         Card c1 = new Card(1, Card.CardColor.GREEN);
         Card c2 = new Card(2, Card.CardColor.YELLOW);

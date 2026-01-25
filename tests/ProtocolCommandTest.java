@@ -23,8 +23,19 @@ import protocol.server.Welcome;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests protocol command serialization for client and server command types.
+ *
+ * @ensures Only protocol command instances are created and serialized.
+ */
 public class ProtocolCommandTest {
 
+    /**
+     * Verifies hello/welcome commands sort feature flags.
+     *
+     * @requires Features are provided in arbitrary order.
+     * @ensures Serialized strings list features in sorted order.
+     */
     @Test
     void helloAndWelcomeSortFeatures() {
         Feature[] features = {Feature.MASTER, Feature.CHAT, Feature.LOBBY};
@@ -32,6 +43,12 @@ public class ProtocolCommandTest {
         assertEquals("WELCOME~Alice~CLM", new Welcome("Alice", features).transformToProtocolString());
     }
 
+    /**
+     * Verifies client command serialization matches the protocol.
+     *
+     * @requires Command arguments are valid.
+     * @ensures Serialized strings match the expected protocol format.
+     */
     @Test
     void clientCommandsSerializeCorrectly() throws ProtocolException {
         assertEquals("GAME~3", new Game(3).transformToProtocolString());
@@ -45,6 +62,12 @@ public class ProtocolCommandTest {
         assertEquals("PLAY~H.7~B.2", new Play(from, to).transformToProtocolString());
     }
 
+    /**
+     * Verifies server command serialization matches the protocol.
+     *
+     * @requires Command arguments are valid.
+     * @ensures Serialized strings match the expected protocol format.
+     */
     @Test
     void serverCommandsSerializeCorrectly() {
         assertEquals("QUEUE", new Queue().transformToProtocolString());
@@ -77,6 +100,12 @@ public class ProtocolCommandTest {
         assertEquals("PLAY~Alice~H.7~B.0", play.transformToProtocolString());
     }
 
+    /**
+     * Verifies position and card token serialization.
+     *
+     * @requires Card values are within valid protocol ranges.
+     * @ensures String tokens match the expected protocol encoding.
+     */
     @Test
     void positionAndCardSerializeCorrectly() throws ProtocolException {
         assertEquals("H.2", new HandPosition(new Card(2)).toString());
@@ -88,12 +117,23 @@ public class ProtocolCommandTest {
         assertEquals("D.1", new NumberedPilePosition(NumberedPilePosition.Pile.DISCARD_PILE, 1).toString());
     }
 
+    /**
+     * Ensures invalid card numbers are rejected by the protocol card type.
+     *
+     * @ensures Creating cards with invalid numbers throws {@link ProtocolException}.
+     */
     @Test
     void cardRejectsInvalidNumbers() {
         assertThrows(ProtocolException.class, () -> new Card(0));
         assertThrows(ProtocolException.class, () -> new Card(13));
     }
 
+    /**
+     * Verifies {@link ProtocolException} preserves the provided message.
+     *
+     * @requires A non-null message is supplied to the constructor.
+     * @ensures {@link ProtocolException#getMessage()} returns the original message.
+     */
     @Test
     void protocolExceptionRetainsMessage() {
         ProtocolException exception = new ProtocolException("Bad protocol");

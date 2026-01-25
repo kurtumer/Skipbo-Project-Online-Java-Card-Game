@@ -9,10 +9,20 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link Board} behavior for build piles, drawing, and defensive views.
+ *
+ * @ensures Board state is confined to test-local instances.
+ */
 class BoardTest {
 
     private Board board;
 
+    /**
+     * Creates a board populated with sample build piles.
+     *
+     * @ensures {@code board} has four build piles seeded with cards.
+     */
     @BeforeEach
     void setUp() {
         this.board = new Board(new DrawPile());
@@ -33,8 +43,14 @@ class BoardTest {
         board.getBuildPile(3).placeCard(new Card(3, Card.CardColor.BLUE));
     }
 
+    /**
+     * Verifies deepCopy creates an independent board.
+     *
+     * @requires {@code board} is populated in {@link #setUp()}.
+     * @ensures Mutating the copy does not affect the original.
+     */
     @Test
-    void testDeepCopy() {
+    void deepCopyCreatesIndependentBoard() {
         Board copy = board.deepCopy();
 
         assertEquals(board.getBuildPile(0).peekTopCard(), copy.getBuildPile(0).peekTopCard());
@@ -48,6 +64,12 @@ class BoardTest {
 
     }
 
+    /**
+     * Ensures legal placements succeed and update the build pile.
+     *
+     * @requires A fresh board is used.
+     * @ensures The card is placed and the pile size increments.
+     */
     @Test
     void putCardPlacesCardWhenLegal() {
         Board fresh = new Board(new DrawPile());
@@ -58,6 +80,12 @@ class BoardTest {
         assertEquals(1, fresh.getBuildPile(0).peekTopCard().getCardNumber());
     }
 
+    /**
+     * Ensures illegal placements are rejected without mutating the pile.
+     *
+     * @requires A fresh board is used.
+     * @ensures The build pile remains empty.
+     */
     @Test
     void putCardRejectsIllegalCard() {
         Board fresh = new Board(new DrawPile());
@@ -66,6 +94,12 @@ class BoardTest {
         assertEquals(0, fresh.getBuildPile(0).size());
     }
 
+    /**
+     * Ensures out-of-range build pile indices throw an exception.
+     *
+     * @requires A fresh board is used.
+     * @ensures {@link BuildPileIndexOutOfRangeException} is thrown for invalid indices.
+     */
     @Test
     void putCardThrowsForInvalidIndex() {
         Board fresh = new Board(new DrawPile());
@@ -76,6 +110,12 @@ class BoardTest {
                 () -> fresh.putCard(Board.BUILD_PILE_COUNT, new Card(1, Card.CardColor.RED)));
     }
 
+    /**
+     * Verifies drawing returns {@code null} when no cards remain.
+     *
+     * @requires The draw pile is empty.
+     * @ensures {@code null} is returned.
+     */
     @Test
     void drawReturnsNullWhenNoCardsAvailable() {
         Board fresh = new Board(new DrawPile());
@@ -84,6 +124,12 @@ class BoardTest {
         assertNull(fresh.draw());
     }
 
+    /**
+     * Ensures the draw pile view cannot be modified externally.
+     *
+     * @requires A fresh board is used.
+     * @ensures Modifying the draw pile view throws an exception.
+     */
     @Test
     void drawPileViewIsUnmodifiable() {
         Board fresh = new Board(new DrawPile());

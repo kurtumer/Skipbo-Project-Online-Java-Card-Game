@@ -17,22 +17,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests move application paths in {@link Game}.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameMoveTest {
     private TestPlayer p1;
     private TestPlayer p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Initializes a two-player game and starts a new round.
+     *
+     * @ensures Game is started and both players are cleared.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -43,8 +72,14 @@ public class GameMoveTest {
         TestSupport.clearPlayer(p2);
     }
 
+    /**
+     * Verifies a legal stock move places a card on a build pile.
+     *
+     * @requires Stock pile contains a playable card.
+     * @ensures Stock is reduced and build pile size increases.
+     */
     @Test
-    void stockMovePlacesCardOnBuildPile() {
+    void stockMovePlacesCard() {
         p1.getStockPile().draw(new Card(1, Card.CardColor.BLUE));
 
         Game.MoveResult result = game.applyMove(new StockMove('s', 0), p1);
@@ -56,8 +91,14 @@ public class GameMoveTest {
         assertEquals(1, game.getBuildPile(0).peekTopCard().getCardNumber());
     }
 
+    /**
+     * Ensures stock moves are rejected when the stock pile is empty.
+     *
+     * @requires Stock pile is empty.
+     * @ensures Move is not applied and an error message is returned.
+     */
     @Test
-    void stockMoveIsIllegalWhenStockEmpty() {
+    void stockMoveRejectedWhenEmpty() {
         Game.MoveResult result = game.applyMove(new StockMove('s', 0), p1);
 
         assertFalse(result.isApplied());
@@ -65,6 +106,12 @@ public class GameMoveTest {
         assertTrue(result.getMessage().contains("Stock pile is empty"));
     }
 
+    /**
+     * Ensures a hand-to-discard move ends the turn and updates piles.
+     *
+     * @requires Hand has a card and discard pile is empty.
+     * @ensures Hand size decreases, discard pile size increases, and turn ends.
+     */
     @Test
     void handToDiscardEndsTurn() {
         p1.getHand().draw(new Card(7, Card.CardColor.RED));
@@ -77,6 +124,12 @@ public class GameMoveTest {
         assertEquals(1, p1.getDiscardPile(1).size());
     }
 
+    /**
+     * Verifies a hand-to-build move places a card without ending the turn.
+     *
+     * @requires Hand contains a playable card.
+     * @ensures Hand size decreases and build pile size increases.
+     */
     @Test
     void handToBuildPlacesCard() {
         p1.getHand().draw(new Card(1, Card.CardColor.GREEN));
@@ -89,6 +142,12 @@ public class GameMoveTest {
         assertEquals(1, game.getBuildPile(0).size());
     }
 
+    /**
+     * Verifies a discard-to-build move places a card without ending the turn.
+     *
+     * @requires Discard pile contains a playable card.
+     * @ensures Discard pile size decreases and build pile size increases.
+     */
     @Test
     void discardToBuildPlacesCard() {
         DiscardPile discard = p1.getDiscardPile(1);
@@ -102,16 +161,28 @@ public class GameMoveTest {
         assertEquals(1, game.getBuildPile(0).size());
     }
 
+    /**
+     * Ensures discard moves are rejected when the discard pile is empty.
+     *
+     * @requires Discard pile is empty.
+     * @ensures Move is not applied and an error message is returned.
+     */
     @Test
-    void discardMoveIsIllegalWhenDiscardEmpty() {
+    void discardMoveRejectedWhenEmpty() {
         Game.MoveResult result = game.applyMove(new CardMove('d', 1, 'b', 0), p1);
 
         assertFalse(result.isApplied());
         assertTrue(result.getMessage().contains("Discard pile 1 is empty"));
     }
 
+    /**
+     * Ensures invalid build pile indices are rejected.
+     *
+     * @requires Stock contains a playable card.
+     * @ensures Move is not applied and an error message is returned.
+     */
     @Test
-    void invalidBuildIndexReturnsIllegal() {
+    void invalidBuildIndexRejected() {
         p1.getStockPile().draw(new Card(1, Card.CardColor.BLUE));
 
         Game.MoveResult result = game.applyMove(new StockMove('s', Board.BUILD_PILE_COUNT), p1);
@@ -120,8 +191,14 @@ public class GameMoveTest {
         assertTrue(result.getMessage().contains("Build pile index out of range"));
     }
 
+    /**
+     * Ensures invalid hand indices are rejected.
+     *
+     * @requires Hand contains a card.
+     * @ensures Move is not applied and an error message is returned.
+     */
     @Test
-    void invalidHandIndexReturnsIllegal() {
+    void invalidHandIndexRejected() {
         p1.getHand().draw(new Card(1, Card.CardColor.BLUE));
 
         Game.MoveResult result = game.applyMove(new CardMove('h', 2, 'b', 0), p1);
@@ -130,9 +207,20 @@ public class GameMoveTest {
         assertTrue(result.getMessage().contains("Hand index out of range"));
     }
 
+    /**
+     * Ensures unknown move types are rejected.
+     *
+     * @ensures Move is not applied and an "Unknown move" message is returned.
+     */
     @Test
-    void unknownMoveReturnsIllegal() {
+    void unknownMoveRejected() {
         Move unknown = new Move() {
+            /**
+             * Indicates this unknown move does not end the turn.
+             *
+             * @return {@code false}
+             * @ensures Always returns {@code false}.
+             */
             @Override
             public boolean endTurn() {
                 return false;

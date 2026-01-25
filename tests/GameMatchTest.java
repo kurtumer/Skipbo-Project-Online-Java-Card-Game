@@ -12,22 +12,51 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests match-ending conditions in {@link Game}.
+ *
+ * @ensures Only test-local game state is mutated.
+ */
 public class GameMatchTest {
     private Player p1;
     private Player p2;
     private Game game;
 
+    /**
+     * Player stub that returns no moves.
+     *
+     * @ensures {@link #determineMove(Game)} returns {@code null}.
+     */
     private static class TestPlayer extends Player {
+        /**
+         * Creates a test player with empty piles.
+         *
+         * @param name player name
+         * @requires {@code name} is not {@code null}.
+         * @ensures Player has empty hand and stock pile.
+         */
         TestPlayer(String name) {
             super(name, new Hand(), new StockPile());
         }
 
+        /**
+         * Returns no scripted move.
+         *
+         * @param game game context
+         * @return {@code null}
+         * @ensures Always returns {@code null}.
+         */
         @Override
         public Move determineMove(Game game) {
             return null;
         }
     }
 
+    /**
+     * Creates a two-player game for match tests.
+     *
+     * @ensures {@code game} is initialized with two players.
+     */
     @BeforeEach
     void setUp() {
         p1 = new TestPlayer("P1");
@@ -35,8 +64,14 @@ public class GameMatchTest {
         game = new Game(List.of(p1, p2));
     }
 
+    /**
+     * Verifies the match ends when a player reaches the winning score.
+     *
+     * @requires A round is started and opponent stock is sized to push score to 500.
+     * @ensures Match is over and winner is set.
+     */
     @Test
-    void matchEndsWhenPlayerReachesWinningScore() {
+    void matchEndsAtWinningScore() {
         game.startNewRound(p1);
         TestSupport.setStockSize(p1.getStockPile(), 0);
         TestSupport.setStockSize(p2.getStockPile(), 95); // 25 + 95*5 = 500
