@@ -1,12 +1,12 @@
 package tests;
 
-import local.model.Board;
-import local.model.Game;
-import local.model.moves.Move;
-import local.model.players.Player;
-import local.model.piles.DiscardPile;
-import local.model.piles.Hand;
-import local.model.piles.StockPile;
+import model.Board;
+import model.Game;
+import model.moves.Move;
+import model.players.Player;
+import model.piles.DiscardPile;
+import model.piles.Hand;
+import model.piles.StockPile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -312,9 +312,9 @@ public class PlayerTest {
     @Test
     void resetForNewRoundClearsPiles() {
         Player p = new TestPlayer("Alice", hand, stock, List.of(new DummyMove(true)));
-        hand.draw(new local.model.Card(1, local.model.Card.CardColor.BLUE));
-        stock.draw(new local.model.Card(2, local.model.Card.CardColor.RED));
-        p.getDiscardPile(1).discard(new local.model.Card(3, local.model.Card.CardColor.GREEN));
+        hand.draw(new model.Card(1, model.Card.CardColor.BLUE));
+        stock.draw(new model.Card(2, model.Card.CardColor.RED));
+        p.getDiscardPile(1).discard(new model.Card(3, model.Card.CardColor.GREEN));
 
         p.resetForNewRound();
 

@@ -1,7 +1,7 @@
 package networking;
 
-import local.model.Card;
-import local.model.Game;
+import model.Card;
+import model.Game;
 import protocol.Command;
 import protocol.ProtocolCodec;
 import protocol.server.Chat;

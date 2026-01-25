@@ -1,9 +1,9 @@
 package networking;
 
-import local.model.moves.CardMove;
-import local.model.moves.Move;
-import local.model.moves.StockMove;
-import local.view.RemoteTuiView;
+import model.moves.CardMove;
+import model.moves.Move;
+import model.moves.StockMove;
+import view.RemoteTuiView;
 
 import protocol.ProtocolCodec;
 import protocol.ProtocolException;

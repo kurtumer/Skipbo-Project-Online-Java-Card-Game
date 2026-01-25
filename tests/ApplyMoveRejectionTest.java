@@ -1,14 +1,14 @@
 package tests;
 
-import local.model.Card;
-import local.model.Game;
-import local.model.moves.CardMove;
-import local.model.moves.StockMove;
-import local.model.players.ComputerPlayer;
-import local.model.players.NaiveStrategy;
-import local.model.players.Player;
-import local.model.piles.Hand;
-import local.model.piles.StockPile;
+import model.Card;
+import model.Game;
+import model.moves.CardMove;
+import model.moves.StockMove;
+import model.players.ComputerPlayer;
+import model.players.NaiveStrategy;
+import model.players.Player;
+import model.piles.Hand;
+import model.piles.StockPile;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

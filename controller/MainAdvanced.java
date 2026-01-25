@@ -1,14 +1,14 @@
 package controller;
 
-import local.model.Game;
-import local.model.players.ComputerPlayer;
-import local.model.players.HumanPlayer;
-import local.model.players.HumanPlayerAdvanced;
-import local.model.players.NaiveStrategy;
-import local.model.players.Player;
-import local.model.piles.Hand;
-import local.model.piles.StockPile;
-import local.view.LocalTuiView;
+import model.Game;
+import model.players.ComputerPlayer;
+import model.players.HumanPlayer;
+import model.players.HumanPlayerAdvanced;
+import model.players.NaiveStrategy;
+import model.players.Player;
+import model.piles.Hand;
+import model.piles.StockPile;
+import view.LocalTuiView;
 
 
 import java.util.ArrayList;

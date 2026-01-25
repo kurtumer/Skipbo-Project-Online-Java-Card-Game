@@ -1,8 +1,8 @@
 package tests;
 
-import local.model.players.HumanPlayer;
-import local.model.piles.Hand;
-import local.model.piles.StockPile;
+import model.players.HumanPlayer;
+import model.piles.Hand;
+import model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

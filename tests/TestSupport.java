@@ -1,9 +1,9 @@
 package tests;
 
-import local.model.Board;
-import local.model.Card;
-import local.model.players.Player;
-import local.model.piles.StockPile;
+import model.Board;
+import model.Card;
+import model.players.Player;
+import model.piles.StockPile;
 
 /**
  * Shared helpers for test setup and common game state mutations.

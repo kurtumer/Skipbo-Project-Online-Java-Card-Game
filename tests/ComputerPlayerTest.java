@@ -1,13 +1,13 @@
 package tests;
 
-import local.model.Game;
-import local.model.moves.Move;
-import local.model.players.ComputerPlayer;
-import local.model.players.Player;
-import local.model.players.Strategy;
+import model.Game;
+import model.moves.Move;
+import model.players.ComputerPlayer;
+import model.players.Player;
+import model.players.Strategy;
 
-import local.model.piles.Hand;
-import local.model.piles.StockPile;
+import model.piles.Hand;
+import model.piles.StockPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

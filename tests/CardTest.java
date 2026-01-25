@@ -1,6 +1,6 @@
 package tests;
 
-import local.model.Card;
+import model.Card;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

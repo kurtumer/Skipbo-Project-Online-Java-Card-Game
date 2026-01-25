@@ -1,7 +1,7 @@
 package tests;
 
-import local.model.Card;
-import local.model.piles.DiscardPile;
+import model.Card;
+import model.piles.DiscardPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

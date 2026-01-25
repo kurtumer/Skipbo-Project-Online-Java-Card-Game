@@ -1,9 +1,9 @@
 package tests;
 
-import local.model.Board;
-import local.model.Card;
-import local.model.exceptions.BuildPileIndexOutOfRangeException;
-import local.model.piles.DrawPile;
+import model.Board;
+import model.Card;
+import model.exceptions.BuildPileIndexOutOfRangeException;
+import model.piles.DrawPile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
