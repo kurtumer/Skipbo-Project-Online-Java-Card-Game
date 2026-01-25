@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests Board behavior for build piles, drawing, and defensive views.
- *
  * @ensures Board state is confined to test-local instances.
  */
 class BoardTest {
@@ -20,7 +19,6 @@ class BoardTest {
 
     /**
      * Creates a board populated with sample build piles.
-     *
      * @ensures board has four build piles seeded with cards.
      */
     @BeforeEach
@@ -45,7 +43,6 @@ class BoardTest {
 
     /**
      * Verifies deepCopy creates an independent board.
-     *
      * @requires board is populated in #setUp().
      * @ensures Mutating the copy does not affect the original.
      */
@@ -66,7 +63,6 @@ class BoardTest {
 
     /**
      * Ensures legal placements succeed and update the build pile.
-     *
      * @requires A fresh board is used.
      * @ensures The card is placed and the pile size increments.
      */
@@ -82,7 +78,6 @@ class BoardTest {
 
     /**
      * Ensures illegal placements are rejected without mutating the pile.
-     *
      * @requires A fresh board is used.
      * @ensures The build pile remains empty.
      */
@@ -96,7 +91,6 @@ class BoardTest {
 
     /**
      * Ensures out-of-range build pile indices throw an exception.
-     *
      * @requires A fresh board is used.
      * @ensures BuildPileIndexOutOfRangeException is thrown for invalid indices.
      */
@@ -112,7 +106,6 @@ class BoardTest {
 
     /**
      * Verifies drawing returns null when no cards remain.
-     *
      * @requires The draw pile is empty.
      * @ensures null is returned.
      */
@@ -126,7 +119,6 @@ class BoardTest {
 
     /**
      * Ensures the draw pile view cannot be modified externally.
-     *
      * @requires A fresh board is used.
      * @ensures Modifying the draw pile view throws an exception.
      */

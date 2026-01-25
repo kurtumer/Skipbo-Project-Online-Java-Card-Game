@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests BuildPile placement rules, progression, and copying behavior.
- *
  * @ensures Build piles created in tests are mutated only within test scope.
  */
 public class BuildPileTest {
@@ -18,7 +17,6 @@ public class BuildPileTest {
 
     /**
      * Initializes a fresh build pile for each test.
-     *
      * @ensures pile is empty and expects value 1.
      */
     @BeforeEach
@@ -28,7 +26,6 @@ public class BuildPileTest {
 
     /**
      * Creates a non-wild card with the given number.
-     *
      * @param number card number
      * @return a red card with the specified number
      * @requires number is within the valid range for a build pile.
@@ -40,7 +37,6 @@ public class BuildPileTest {
 
     /**
      * Creates a wild card for testing.
-     *
      * @return a wild card instance
      * @ensures Returns a new wild Card.
      */
@@ -51,7 +47,6 @@ public class BuildPileTest {
 
     /**
      * Verifies a new pile starts empty and expects 1.
-     *
      * @requires pile is initialized in #setUp().
      * @ensures Expected value is 1 and pile is not complete.
      */
@@ -64,7 +59,6 @@ public class BuildPileTest {
 
     /**
      * Ensures the expected value increments after placements.
-     *
      * @requires pile is empty.
      * @ensures Expected value increases with each placed card.
      */
@@ -79,7 +73,6 @@ public class BuildPileTest {
 
     /**
      * Verifies null cards are rejected for placement checks.
-     *
      * @requires pile is initialized.
      * @ensures canPlaceCard(null) returns false.
      */
@@ -90,7 +83,6 @@ public class BuildPileTest {
 
     /**
      * Confirms the next sequential number is accepted.
-     *
      * @requires pile is empty.
      * @ensures Only the next expected number is accepted.
      */
@@ -105,7 +97,6 @@ public class BuildPileTest {
 
     /**
      * Confirms wild cards are accepted when the pile is not full.
-     *
      * @requires pile is not full.
      * @ensures A wild card advances expected value.
      */
@@ -119,7 +110,6 @@ public class BuildPileTest {
 
     /**
      * Ensures placing a null card throws with a helpful message.
-     *
      * @requires pile is initialized.
      * @ensures A NullPointerException is thrown.
      */
@@ -131,7 +121,6 @@ public class BuildPileTest {
 
     /**
      * Ensures placing a non-matching number throws an error.
-     *
      * @requires pile expects value 1.
      * @ensures An InvalidPlacementException is thrown and expected value is unchanged.
      */
@@ -144,7 +133,6 @@ public class BuildPileTest {
 
     /**
      * Verifies a pile becomes complete and full after 12 cards.
-     *
      * @requires pile is empty.
      * @ensures Pile reports complete/full and rejects further placements.
      */
@@ -165,7 +153,6 @@ public class BuildPileTest {
 
     /**
      * Ensures placing a card on a full pile throws.
-     *
      * @requires pile has 12 cards.
      * @ensures InvalidPlacementException is thrown.
      */
@@ -180,7 +167,6 @@ public class BuildPileTest {
 
     /**
      * Verifies deep copy creates an independent pile with shared card references.
-     *
      * @requires Original pile has cards.
      * @ensures Copy size is stable when original is mutated.
      */
