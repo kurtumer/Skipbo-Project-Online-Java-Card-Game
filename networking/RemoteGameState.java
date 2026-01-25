@@ -31,11 +31,9 @@ import java.util.regex.Pattern;
 
 /**
  * Client-side cached view of the game state, reconstructed from server messages.
- * <p>
  * The state is updated by {@link #applyMessage(String)}, which parses protocol lines
  * and maintains derived information used for rendering and bot decisions. The class
  * also tracks synchronization progress during initial state hydration.
- * </p>
  */
 public class RemoteGameState {
     // Number of piles for building in the game
@@ -129,7 +127,6 @@ public class RemoteGameState {
     /**
      * Applies a single server message to the local cached state.
      * This method is synchronized to keep state updates atomic across threads.
-     *
      * @param line raw protocol line from the server
      * @return an {@link Update} describing whether a re-render is needed and any user-facing notice
      */
