@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ApplyMoveRejectionTest {
     /**
      * Creates a computer player with a naive strategy and empty piles.
-     * @param name player name
+     * @param name player's name
      * @return a new computer player
      * @requires name is not null.
      * @ensures The returned player has empty piles.
