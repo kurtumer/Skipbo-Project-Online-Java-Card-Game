@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the Card model for value storage and wild-card detection.
- *
  * @ensures Only test-local card instances are created and asserted.
  */
 public class CardTest {
@@ -16,7 +15,6 @@ public class CardTest {
 
     /**
      * Initializes a baseline card for mutation tests.
-     *
      * @ensures card is a blue card with number 1.
      */
     @BeforeEach
@@ -26,7 +24,6 @@ public class CardTest {
 
     /**
      * Verifies the constructor preserves number and color.
-     *
      * @ensures The constructed card exposes the provided fields.
      */
     @Test
@@ -39,7 +36,6 @@ public class CardTest {
 
     /**
      * Ensures setters update the card state.
-     *
      * @requires card is initialized in #setUp().
      * @ensures Getter values reflect the new number and color.
      */
@@ -54,7 +50,6 @@ public class CardTest {
 
     /**
      * Confirms wild cards are detected.
-     *
      * @ensures isWild() returns true for wild color.
      */
     @Test
@@ -66,7 +61,6 @@ public class CardTest {
 
     /**
      * Confirms non-wild cards are not misclassified.
-     *
      * @ensures isWild() returns false for colored cards.
      */
     @Test
@@ -84,7 +78,6 @@ public class CardTest {
 
     /**
      * Verifies wild detection depends on color rather than number.
-     *
      * @ensures Wild cards report true regardless of number.
      */
     @Test
