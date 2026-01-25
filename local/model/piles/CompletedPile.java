@@ -28,9 +28,7 @@ public class CompletedPile extends Pile {
 
     /**
      * Adds a card on top of this completed pile.
-     *
      * The card must not be null.
-     *
      * @param card the card to add
      *
      */

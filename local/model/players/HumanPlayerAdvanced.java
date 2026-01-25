@@ -12,7 +12,6 @@ public class HumanPlayerAdvanced extends HumanPlayer {
 
     /**
      * Constructs a new HumanPlayerAdvanced.
-     *
      * @param name      the player's name
      * @param hand      the player's hand
      * @param stockPile the player's stock pile

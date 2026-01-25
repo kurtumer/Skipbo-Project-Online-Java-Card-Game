@@ -88,7 +88,6 @@ public class BuildPile extends Pile {
 
     /**
      * Places a card onto this build pile.
-     *
      * @param card the card to place
      * @throws NullPointerException if card is null
      * @throws InvalidPlacementException if the card cannot legally be placed

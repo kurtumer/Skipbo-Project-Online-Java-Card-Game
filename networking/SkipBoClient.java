@@ -31,31 +31,23 @@ import java.util.regex.Pattern;
 
 /**
  * Command-line entry point for the Skip-Bo client.
- * <p>
  * This class establishes a TCP connection, performs the initial HELLO/GAME handshake,
  * and then runs either a human-driven input loop or a naive bot loop. It also renders
- * the remote state to the terminal by applying incoming protocol messages to
- * {@link RemoteGameState}.
- * </p>
+ * the remote state to the terminal by applying incoming protocol messages to RemoteGameState.
  */
 public class SkipBoClient {
 
     /**
      * Entry point for the Skip-Bo client application.
-     *
-     * <p>Arguments:</p>
-     * <ul>
-     *   <li>{@code args[0]}: server host</li>
-     *   <li>{@code args[1]}: server port</li>
-     *   <li>{@code args[2]}: player name</li>
-     *   <li>{@code args[3]}: optional player count</li>
-     *   <li>{@code --bot}: run in naive bot mode</li>
-     *   <li>{@code --assume-stock}: assume correct stock counts</li>
-     * </ul>
-     *
-     * <p>Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
-     * then runs either a human input loop or a bot loop until the connection ends.</p>
-     *
+     * Arguments:
+     *   args[0]: server host
+     *   args[1]: server port
+     *   args[2]: player name
+     *   args[3]: optional player count
+     *   bot: run in naive bot mode
+     *   assume-stock: assume correct stock counts<
+     * Connects to the server, sends HELLO (and optional GAME), starts a reader thread,
+     * then runs either a human input loop or a bot loop until the connection ends.
      * @param args command-line arguments
      */
     public static void main(String[] args) {
@@ -998,7 +990,6 @@ public class SkipBoClient {
      * Determines the discard pile index with the smallest stack size
      * from a given list of stacks. If the stacks are null or empty,
      * defaults to returning index 1.
-     *
      * @param stacks a list of lists where each inner list represents a stack of strings
      * @return the 1-based index of the discard pile with the smallest stack size
      */
