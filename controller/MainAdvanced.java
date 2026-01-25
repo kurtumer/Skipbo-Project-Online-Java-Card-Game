@@ -1,4 +1,4 @@
-package local;
+package controller;
 
 import local.model.Game;
 import local.model.players.ComputerPlayer;
